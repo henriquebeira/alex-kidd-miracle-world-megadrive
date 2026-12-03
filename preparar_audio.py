@@ -25,37 +25,37 @@ def salvar_wav_unsigned(destino, amostras_0_a_255):
         wout.setframerate(TAXA_XGM2)
         wout.writeframes(bytes(amostras_0_a_255))
 
-# 2. Gera os dois sons de pulo fieis ao chip PSG do Master System (onda quadrada limpa)
+# 2. Gera os dois sons de pulo suaves e fieis ao chip PSG
 def gerar_pulos_psg():
-    # Pulo Curto: varredura rapida ascendente (0.11s)
-    qtd_curto = int(TAXA_XGM2 * 0.11)
+    # Pulo Curto: varredura rapida e suave (0.09s)
+    qtd_curto = int(TAXA_XGM2 * 0.09)
     amostras_curto = bytearray(qtd_curto)
     fase = 0.0
     for i in range(qtd_curto):
         t = i / qtd_curto
-        freq = 310.0 + 380.0 * (t ** 1.2)
+        freq = 280.0 + 260.0 * t
         fase += freq / TAXA_XGM2
         onda = 1 if (fase % 1.0) < 0.5 else -1
-        env = 1.0 - (t * 0.35)
-        amostras_curto[i] = int(128 + onda * 95 * env)
+        env = (1.0 - t) ** 0.7
+        amostras_curto[i] = int(128 + onda * 80 * env)
     salvar_wav_unsigned("res/sfx_pulo_curto.wav", amostras_curto)
 
-    # Pulo Longo: continuacao ascendente mais aguda e longa (0.24s)
-    qtd_longo = int(TAXA_XGM2 * 0.24)
+    # Pulo Longo: continuacao suave sem agudo estridente (0.15s)
+    qtd_longo = int(TAXA_XGM2 * 0.15)
     amostras_longo = bytearray(qtd_longo)
     fase = 0.0
     for i in range(qtd_longo):
         t = i / qtd_longo
-        freq = 480.0 + 540.0 * (t ** 1.1)
+        freq = 360.0 + 310.0 * (t ** 0.9)
         fase += freq / TAXA_XGM2
         onda = 1 if (fase % 1.0) < 0.5 else -1
-        env = 1.0 - (t * 0.45)
-        amostras_longo[i] = int(128 + onda * 95 * env)
+        env = (1.0 - t) ** 1.2
+        amostras_longo[i] = int(128 + onda * 75 * env)
     salvar_wav_unsigned("res/sfx_pulo_longo.wav", amostras_longo)
 
 gerar_pulos_psg()
 
-# 3. Converte os WAV originais do soco e quebra de bloco (que ja ficaram bons!)
+# 3. Converte os WAV originais do soco e quebra de bloco
 def converter_wav_para_xgm2(origem, destino):
     with open(origem, "rb") as f:
         dados = f.read()
