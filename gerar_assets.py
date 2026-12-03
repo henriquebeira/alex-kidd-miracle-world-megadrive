@@ -56,47 +56,8 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                         val = int(it[1:], 16) if it.startswith("$") else (int(it, 16) if it.startswith("0x") else int(it))
                         dados.extend(struct.pack("<H", val))
             if dados:
-                print(f"Encontrado {nome_rotulo}: {len(dados)} bytes em {caminho}")
                 return bytes(dados)
     return b""
-
-def descomprimir_ps_rle_exato(dados):
-    """
-    Exata tradução linha por linha de decompressTilesToVram.asm:
-    b = 4 bitplanes. Em cada bitplane, lê byte de controle:
-    - se == $00, termina o bitplane
-    - bit 7 == 1: repete o próximo byte (ctrl & $7F) vezes na VRAM pulando de 4 em 4 bytes
-    - bit 7 == 0: copia (ctrl & $7F) bytes literais na VRAM pulando de 4 em 4 bytes
-    """
-    pos = 0
-    saida = bytearray(0x4000)
-    max_dest = 0
-
-    for plano in range(4):
-        dest = plano
-        while pos < len(dados):
-            ctrl = dados[pos]
-            pos += 1
-            if ctrl == 0:
-                break
-            qtd = ctrl & 0x7F
-            if ctrl & 0x80:
-                val = dados[pos]
-                pos += 1
-                for _ in range(qtd):
-                    if dest < len(saida):
-                        saida[dest] = val
-                    dest += 4
-            else:
-                for _ in range(qtd):
-                    if pos < len(dados) and dest < len(saida):
-                        saida[dest] = dados[pos]
-                    pos += 1
-                    dest += 4
-        if dest > max_dest:
-            max_dest = dest
-
-    return bytes(saida[:max_dest])
 
 def converter_paleta_sms(bytes_pal):
     cores = []
@@ -129,17 +90,15 @@ def decodificar_tile(vram_bytes, tile_idx):
 src_dir = "akmw_ref/src"
 
 with open(os.path.join(src_dir, "data", "titleScreen.bin"), "rb") as f:
-    tiles_comp = f.read()
+    tiles_raw = f.read()
 
 logo_top = encontrar_dados_rotulo(src_dir, "logoTopNametable")
 logo_bot = encontrar_dados_rotulo(src_dir, "logoBottomNametable")
 pal_bytes = encontrar_dados_rotulo(src_dir, "titleScreenPalette")
 
-# Monta VRAM exatamente como o jogo:
-# Tile $20 (espaço vazio) = zeros; titleScreenTiles carregado em $4020 (tile 1 -> offset 0x0020)
+# Carrega os tiles diretamente na VRAM a partir do tile 1 ($0020)
 vram = bytearray(0x4000)
-tiles_desc = descomprimir_ps_rle_exato(tiles_comp)
-vram[0x0020 : 0x0020 + len(tiles_desc)] = tiles_desc
+vram[0x0020 : 0x0020 + len(tiles_raw)] = tiles_raw
 
 paleta_rgb = converter_paleta_sms(pal_bytes) if pal_bytes else [(255, 255, 170)] + [(0, 0, 0)] * 15
 pal_plana = [c for cor in paleta_rgb for c in cor] + [0] * (768 - len(paleta_rgb) * 3)
@@ -156,7 +115,6 @@ def desenhar_bloco(nametable_bytes, vram_dest, linhas, cols):
     start_row = offset_nt // 32
     start_col = offset_nt % 32
     esperado = linhas * cols * 2
-    # Garante leitura exata dos bytes sem cabeçalho extra
     inicio = len(nametable_bytes) - esperado if len(nametable_bytes) > esperado else 0
 
     for r in range(linhas):
@@ -178,13 +136,10 @@ def desenhar_bloco(nametable_bytes, vram_dest, linhas, cols):
                     if 0 <= tx < 320 and 0 <= ty < 224:
                         pixels[tx, ty] = tile[py][px]
 
-# Dimensões exatas do update.asm:
-# logoTopNametable -> $788E, ld bc, $061C (6 linhas x 28 colunas!)
-# logoBottomNametable -> $79D0, ld bc, $071A (7 linhas x 26 colunas!)
 if logo_top:
     desenhar_bloco(logo_top, 0x788E, 6, 28)
 if logo_bot:
     desenhar_bloco(logo_bot, 0x79D0, 7, 26)
 
 img.save("res/title_screen.png")
-print("Tela de titulo gerada com 6x28 e 7x26!")
+print("Tela de titulo RAW gerada com sucesso!")
