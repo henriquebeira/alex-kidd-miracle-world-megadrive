@@ -1,4 +1,5 @@
 #include "fase1.h"
+#include "sfx_fm.h"
 #include "resources.h"
 
 static u16 ind_tiles = 0;
@@ -15,13 +16,6 @@ static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 
-// Sintetizador exclusivo no Canal FM 0 (Porta 0, Canal 0 - nunca usado pelo XGM2 PSG/PCM)
-static u16 sfx_duracao_total = 0;
-static u16 sfx_tempo_atual = 0;
-static u16 sfx_fnum_inicio = 0;
-static u16 sfx_fnum_fim = 0;
-static u8 sfx_bloco_oitava = 4;
-
 static u16 estado_bloco = 0;
 static u16 dinheiro = 0;
 static char texto_hud[32];
@@ -34,73 +28,6 @@ static const fix16 VEL_MAX = FIX16(2.2);
 static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
-
-static void configurarCanalFMPulo(void)
-{
-    Z80_requestBus(TRUE);
-    YM2612_writeReg(0, 0x22, 0x00); // LFO desligado
-    YM2612_writeReg(0, 0xB0, 0x07); // Canal 0: Algoritmo 7 (4 operadores somados em paralelo = volume maximo)
-    YM2612_writeReg(0, 0xB4, 0xC0); // Canal 0: Saida estereo L+R
-
-    // Configura os 4 operadores do Canal 0 (0x30, 0x34, 0x38, 0x3C) com volume 0x00 (100% maximo)
-    for (u8 op = 0; op < 4; op++)
-    {
-        u8 off = op * 4;
-        YM2612_writeReg(0, 0x30 + off, 0x01); // Multiplicador 1x
-        YM2612_writeReg(0, 0x40 + off, 0x00); // Total Level 0x00 = Volume Maximo Absoluto
-        YM2612_writeReg(0, 0x50 + off, 0x1F); // Attack instantaneo
-        YM2612_writeReg(0, 0x60 + off, 0x00); // Decay 0 (mantem volume cheio)
-        YM2612_writeReg(0, 0x70 + off, 0x00); // Sustain 0 (nivel maximo)
-        YM2612_writeReg(0, 0x80 + off, 0x0F); // Release rapido
-    }
-    Z80_releaseBus();
-}
-
-static void iniciarSlideFM(u16 fnum_ini, u16 fnum_fim, u8 oitava, u16 frames)
-{
-    sfx_fnum_inicio = fnum_ini;
-    sfx_fnum_fim = fnum_fim;
-    sfx_bloco_oitava = oitava & 7;
-    sfx_duracao_total = frames;
-    sfx_tempo_atual = 0;
-
-    u8 byte_alto = (sfx_bloco_oitava << 3) | ((fnum_ini >> 8) & 0x07);
-    u8 byte_baixo = fnum_ini & 0xFF;
-
-    Z80_requestBus(TRUE);
-    YM2612_writeReg(0, 0x28, 0x00);       // Key Off canal 0
-    YM2612_writeReg(0, 0xA4, byte_alto);  // Frequencia inicial (sempre A4 antes de A0!)
-    YM2612_writeReg(0, 0xA0, byte_baixo);
-    YM2612_writeReg(0, 0x28, 0xF0);       // Key On nos 4 operadores do canal 0
-    Z80_releaseBus();
-}
-
-static void atualizarSlideFM(void)
-{
-    if (sfx_duracao_total == 0) return;
-
-    if (sfx_tempo_atual >= sfx_duracao_total)
-    {
-        Z80_requestBus(TRUE);
-        YM2612_writeReg(0, 0x28, 0x00); // Key Off canal 0
-        Z80_releaseBus();
-        sfx_duracao_total = 0;
-        return;
-    }
-
-    s32 diff = (s32)sfx_fnum_fim - (s32)sfx_fnum_inicio;
-    u16 fnum = (u16)((s32)sfx_fnum_inicio + (diff * sfx_tempo_atual) / sfx_duracao_total);
-
-    u8 byte_alto = (sfx_bloco_oitava << 3) | ((fnum >> 8) & 0x07);
-    u8 byte_baixo = fnum & 0xFF;
-
-    Z80_requestBus(TRUE);
-    YM2612_writeReg(0, 0xA4, byte_alto);
-    YM2612_writeReg(0, 0xA0, byte_baixo);
-    Z80_releaseBus();
-
-    sfx_tempo_atual++;
-}
 
 static void desenharBloco16(u16 bloco_id, u16 bx, u16 by)
 {
@@ -123,10 +50,10 @@ void iniciarFase1(u16 tile_base)
     SYS_doVBlankProcess();
 
     XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(65);
+    XGM2_setPSGVolume(75);
     XGM2_setFMVolume(100);
 
-    configurarCanalFMPulo();
+    iniciarSfxFM();
 
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
@@ -159,7 +86,7 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
-    atualizarSlideFM();
+    atualizarSfxFM();
 
     if ((botoes_novos & BUTTON_B) && timer_soco == 0)
     {
@@ -247,8 +174,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         dinheiro += 20;
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
-
-        iniciarSlideFM(900, 1400, 5, 8);
+        tocarSfxDinheiro();
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
@@ -260,8 +186,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         no_chao = FALSE;
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
-
-        iniciarSlideFM(620, 980, 4, 7);
+        tocarSfxPuloCurto();
     }
     else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
     {
@@ -272,8 +197,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
             {
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
-
-                iniciarSlideFM(980, 1650, 4, 12);
+                tocarSfxPuloLongo();
             }
         }
         else
