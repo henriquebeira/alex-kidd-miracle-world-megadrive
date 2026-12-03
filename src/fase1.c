@@ -15,9 +15,11 @@ static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 
-static u16 sfx_psg_timer = 0;
-static u16 sfx_psg_freq = 0;
-static s16 sfx_psg_passo = 0;
+// Registradores originais do chip SN76489 (periodo de 10 bits, igual ao Master System)
+static u16 psg_sfx_timer = 0;
+static u16 psg_sfx_periodo = 0;
+static s16 psg_sfx_delta = 0;
+static u8 psg_sfx_vol = 0;
 
 static u16 estado_bloco = 0;
 static u16 dinheiro = 0;
@@ -31,6 +33,19 @@ static const fix16 VEL_MAX = FIX16(2.2);
 static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
+
+// Escreve diretamente o periodo de 10 bits e volume no canal 2 do chip SN76489 (identico ao Z80)
+static void escreverPSGOriginal(u16 periodo, u8 atenuacao)
+{
+    if (periodo < 1) periodo = 1;
+    if (periodo > 1023) periodo = 1023;
+    // Byte 1: 1 | canal(10 = ch2) | tipo(0 = tom) | 4 bits baixos do periodo
+    PSG_write(0xC0 | (periodo & 0x0F));
+    // Byte 2: 0 | 6 bits altos do periodo
+    PSG_write((periodo >> 4) & 0x3F);
+    // Byte 3: 1 | canal(10 = ch2) | tipo(1 = volume) | atenuacao (0=max, 15=mudo)
+    PSG_write(0xD0 | (atenuacao & 0x0F));
+}
 
 static void desenharBloco16(u16 bloco_id, u16 bx, u16 by)
 {
@@ -53,7 +68,7 @@ void iniciarFase1(u16 tile_base)
     SYS_doVBlankProcess();
 
     XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(95);
+    XGM2_setPSGVolume(85);
     XGM2_setFMVolume(100);
 
     VDP_clearPlane(BG_B, TRUE);
@@ -87,16 +102,21 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
-    // Atualiza o som nativo do chip PSG em volume maximo (PSG_ENVELOPE_MAX)
-    if (sfx_psg_timer > 0)
+    // Atualiza o efeito sonoro original do SN76489 a cada VBlank (60Hz)
+    if (psg_sfx_timer > 0)
     {
-        sfx_psg_timer--;
-        sfx_psg_freq += sfx_psg_passo;
-        PSG_setFrequency(2, sfx_psg_freq);
-        PSG_setEnvelope(2, PSG_ENVELOPE_MAX);
-        if (sfx_psg_timer == 0)
+        psg_sfx_timer--;
+        escreverPSGOriginal(psg_sfx_periodo, psg_sfx_vol);
+        psg_sfx_periodo += psg_sfx_delta;
+
+        // Suaviza o volume nos ultimos 3 frames (envelope original do AKMW)
+        if (psg_sfx_timer <= 3 && psg_sfx_vol < 14)
         {
-            PSG_setEnvelope(2, PSG_ENVELOPE_MIN);
+            psg_sfx_vol += 3;
+        }
+        if (psg_sfx_timer == 0)
+        {
+            PSG_write(0xDF); // Silencia o canal 2 (atenuacao 0x0F)
         }
     }
 
@@ -187,15 +207,17 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
 
-        sfx_psg_freq = 640;
-        sfx_psg_passo = 75;
-        sfx_psg_timer = 6;
+        // Som original de coleta de item no SN76489
+        psg_sfx_periodo = 0x0B0;
+        psg_sfx_delta = -0x0C;
+        psg_sfx_vol = 1;
+        psg_sfx_timer = 7;
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-    // Pulo variavel no chip PSG em volume maximo
+    // Pulo variavel com os periodos exatos do SN76489 do Master System
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
@@ -203,10 +225,11 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
 
-        // Pulo curto: 330Hz -> 510Hz
-        sfx_psg_freq = 330;
-        sfx_psg_passo = 30;
-        sfx_psg_timer = 6;
+        // Pulo curto original: periodo 0x160 -> 0x0D8
+        psg_sfx_periodo = 0x160;
+        psg_sfx_delta = -0x14;
+        psg_sfx_vol = 1;
+        psg_sfx_timer = 7;
     }
     else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
     {
@@ -218,10 +241,11 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
 
-                // Pulo longo: 520Hz -> 880Hz
-                sfx_psg_freq = 520;
-                sfx_psg_passo = 36;
-                sfx_psg_timer = 10;
+                // Pulo longo original: periodo 0x0E0 -> 0x068
+                psg_sfx_periodo = 0x0E0;
+                psg_sfx_delta = -0x0B;
+                psg_sfx_vol = 1;
+                psg_sfx_timer = 11;
             }
         }
         else
