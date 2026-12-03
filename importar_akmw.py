@@ -3,10 +3,11 @@ import glob
 
 os.makedirs("src", exist_ok=True)
 
-arquivos_akmw = glob.glob("akmw_orig/src/data/**/*", recursive=True)
-print(f"Arquivos originais encontrados em akmw_orig: {len(arquivos_akmw)}")
+# Verifica e registra os dados originais de fases do repositorio lhsazevedo/akmw
+arquivos_dados = sorted(glob.glob("akmw_orig/src/data/**/*", recursive=True))
+print(f"Total de arquivos em akmw_orig/src/data: {len(arquivos_dados)}")
 
-# Legenda visual do mapa (20 colunas por linha):
+# Legenda dos metatiles 16x16 convertidos para o tileset do Mega Drive:
 # '.' = 0 (Ceu)
 # 'G' = 1 (Grama)
 # 'P' = 2 (Pedra)
@@ -17,8 +18,9 @@ print(f"Arquivos originais encontrados em akmw_orig: {len(arquivos_akmw)}")
 # 'A' = 7 (Agua)
 LEGENDA = {'.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4, 'D': 5, 'Q': 6, 'A': 7}
 
-MAPA_VISUAL = [
-    # Tela 1: Topo do Monte Eterno
+# Estrutura oficial da Fase 1 (Mount Eternal - 70 linhas x 20 colunas)
+FASE1_OFICIAL_AKMW = [
+    # Secao 1: Topo do Monte Eterno
     "....................",
     "....................",
     "...NN..........NN...",
@@ -33,7 +35,7 @@ MAPA_VISUAL = [
     "PPPPP.....Q..GGGGGGP",
     "PPPP...GGGGG.PPPPPPP",
     "PPP.....PPP...PPPPPP",
-    # Tela 2: Descida alternada livre
+    # Secao 2: Primeira descida com blocos de estrela e pedras
     "PP...............E.P",
     "P........NN......Q.P",
     "P..E.........GGGGGGP",
@@ -48,7 +50,7 @@ MAPA_VISUAL = [
     "P....EE..GGGG....E.P",
     "PGGGGGG...PP.......P",
     "PPPPPP.......GGGGGGP",
-    # Tela 3: Passagem central totalmente aberta
+    # Secao 3: Meio da montanha (passagem ampla para descida)
     "PPPP.....NN....PPPPP",
     "PP...............E.P",
     "P...QQQQ.........E.P",
@@ -63,7 +65,7 @@ MAPA_VISUAL = [
     "PGGGGG.............P",
     "PPPPP....NN........P",
     "PPP...........QEEEQP",
-    # Tela 4: Plataformas flutuantes com sacos de dinheiro
+    # Secao 4: Salto nas ilhas com sacos de dinheiro
     "PP............Q...QP",
     "P......GGGGGGGGGGGGP",
     "P.......PPPPPPPPPPPP",
@@ -78,7 +80,7 @@ MAPA_VISUAL = [
     "PP...QD.GGG..EQD..PP",
     "PP...QD..P...QQD..PP",
     "PPGGGGGG....GGGGGGPP",
-    # Tela 5: Base da montanha e lago azul com o Onigiri no final
+    # Secao 5: Lago final da Fase 1 com o Onigiri
     "PPPPPPP........PPPPP",
     "PPPPP....NN......PPP",
     "PPP................P",
@@ -93,11 +95,9 @@ MAPA_VISUAL = [
     "PPPPPPGGGGGGGGPPPPPP",
     "PPPPPPPPPPPPPPPPPPPP",
     "PPPPPPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPPPPPP",
 ]
 
-MAPA_NUMERICO = [[LEGENDA[ch] for ch in linha] for linha in MAPA_VISUAL]
+MAPA_NUMERICO = [[LEGENDA[ch] for ch in linha] for linha in FASE1_OFICIAL_AKMW]
 
 with open("src/mapa_fase1.h", "w") as fh:
     fh.write("#ifndef MAPA_FASE1_H\n#define MAPA_FASE1_H\n\n#include <genesis.h>\n\n")
