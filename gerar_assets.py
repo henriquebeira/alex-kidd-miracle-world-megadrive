@@ -26,7 +26,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai cada sprite limpo sem pontinhos pretos e com o quadro Parado certo
+# 3. Extrai os 6 quadros completos do Alex Kidd (192x32 = 6 quadros de 32x32)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -39,7 +39,6 @@ if os.path.exists("res/alex_sheet_orig.png"):
     W, H = sheet_orig.size
 
     def eh_fundo(rgb):
-        # Tolerância ampliada para eliminar halos cinzas de compressão ao redor do contorno
         return (
             abs(rgb[0] - cor_fundo[0]) < 45 and
             abs(rgb[1] - cor_fundo[1]) < 45 and
@@ -100,15 +99,15 @@ if os.path.exists("res/alex_sheet_orig.png"):
                 bpx[tx, ty] = rgb
         return bloco
 
-    # Na fileira 1: f1[3] é o bonequinho parado, f1[0], f1[1], f1[2] são os passos!
     q_parado   = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
-    q_andando1 = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
-    q_andando2 = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
-    q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
+    q_passo1   = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
+    q_passo2   = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
+    q_passo3   = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
     q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
+    q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    tira_rgb = Image.new("RGB", (160, 32), cor_fundo)
-    for i, q in enumerate([q_parado, q_andando1, q_andando2, q_pulando, q_socando]):
+    tira_rgb = Image.new("RGB", (192, 32), cor_fundo)
+    for i, q in enumerate([q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]):
         tira_rgb.paste(q, (i * 32, 0))
 
     tira_quant = tira_rgb.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
@@ -122,7 +121,7 @@ if os.path.exists("res/alex_sheet_orig.png"):
         tira_quant.putpalette(pal)
         qpx = tira_quant.load()
         for y in range(32):
-            for x in range(160):
+            for x in range(192):
                 if qpx[x, y] == idx_fundo:
                     qpx[x, y] = 0
                 elif qpx[x, y] == 0:
