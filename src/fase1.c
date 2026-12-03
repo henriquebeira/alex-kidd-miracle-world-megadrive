@@ -25,7 +25,7 @@ void atualizarBlocoNaVRAM(u16 bx, u16 by)
 
 static void atualizarStreamMapa(void)
 {
-    s16 linha_base = (camera_y + 240) / 16;
+    s16 linha_base = (camera_y + 224) / 16;
     if (linha_base >= MAPA_ALTURA) linha_base = MAPA_ALTURA - 1;
 
     while (ultima_linha_desenhada < linha_base)
@@ -61,6 +61,8 @@ void iniciarFase1(u16 tile_base)
 
     VDP_setVerticalScroll(BG_A, 0);
     VDP_setVerticalScroll(BG_B, 0);
+    VDP_setTextPalette(PAL0);
+    VDP_setTextPriority(TRUE);
 
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
     VDP_loadTileSet(&ts_fase1, ind_tiles, DMA);
@@ -79,9 +81,8 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarSfxFM();
     atualizarJogador(botoes, botoes_novos, camera_y);
 
-    // Atualiza a camera imediatamente apos o movimento do jogador (nunca deixa ele sair por baixo)
     s16 jog_y = obterJogadorY();
-    s16 alvo_cam = jog_y - 96;
+    s16 alvo_cam = jog_y - 104;
     if (alvo_cam > camera_y) camera_y = alvo_cam;
 
     s16 max_cam = (MAPA_ALTURA * 16) - 224;
@@ -92,7 +93,6 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     VDP_setVerticalScroll(BG_B, camera_y);
     VDP_setVerticalScroll(BG_A, 0);
 
-    // Reajusta a posicao visual do sprite com o camera_y atualizado neste frame
     atualizarPosicaoVisualJogador(camera_y);
     SPR_update();
 }
