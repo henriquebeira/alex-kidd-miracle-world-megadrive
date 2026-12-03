@@ -35,8 +35,9 @@ int main(bool hardReset)
             {
                 estado_jogo = 1;
 
-                // Para a musica anterior e aguarda 2 quadros para silenciar os canais PSG
+                // Para o driver XGM2 e reseta o chip PSG para nao misturar notas
                 XGM2_stop();
+                PSG_reset();
                 SYS_doVBlankProcess();
                 SYS_doVBlankProcess();
 
