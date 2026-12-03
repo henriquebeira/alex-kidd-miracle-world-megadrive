@@ -26,7 +26,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai cada sprite individualmente por componentes conectados (sem cortar pés nem pegar sobras)
+# 3. Extrai cada sprite limpo sem pontinhos pretos e com o quadro Parado certo
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -39,9 +39,13 @@ if os.path.exists("res/alex_sheet_orig.png"):
     W, H = sheet_orig.size
 
     def eh_fundo(rgb):
-        return abs(rgb[0] - cor_fundo[0]) < 18 and abs(rgb[1] - cor_fundo[1]) < 18 and abs(rgb[2] - cor_fundo[2]) < 18
+        # Tolerância ampliada para eliminar halos cinzas de compressão ao redor do contorno
+        return (
+            abs(rgb[0] - cor_fundo[0]) < 45 and
+            abs(rgb[1] - cor_fundo[1]) < 45 and
+            abs(rgb[2] - cor_fundo[2]) < 45
+        )
 
-    # Encontra cada personagem completo na parte superior da folha (y < 65)
     visitado = [[False] * W for _ in range(min(65, H))]
     objetos = []
 
@@ -69,16 +73,13 @@ if os.path.exists("res/alex_sheet_orig.png"):
                                     visitado[ny][nx] = True
                                     fila.append((nx, ny))
 
-                # Ignora ruídos muito pequenos
                 if (max_x - min_x + 1) >= 10 and (max_y - min_y + 1) >= 14:
                     objetos.append({
                         "box": (min_x, min_y, max_x, max_y),
                         "pixels": pixels_obj,
-                        "cx": (min_x + max_x) // 2,
                         "cy": (min_y + max_y) // 2
                     })
 
-    # Separa Fileira 1 (cy < 26) e Fileira 2 (26 <= cy < 55) ordenados da esquerda para direita
     f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
 
@@ -90,7 +91,7 @@ if os.path.exists("res/alex_sheet_orig.png"):
         rw = max_x - min_x + 1
         rh = max_y - min_y + 1
         off_x = 4 if alinhar_esquerda else max(0, (32 - rw) // 2)
-        off_y = max(0, 32 - rh) # Encosta os sapatos exatamente na linha 31 (base do quadro)
+        off_y = max(0, 32 - rh)
         bpx = bloco.load()
         for ox, oy, rgb in obj["pixels"]:
             tx = off_x + (ox - min_x)
@@ -99,8 +100,9 @@ if os.path.exists("res/alex_sheet_orig.png"):
                 bpx[tx, ty] = rgb
         return bloco
 
-    q_parado   = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
-    q_andando1 = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
+    # Na fileira 1: f1[3] é o bonequinho parado, f1[0], f1[1], f1[2] são os passos!
+    q_parado   = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
+    q_andando1 = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
     q_andando2 = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
     q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
     q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
