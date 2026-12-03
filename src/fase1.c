@@ -15,11 +15,42 @@ static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 
-// Registradores originais do chip SN76489 (periodo de 10 bits, igual ao Master System)
-static u16 psg_sfx_timer = 0;
-static u16 psg_sfx_periodo = 0;
-static s16 psg_sfx_delta = 0;
-static u8 psg_sfx_vol = 0;
+// Sequenciador de passos originais do chip SN76489 (extraido de soundData.bin)
+typedef struct {
+    u16 periodo;
+    u8 duracao;
+    u8 volume; // 0 = maximo, 15 = mudo
+} PassoPSG;
+
+static const PassoPSG* seq_atual = NULL;
+static u8 seq_indice = 0;
+static u8 seq_timer = 0;
+
+// Pulo curto original (_DATA_AC8B_)
+static const PassoPSG SFX_PULO_CURTO_ORIG[] = {
+    { 0x0180, 3, 1 },
+    { 0x0140, 4, 2 },
+    { 0x00D0, 5, 3 },
+    { 0x0140, 3, 6 },
+    { 0x0000, 0, 15 } // Fim
+};
+
+// Pulo longo original (_DATA_ACA5_)
+static const PassoPSG SFX_PULO_LONGO_ORIG[] = {
+    { 0x0110, 2, 1 },
+    { 0x00C0, 2, 1 },
+    { 0x0080, 3, 1 },
+    { 0x0055, 4, 2 },
+    { 0x0040, 5, 4 },
+    { 0x0000, 0, 15 } // Fim
+};
+
+// Coleta de dinheiro original (_DATA_ACDC_: noteA5 -> noteD#6)
+static const PassoPSG SFX_MOEDA_ORIG[] = {
+    { 0x0080, 4, 1 }, // A5
+    { 0x005B, 10, 2 }, // D#6
+    { 0x0000, 0, 15 } // Fim
+};
 
 static u16 estado_bloco = 0;
 static u16 dinheiro = 0;
@@ -34,17 +65,41 @@ static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
 
-// Escreve diretamente o periodo de 10 bits e volume no canal 2 do chip SN76489 (identico ao Z80)
-static void escreverPSGOriginal(u16 periodo, u8 atenuacao)
+static void iniciarSeqPSG(const PassoPSG* seq)
 {
-    if (periodo < 1) periodo = 1;
-    if (periodo > 1023) periodo = 1023;
-    // Byte 1: 1 | canal(10 = ch2) | tipo(0 = tom) | 4 bits baixos do periodo
-    PSG_write(0xC0 | (periodo & 0x0F));
-    // Byte 2: 0 | 6 bits altos do periodo
-    PSG_write((periodo >> 4) & 0x3F);
-    // Byte 3: 1 | canal(10 = ch2) | tipo(1 = volume) | atenuacao (0=max, 15=mudo)
-    PSG_write(0xD0 | (atenuacao & 0x0F));
+    seq_atual = seq;
+    seq_indice = 0;
+    seq_timer = 0;
+}
+
+static void atualizarSeqPSG(void)
+{
+    if (seq_atual == NULL) return;
+
+    if (seq_timer == 0)
+    {
+        u16 per = seq_atual[seq_indice].periodo;
+        u8 dur = seq_atual[seq_indice].duracao;
+        u8 vol = seq_atual[seq_indice].volume;
+
+        if (dur == 0)
+        {
+            PSG_write(0xDF); // Silencia canal 2
+            seq_atual = NULL;
+            return;
+        }
+
+        PSG_write(0xC0 | (per & 0x0F));
+        PSG_write((per >> 4) & 0x3F);
+        PSG_write(0xD0 | (vol & 0x0F));
+
+        seq_timer = dur;
+        seq_indice++;
+    }
+    else
+    {
+        seq_timer--;
+    }
 }
 
 static void desenharBloco16(u16 bloco_id, u16 bx, u16 by)
@@ -102,23 +157,7 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
-    // Atualiza o efeito sonoro original do SN76489 a cada VBlank (60Hz)
-    if (psg_sfx_timer > 0)
-    {
-        psg_sfx_timer--;
-        escreverPSGOriginal(psg_sfx_periodo, psg_sfx_vol);
-        psg_sfx_periodo += psg_sfx_delta;
-
-        // Suaviza o volume nos ultimos 3 frames (envelope original do AKMW)
-        if (psg_sfx_timer <= 3 && psg_sfx_vol < 14)
-        {
-            psg_sfx_vol += 3;
-        }
-        if (psg_sfx_timer == 0)
-        {
-            PSG_write(0xDF); // Silencia o canal 2 (atenuacao 0x0F)
-        }
-    }
+    atualizarSeqPSG();
 
     if ((botoes_novos & BUTTON_B) && timer_soco == 0)
     {
@@ -206,30 +245,20 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         dinheiro += 20;
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
-
-        // Som original de coleta de item no SN76489
-        psg_sfx_periodo = 0x0B0;
-        psg_sfx_delta = -0x0C;
-        psg_sfx_vol = 1;
-        psg_sfx_timer = 7;
+        iniciarSeqPSG(SFX_MOEDA_ORIG);
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-    // Pulo variavel com os periodos exatos do SN76489 do Master System
+    // Pulo variavel usando os passos exatos de soundData.bin
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
         no_chao = FALSE;
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
-
-        // Pulo curto original: periodo 0x160 -> 0x0D8
-        psg_sfx_periodo = 0x160;
-        psg_sfx_delta = -0x14;
-        psg_sfx_vol = 1;
-        psg_sfx_timer = 7;
+        iniciarSeqPSG(SFX_PULO_CURTO_ORIG);
     }
     else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
     {
@@ -240,12 +269,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
             {
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
-
-                // Pulo longo original: periodo 0x0E0 -> 0x068
-                psg_sfx_periodo = 0x0E0;
-                psg_sfx_delta = -0x0B;
-                psg_sfx_vol = 1;
-                psg_sfx_timer = 11;
+                iniciarSeqPSG(SFX_PULO_LONGO_ORIG);
             }
         }
         else
