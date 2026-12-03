@@ -25,8 +25,7 @@ void atualizarBlocoNaVRAM(u16 bx, u16 by)
 
 static void atualizarStreamMapa(void)
 {
-    // Usa +223px (exatamente 14 linhas visiveis) para nunca sobrescrever a linha 0 no buffer de 256px
-    s16 linha_base = (camera_y + 223) / 16;
+    s16 linha_base = (camera_y + 239) / 16;
     if (linha_base >= MAPA_ALTURA) linha_base = MAPA_ALTURA - 1;
 
     while (ultima_linha_desenhada < linha_base)
@@ -83,7 +82,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarJogador(botoes, botoes_novos, camera_y);
 
     s16 jog_y = obterJogadorY();
-    s16 alvo_cam = jog_y - 104;
+    s16 alvo_cam = jog_y - 96;
     if (alvo_cam > camera_y) camera_y = alvo_cam;
 
     s16 max_cam = (MAPA_ALTURA * 16) - 224;
