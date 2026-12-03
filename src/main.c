@@ -70,7 +70,7 @@ int main(bool hardReset)
                 SYS_doVBlankProcess();
 
                 XGM2_play(musica_fase1);
-                XGM2_setPSGVolume(65);
+                XGM2_setPSGVolume(55);
                 XGM2_setFMVolume(100);
 
                 VDP_clearPlane(BG_B, TRUE);
@@ -197,7 +197,7 @@ int main(bool hardReset)
             if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
             if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-            // Pulo variavel: toque rapido = pulo curto; segurar botao = pulo longo
+            // Pulo variavel no mesmo canal SOUND_PCM_CH1 (substitui sem sobrepor)
             if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
             {
                 vel_y = FORCA_PULO_CURTO;
@@ -215,7 +215,7 @@ int main(bool hardReset)
                     {
                         pulo_longo_ativado = TRUE;
                         vel_y = FORCA_PULO_LONGO;
-                        XGM2_playPCM(sfx_pulo_longo, sizeof(sfx_pulo_longo), SOUND_PCM_CH2);
+                        XGM2_playPCM(sfx_pulo_longo, sizeof(sfx_pulo_longo), SOUND_PCM_CH1);
                     }
                 }
                 else
