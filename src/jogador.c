@@ -73,12 +73,16 @@ s16 obterJogadorY(void)
     return fix16ToInt(alex_y);
 }
 
+void atualizarPosicaoVisualJogador(s16 camera_y)
+{
+    SPR_setPosition(alex, fix16ToInt(alex_x), fix16ToInt(alex_y) - camera_y);
+}
+
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
 {
     if (fase_concluida)
     {
         SPR_setFrame(alex, 0);
-        SPR_setPosition(alex, fix16ToInt(alex_x), fix16ToInt(alex_y) - camera_y);
         return;
     }
 
@@ -147,9 +151,14 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     }
 
     alex_x += vel_x;
+
+    // Limites fisicos das bordas esquerda e direita da tela (impede cair fora)
+    if (alex_x < FIX16(8)) { alex_x = FIX16(8); vel_x = FIX16(0); }
+    if (alex_x > FIX16(280)) { alex_x = FIX16(280); vel_x = FIX16(0); }
+
     ax = fix16ToInt(alex_x);
 
-    // Colisao horizontal
+    // Colisao horizontal com blocos solidos
     u16 by_topo = (ay + 8) / 16;
     u16 by_base = (ay + 29) / 16;
     if (vel_x > FIX16(0))
@@ -215,6 +224,13 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     alex_y += vel_y;
     vel_y += na_agua ? FIX16(0.10) : GRAVIDADE;
     if (vel_y > FIX16(5.0)) vel_y = FIX16(5.0);
+
+    // Limite superior para nao subir acima da camera
+    if (alex_y < FIX16(camera_y + 16))
+    {
+        alex_y = FIX16(camera_y + 16);
+        if (vel_y < FIX16(0)) vel_y = FIX16(0);
+    }
 
     ax = fix16ToInt(alex_x);
     ay = fix16ToInt(alex_y);
@@ -325,6 +341,4 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         anim_passo = 0;
         SPR_setFrame(alex, 0);
     }
-
-    SPR_setPosition(alex, ax, ay - camera_y);
 }
