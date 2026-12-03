@@ -62,7 +62,7 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
     return b""
 
 def descomprimir_ps_rle(dados):
-    """Descomprime tiles exatamente como decompressTilesToVram.asm (intercalado de 4 em 4 bytes)."""
+    """Descomprime tiles no formato Phantasy Star RLE (4 bitplanes)."""
     pos = 0
     saida = bytearray(0x4000)
     max_dest = 0
@@ -137,6 +137,22 @@ if tiles_comp:
     tiles_desc = descomprimir_ps_rle(tiles_comp)
     vram[0x0020 : 0x0020 + len(tiles_desc)] = tiles_desc
 
+    # Salva folha bruta dos tiles descomprimidos para conferência visual
+    qtd_t = len(tiles_desc) // 32
+    if qtd_t > 0:
+        cols_s = 16
+        lins_s = (qtd_t + cols_s - 1) // cols_s
+        img_s = Image.new("P", (cols_s * 8, lins_s * 8), 0)
+        pal_tmp = converter_paleta_sms(pal_bytes) if pal_bytes else [(0, 85, 255)] + [(255, 255, 255)] * 15
+        img_s.putpalette([c for cor in pal_tmp for c in cor] + [0] * 720)
+        px_s = img_s.load()
+        for t in range(qtd_t):
+            mat = decodificar_tile(tiles_desc, t)
+            for y in range(8):
+                for x in range(8):
+                    px_s[(t % cols_s)*8 + x, (t // cols_s)*8 + y] = mat[y][x]
+        img_s.save("res/debug_tiles_titulo.png")
+
 paleta_rgb = converter_paleta_sms(pal_bytes) if pal_bytes else [(0, 85, 255)] + [(255, 255, 255)] * 15
 
 img = Image.new("P", (320, 224), 0)
@@ -151,9 +167,13 @@ def desenhar_bloco(nametable_bytes, vram_dest, cols, linhas):
     offset_nt = (vram_dest - 0x7800) // 2
     start_row = offset_nt // 32
     start_col = offset_nt % 32
+    # Em copyNameTableBlockToVram, os 2 primeiros bytes costumam ser cabeçalho (cols, rows) se o tamanho for maior
+    esperado = cols * linhas * 2
+    inicio = len(nametable_bytes) - esperado if len(nametable_bytes) > esperado else 0
+
     for r in range(linhas):
         for c in range(cols):
-            idx = (r * cols + c) * 2
+            idx = inicio + (r * cols + c) * 2
             if idx + 2 > len(nametable_bytes):
                 return
             entrada = struct.unpack("<H", nametable_bytes[idx : idx + 2])[0]
