@@ -62,10 +62,13 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
     return b""
 
 def descomprimir_ps_rle(dados):
-    """Descomprime tiles no formato Phantasy Star RLE (4 bitplanes)."""
+    """Descomprime tiles exatamente como decompressTilesToVram.asm (intercalado de 4 em 4 bytes)."""
     pos = 0
-    planos = [[], [], [], []]
-    for p in range(4):
+    saida = bytearray(0x4000)
+    max_dest = 0
+
+    for plano in range(4):
+        dest = plano
         while pos < len(dados):
             ctrl = dados[pos]
             pos += 1
@@ -75,21 +78,20 @@ def descomprimir_ps_rle(dados):
             if ctrl & 0x80:
                 val = dados[pos]
                 pos += 1
-                planos[p].extend([val] * qtd)
+                for _ in range(qtd):
+                    if dest < len(saida):
+                        saida[dest] = val
+                    dest += 4
             else:
-                planos[p].extend(dados[pos : pos + qtd])
-                pos += qtd
+                for _ in range(qtd):
+                    if pos < len(dados) and dest < len(saida):
+                        saida[dest] = dados[pos]
+                    pos += 1
+                    dest += 4
+        if dest > max_dest:
+            max_dest = dest
 
-    qtd_tiles = len(planos[0]) // 8
-    saida = bytearray(qtd_tiles * 32)
-    for t in range(qtd_tiles):
-        for y in range(8):
-            idx_p = t * 8 + y
-            idx_s = t * 32 + y * 4
-            for b in range(4):
-                if idx_p < len(planos[b]):
-                    saida[idx_s + b] = planos[b][idx_p]
-    return bytes(saida)
+    return bytes(saida[:max_dest])
 
 def converter_paleta_sms(bytes_pal):
     """Converte cores 6-bit RGB (--BBGGRR) do Master System para RGB 24-bit."""
@@ -122,7 +124,6 @@ def decodificar_tile(vram_bytes, tile_idx):
 
 src_dir = "akmw_ref/src"
 
-# Lê os tiles comprimidos do logotipo direto de src/data/titleScreen.bin
 caminho_tiles_titulo = os.path.join(src_dir, "data", "titleScreen.bin")
 with open(caminho_tiles_titulo, "rb") as f:
     tiles_comp = f.read()
@@ -131,7 +132,6 @@ logo_top = encontrar_dados_rotulo(src_dir, "logoTopNametable")
 logo_bot = encontrar_dados_rotulo(src_dir, "logoBottomNametable")
 pal_bytes = encontrar_dados_rotulo(src_dir, "titleScreenPalette")
 
-# Monta VRAM exatamente como no jogo: titleScreenTiles a partir do $4020 (tile 1)
 vram = bytearray(0x4000)
 if tiles_comp:
     tiles_desc = descomprimir_ps_rle(tiles_comp)
