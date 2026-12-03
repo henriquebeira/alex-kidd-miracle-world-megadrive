@@ -1,17 +1,15 @@
 #include <genesis.h>
 #include "resources.h"
 
-// Funcao auxiliar para desenhar um bloco 16x16 (2x2 tiles) do tileset da Fase 1
 void desenharBloco16(u16 tile_base, u16 bloco_id, u16 bx, u16 by)
 {
-    u16 t = tile_base + (bloco_id * 2);
+    u16 t = tile_base + (bloco_id * 4);
     u16 tx = bx * 2;
     u16 ty = by * 2;
-    // Cada bloco 16x16 na tira de 80x16 (10 tiles de largura) ocupa 2 tiles em cima e 2 embaixo
-    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t),      tx,     ty);
-    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 1),  tx + 1, ty);
-    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 10), tx,     ty + 1);
-    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 11), tx + 1, ty + 1);
+    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t),     tx,     ty);
+    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 1), tx + 1, ty);
+    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 2), tx,     ty + 1);
+    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, t + 3), tx + 1, ty + 1);
 }
 
 int main(bool hardReset)
@@ -30,7 +28,6 @@ int main(bool hardReset)
     u16 anim_passo = 0;
     u16 botoes_anteriores = 0;
 
-    // Fisica calibrada pelo jogo original
     const fix16 CHAO_Y = FIX16(128);
     const fix16 GRAVIDADE = FIX16(0.28);
     const fix16 FORCA_PULO = FIX16(-5.6);
@@ -67,8 +64,8 @@ int main(bool hardReset)
                 XGM2_play(musica_fase1);
 
                 VDP_clearPlane(BG_B, TRUE);
-                PAL_setPalette(PAL0, img_tiles_f1.palette->data, DMA);
-                VDP_loadTileSet(img_tiles_f1.tileset, ind, DMA);
+                PAL_setPalette(PAL0, pal_fase1.data, DMA);
+                VDP_loadTileSet(&ts_fase1, ind, DMA);
 
                 // Desenha nuvens no ceu
                 desenharBloco16(ind, 4, 3, 2);
@@ -76,7 +73,7 @@ int main(bool hardReset)
                 desenharBloco16(ind, 4, 14, 3);
                 desenharBloco16(ind, 4, 15, 3);
 
-                // Desenha o chao de grama (linha 10 de blocos = y 160) e pedras ate o fim
+                // Desenha o chao de grama (linha 10) e pedras (linhas 11 a 13)
                 for (u16 bx = 0; bx < 20; bx++)
                 {
                     desenharBloco16(ind, 1, bx, 10);
@@ -85,7 +82,7 @@ int main(bool hardReset)
                     desenharBloco16(ind, 2, bx, 13);
                 }
 
-                // Desenha blocos de estrela decorativos na tela como no inicio da Fase 1
+                // Desenha um bloco de estrela na tela
                 desenharBloco16(ind, 3, 14, 9);
 
                 SPR_init();
@@ -159,7 +156,6 @@ int main(bool hardReset)
                 }
             }
 
-            // Ritmo de animacao fiel ao jogo original (troca a cada 4 frames)
             if (timer_soco > 0)
             {
                 timer_soco--;
