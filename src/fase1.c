@@ -15,13 +15,12 @@ static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 
-// Interpolador linear identico ao comando 0xE6 (_LABEL_9B21_) do audio.asm
-static u16 psg_duracao_total = 0;
-static u16 psg_tempo_atual = 0;
-static u16 psg_freq_inicio = 0;
-static u16 psg_freq_fim = 0;
-static u8 psg_vol_inicio = 0;
-static u8 psg_vol_fim = 15;
+// Sintetizador exclusivo no Canal 5 do YM2612 (zero conflito com a musica PSG)
+static u16 sfx_duracao_total = 0;
+static u16 sfx_tempo_atual = 0;
+static u16 sfx_fnum_inicio = 0;
+static u16 sfx_fnum_fim = 0;
+static u8 sfx_bloco_oitava = 4;
 
 static u16 estado_bloco = 0;
 static u16 dinheiro = 0;
@@ -36,44 +35,68 @@ static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
 
-static void iniciarSlidePSG(u16 freq_ini, u16 freq_fim, u8 vol_ini, u8 vol_fim, u16 frames)
+// Configura um timbre estilo onda quadrada retrô no Canal 5 do YM2612 (porta 1, canal index 2)
+static void configurarCanalFMPulo(void)
 {
-    psg_freq_inicio = freq_ini;
-    psg_freq_fim = freq_fim;
-    psg_vol_inicio = vol_ini;
-    psg_vol_fim = vol_fim;
-    psg_duracao_total = frames;
-    psg_tempo_atual = 0;
+    Z80_requestBus(TRUE);
+    YM2612_writeReg(1, 0x22, 0x00); // LFO desligado
+    YM2612_writeReg(1, 0xB2, 0x07); // Algoritmo 7 (onda pura/quadrada limpa)
+    YM2612_writeReg(1, 0xB6, 0xC0); // Saida estereo L+R
+
+    // Operador 1 (Slot 1 do canal 5 = reg + 0x02)
+    YM2612_writeReg(1, 0x32, 0x01); // Multiplicador de frequencia 1x
+    YM2612_writeReg(1, 0x42, 0x16); // Volume total (Total Level)
+    YM2612_writeReg(1, 0x52, 0x1F); // Attack rapido
+    YM2612_writeReg(1, 0x62, 0x05); // Decay suave
+    YM2612_writeReg(1, 0x72, 0x02); // Sustain
+    YM2612_writeReg(1, 0x82, 0x2F); // Release rapido
+
+    // Silencia os outros 3 operadores do canal 5
+    YM2612_writeReg(1, 0x46, 0x7F);
+    YM2612_writeReg(1, 0x4A, 0x7F);
+    YM2612_writeReg(1, 0x4E, 0x7F);
+    Z80_releaseBus();
 }
 
-static void atualizarSlidePSG(void)
+static void iniciarSlideFM(u16 fnum_ini, u16 fnum_fim, u8 oitava, u16 frames)
 {
-    if (psg_duracao_total == 0) return;
+    sfx_fnum_inicio = fnum_ini;
+    sfx_fnum_fim = fnum_fim;
+    sfx_bloco_oitava = oitava & 7;
+    sfx_duracao_total = frames;
+    sfx_tempo_atual = 0;
 
-    if (psg_tempo_atual >= psg_duracao_total)
+    Z80_requestBus(TRUE);
+    YM2612_writeReg(0, 0x28, 0x06); // Key Off canal 5
+    YM2612_writeReg(0, 0x28, 0x16); // Key On operador 1 do canal 5
+    Z80_releaseBus();
+}
+
+static void atualizarSlideFM(void)
+{
+    if (sfx_duracao_total == 0) return;
+
+    if (sfx_tempo_atual >= sfx_duracao_total)
     {
-        PSG_write(0xDF); // Silencia canal 2
-        psg_duracao_total = 0;
+        Z80_requestBus(TRUE);
+        YM2612_writeReg(0, 0x28, 0x06); // Key Off canal 5 (silencia)
+        Z80_releaseBus();
+        sfx_duracao_total = 0;
         return;
     }
 
-    // Interpolacao linear exata de periodo e volume (identico ao Z80)
-    s32 diff_f = (s32)psg_freq_fim - (s32)psg_freq_inicio;
-    u16 per = (u16)((s32)psg_freq_inicio + (diff_f * psg_tempo_atual) / psg_duracao_total);
+    s32 diff = (s32)sfx_fnum_fim - (s32)sfx_fnum_inicio;
+    u16 fnum = (u16)((s32)sfx_fnum_inicio + (diff * sfx_tempo_atual) / sfx_duracao_total);
 
-    s32 diff_v = (s32)psg_vol_fim - (s32)psg_vol_inicio;
-    u8 vol = (u8)((s32)psg_vol_inicio + (diff_v * psg_tempo_atual) / psg_duracao_total);
+    u8 byte_alto = (sfx_bloco_oitava << 3) | ((fnum >> 8) & 0x07);
+    u8 byte_baixo = fnum & 0xFF;
 
-    if (per < 1) per = 1;
-    if (per > 1023) per = 1023;
-    if (vol > 15) vol = 15;
+    Z80_requestBus(TRUE);
+    YM2612_writeReg(1, 0xA6, byte_alto);
+    YM2612_writeReg(1, 0xA2, byte_baixo);
+    Z80_releaseBus();
 
-    // Escreve no canal 2 do SN76489
-    PSG_write(0xC0 | (per & 0x0F));
-    PSG_write((per >> 4) & 0x3F);
-    PSG_write(0xD0 | (vol & 0x0F));
-
-    psg_tempo_atual++;
+    sfx_tempo_atual++;
 }
 
 static void desenharBloco16(u16 bloco_id, u16 bx, u16 by)
@@ -99,6 +122,8 @@ void iniciarFase1(u16 tile_base)
     XGM2_play(musica_fase1);
     XGM2_setPSGVolume(80);
     XGM2_setFMVolume(100);
+
+    configurarCanalFMPulo();
 
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
@@ -131,7 +156,7 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
-    atualizarSlidePSG();
+    atualizarSlideFM();
 
     if ((botoes_novos & BUTTON_B) && timer_soco == 0)
     {
@@ -220,14 +245,14 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
 
-        // Coleta de moeda (noteA5 -> noteD#6)
-        iniciarSlidePSG(0x0080, 0x005B, 1, 5, 10);
+        // Coleta de moeda no canal exclusivo FM
+        iniciarSlideFM(900, 1400, 5, 8);
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-    // Pulo variavel com interpolacao linear continua (comando 0xE6 do audio.asm)
+    // Pulo variavel no canal exclusivo FM (100% consistente, nunca muda o som)
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
@@ -235,8 +260,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
 
-        // Pulo curto: desliza de 0x160 ate 0x0E0 em 8 frames
-        iniciarSlidePSG(0x0160, 0x00E0, 1, 7, 8);
+        iniciarSlideFM(620, 980, 4, 7);
     }
     else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
     {
@@ -248,8 +272,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
 
-                // Pulo longo: continua deslizando suavemente de 0x0E0 ate 0x065 em 14 frames
-                iniciarSlidePSG(0x00E0, 0x0065, 1, 9, 14);
+                iniciarSlideFM(980, 1650, 4, 12);
             }
         }
         else
