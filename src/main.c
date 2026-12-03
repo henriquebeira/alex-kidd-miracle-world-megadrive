@@ -73,13 +73,14 @@ int main(bool hardReset)
                 desenharBloco16(ind, 4, 14, 3);
                 desenharBloco16(ind, 4, 15, 3);
 
-                // Desenha o chao de grama (linha 10) e pedras (linhas 11 a 13)
+                // Desenha o chao de grama (linha 10) e pedras ate o rodape (linhas 11 a 14)
                 for (u16 bx = 0; bx < 20; bx++)
                 {
                     desenharBloco16(ind, 1, bx, 10);
                     desenharBloco16(ind, 2, bx, 11);
                     desenharBloco16(ind, 2, bx, 12);
                     desenharBloco16(ind, 2, bx, 13);
+                    desenharBloco16(ind, 2, bx, 14);
                 }
 
                 // Desenha um bloco de estrela na tela
@@ -93,9 +94,11 @@ int main(bool hardReset)
         }
         else if (estado_jogo == 1)
         {
+            // Soco + Efeito Sonoro
             if ((botoes_novos & BUTTON_B) && timer_soco == 0)
             {
                 timer_soco = 12;
+                XGM2_playPCM(sfx_soco, sizeof(sfx_soco), SOUND_PCM_CH1);
                 if (no_chao) vel_x = FIX16(0);
             }
 
@@ -137,10 +140,12 @@ int main(bool hardReset)
             if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
             if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
+            // Pulo + Efeito Sonoro
             if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
             {
                 vel_y = FORCA_PULO;
                 no_chao = FALSE;
+                XGM2_playPCM(sfx_pulo, sizeof(sfx_pulo), SOUND_PCM_CH1);
             }
 
             if (!no_chao)
