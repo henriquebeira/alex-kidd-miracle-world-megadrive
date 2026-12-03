@@ -15,42 +15,13 @@ static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 
-// Sequenciador de passos originais do chip SN76489 (extraido de soundData.bin)
-typedef struct {
-    u16 periodo;
-    u8 duracao;
-    u8 volume; // 0 = maximo, 15 = mudo
-} PassoPSG;
-
-static const PassoPSG* seq_atual = NULL;
-static u8 seq_indice = 0;
-static u8 seq_timer = 0;
-
-// Pulo curto original (_DATA_AC8B_)
-static const PassoPSG SFX_PULO_CURTO_ORIG[] = {
-    { 0x0180, 3, 1 },
-    { 0x0140, 4, 2 },
-    { 0x00D0, 5, 3 },
-    { 0x0140, 3, 6 },
-    { 0x0000, 0, 15 } // Fim
-};
-
-// Pulo longo original (_DATA_ACA5_)
-static const PassoPSG SFX_PULO_LONGO_ORIG[] = {
-    { 0x0110, 2, 1 },
-    { 0x00C0, 2, 1 },
-    { 0x0080, 3, 1 },
-    { 0x0055, 4, 2 },
-    { 0x0040, 5, 4 },
-    { 0x0000, 0, 15 } // Fim
-};
-
-// Coleta de dinheiro original (_DATA_ACDC_: noteA5 -> noteD#6)
-static const PassoPSG SFX_MOEDA_ORIG[] = {
-    { 0x0080, 4, 1 }, // A5
-    { 0x005B, 10, 2 }, // D#6
-    { 0x0000, 0, 15 } // Fim
-};
+// Interpolador linear identico ao comando 0xE6 (_LABEL_9B21_) do audio.asm
+static u16 psg_duracao_total = 0;
+static u16 psg_tempo_atual = 0;
+static u16 psg_freq_inicio = 0;
+static u16 psg_freq_fim = 0;
+static u8 psg_vol_inicio = 0;
+static u8 psg_vol_fim = 15;
 
 static u16 estado_bloco = 0;
 static u16 dinheiro = 0;
@@ -65,41 +36,44 @@ static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
 
-static void iniciarSeqPSG(const PassoPSG* seq)
+static void iniciarSlidePSG(u16 freq_ini, u16 freq_fim, u8 vol_ini, u8 vol_fim, u16 frames)
 {
-    seq_atual = seq;
-    seq_indice = 0;
-    seq_timer = 0;
+    psg_freq_inicio = freq_ini;
+    psg_freq_fim = freq_fim;
+    psg_vol_inicio = vol_ini;
+    psg_vol_fim = vol_fim;
+    psg_duracao_total = frames;
+    psg_tempo_atual = 0;
 }
 
-static void atualizarSeqPSG(void)
+static void atualizarSlidePSG(void)
 {
-    if (seq_atual == NULL) return;
+    if (psg_duracao_total == 0) return;
 
-    if (seq_timer == 0)
+    if (psg_tempo_atual >= psg_duracao_total)
     {
-        u16 per = seq_atual[seq_indice].periodo;
-        u8 dur = seq_atual[seq_indice].duracao;
-        u8 vol = seq_atual[seq_indice].volume;
-
-        if (dur == 0)
-        {
-            PSG_write(0xDF); // Silencia canal 2
-            seq_atual = NULL;
-            return;
-        }
-
-        PSG_write(0xC0 | (per & 0x0F));
-        PSG_write((per >> 4) & 0x3F);
-        PSG_write(0xD0 | (vol & 0x0F));
-
-        seq_timer = dur;
-        seq_indice++;
+        PSG_write(0xDF); // Silencia canal 2
+        psg_duracao_total = 0;
+        return;
     }
-    else
-    {
-        seq_timer--;
-    }
+
+    // Interpolacao linear exata de periodo e volume (identico ao Z80)
+    s32 diff_f = (s32)psg_freq_fim - (s32)psg_freq_inicio;
+    u16 per = (u16)((s32)psg_freq_inicio + (diff_f * psg_tempo_atual) / psg_duracao_total);
+
+    s32 diff_v = (s32)psg_vol_fim - (s32)psg_vol_inicio;
+    u8 vol = (u8)((s32)psg_vol_inicio + (diff_v * psg_tempo_atual) / psg_duracao_total);
+
+    if (per < 1) per = 1;
+    if (per > 1023) per = 1023;
+    if (vol > 15) vol = 15;
+
+    // Escreve no canal 2 do SN76489
+    PSG_write(0xC0 | (per & 0x0F));
+    PSG_write((per >> 4) & 0x3F);
+    PSG_write(0xD0 | (vol & 0x0F));
+
+    psg_tempo_atual++;
 }
 
 static void desenharBloco16(u16 bloco_id, u16 bx, u16 by)
@@ -123,7 +97,7 @@ void iniciarFase1(u16 tile_base)
     SYS_doVBlankProcess();
 
     XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(85);
+    XGM2_setPSGVolume(80);
     XGM2_setFMVolume(100);
 
     VDP_clearPlane(BG_B, TRUE);
@@ -157,7 +131,7 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
-    atualizarSeqPSG();
+    atualizarSlidePSG();
 
     if ((botoes_novos & BUTTON_B) && timer_soco == 0)
     {
@@ -245,20 +219,24 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         dinheiro += 20;
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
-        iniciarSeqPSG(SFX_MOEDA_ORIG);
+
+        // Coleta de moeda (noteA5 -> noteD#6)
+        iniciarSlidePSG(0x0080, 0x005B, 1, 5, 10);
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-    // Pulo variavel usando os passos exatos de soundData.bin
+    // Pulo variavel com interpolacao linear continua (comando 0xE6 do audio.asm)
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
         no_chao = FALSE;
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
-        iniciarSeqPSG(SFX_PULO_CURTO_ORIG);
+
+        // Pulo curto: desliza de 0x160 ate 0x0E0 em 8 frames
+        iniciarSlidePSG(0x0160, 0x00E0, 1, 7, 8);
     }
     else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
     {
@@ -269,7 +247,9 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
             {
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
-                iniciarSeqPSG(SFX_PULO_LONGO_ORIG);
+
+                // Pulo longo: continua deslizando suavemente de 0x0E0 ate 0x065 em 14 frames
+                iniciarSlidePSG(0x00E0, 0x0065, 1, 9, 14);
             }
         }
         else
