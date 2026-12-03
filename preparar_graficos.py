@@ -117,7 +117,7 @@ if os.path.exists("res/alex_sheet_orig.png"):
 
     tira_quant.save("res/alex_sprite.png")
 
-# 3. Cria o tileset vertical da Fase 1 (16x128 = 8 blocos de 16x16 empilhados)
+# 3. Cria o tileset vertical da Fase 1 (16x128)
 PALETA_FASE1 = [
     (0, 0, 255),      # 0: Azul céu
     (0, 0, 0),        # 1: Preto
@@ -138,8 +138,6 @@ tiles_f1 = Image.new("P", (16, 128), 0)
 tiles_f1.putpalette(pal_f1)
 d = ImageDraw.Draw(tiles_f1)
 
-# Bloco 0 (y=0..15): Céu vazio
-# Bloco 1 (y=16..31): Grama com relevo
 d.rectangle([0, 16, 15, 31], fill=4)
 d.rectangle([0, 16, 15, 22], fill=2)
 d.rectangle([1, 17, 6, 19], fill=3)
@@ -149,7 +147,6 @@ d.line([0, 23, 3, 23], fill=1)
 d.line([4, 24, 8, 24], fill=1)
 d.line([9, 23, 15, 23], fill=1)
 
-# Bloco 2 (y=32..47): Pedras marrons
 d.rectangle([0, 32, 15, 47], fill=5)
 d.rounded_rectangle([1, 33, 8, 39], radius=2, fill=4, outline=1)
 d.point((3, 34), fill=6)
@@ -160,33 +157,64 @@ d.point((3, 41), fill=6)
 d.rounded_rectangle([7, 41, 14, 46], radius=2, fill=4, outline=1)
 d.point((9, 42), fill=6)
 
-# Bloco 3 (y=48..63): Bloco amarelo com Estrela
 d.rectangle([0, 48, 15, 63], fill=7, outline=1)
 d.line([1, 62, 14, 62], fill=8)
 d.line([14, 49, 14, 62], fill=8)
 estrela_pts = [(7, 51), (9, 54), (12, 54), (10, 57), (11, 60), (7, 58), (3, 60), (4, 57), (2, 54), (5, 54)]
 d.polygon(estrela_pts, fill=8, outline=1)
 
-# Bloco 4 (y=64..79): Nuvem branca
 d.ellipse([2, 68, 9, 75], fill=9)
 d.ellipse([6, 66, 13, 75], fill=9)
 d.ellipse([1, 70, 14, 77], fill=9)
 d.line([2, 77, 13, 77], fill=10)
 
-# Bloco 5 (y=80..95): Saco de dinheiro dourado ($20)
 d.ellipse([3, 84, 12, 94], fill=7, outline=1)
 d.polygon([(5, 81), (10, 81), (8, 84), (7, 84)], fill=8, outline=1)
 d.line([7, 87, 8, 91], fill=1)
 
-# Bloco 6 (y=96..111): Pedra redonda quebravel (bege/marrom igual ao video)
 d.rounded_rectangle([1, 97, 14, 110], radius=4, fill=6, outline=1)
 d.arc([3, 99, 12, 108], start=180, end=270, fill=9)
 d.arc([3, 99, 12, 108], start=0, end=90, fill=4)
 
-# Bloco 7 (y=112..127): Agua azul clara no final da descida
 d.rectangle([0, 112, 15, 127], fill=11)
 d.point((3, 115), fill=9)
 d.point((11, 120), fill=9)
 d.point((6, 124), fill=9)
 
 tiles_f1.save("res/tiles_fase1.png")
+
+# 4. Cria folha de sprites dos Inimigos e Bolinho de Arroz (72x24 = 3 quadros de 24x24)
+PALETA_INIMIGOS = [
+    (255, 0, 255),    # 0: Transparente
+    (0, 0, 0),        # 1: Preto contorno
+    (170, 170, 0),    # 2: Verde-oliva passaro
+    (255, 255, 85),   # 3: Amarelo bico/barriga
+    (255, 0, 0),      # 4: Vermelho olho
+    (255, 255, 255),  # 5: Branco bolinho de arroz (Onigiri)
+    (85, 85, 85),     # 6: Alga nori escura
+] + [(0, 0, 0)] * 9
+
+pal_ini = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
+spr_ini = Image.new("P", (72, 24), 0)
+spr_ini.putpalette(pal_ini)
+di = ImageDraw.Draw(spr_ini)
+
+# Quadro 0 (x=0..23): Passaro asa para cima
+di.ellipse([5, 7, 19, 17], fill=2, outline=1)
+di.polygon([(2, 11), (6, 9), (6, 14)], fill=3, outline=1) # Bico
+di.point((8, 10), fill=4) # Olho
+di.polygon([(10, 8), (15, 2), (18, 9)], fill=3, outline=1) # Asa cima
+di.line([18, 12, 22, 10], fill=1) # Cauda
+
+# Quadro 1 (x=24..47): Passaro asa para baixo
+di.ellipse([29, 7, 43, 17], fill=2, outline=1)
+di.polygon([(26, 11), (30, 9), (30, 14)], fill=3, outline=1) # Bico
+di.point((32, 10), fill=4) # Olho
+di.polygon([(34, 13), (38, 21), (42, 13)], fill=3, outline=1) # Asa baixo
+di.line([42, 12, 46, 14], fill=1) # Cauda
+
+# Quadro 2 (x=48..71): Bolinho de Arroz (Onigiri) final da fase
+di.polygon([(60, 4), (50, 21), (70, 21)], fill=5, outline=1)
+di.rectangle([56, 15, 64, 21], fill=6, outline=1) # Alga nori
+
+spr_ini.save("res/inimigos_sprite.png")
