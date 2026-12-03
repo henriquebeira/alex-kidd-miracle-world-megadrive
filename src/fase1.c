@@ -35,20 +35,19 @@ static const fix16 ACELERACAO = FIX16(0.24);
 static const fix16 ATRITO = FIX16(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
 
-// Configura um timbre estilo onda quadrada retrô no Canal 5 do YM2612 (porta 1, canal index 2)
 static void configurarCanalFMPulo(void)
 {
     Z80_requestBus(TRUE);
     YM2612_writeReg(1, 0x22, 0x00); // LFO desligado
-    YM2612_writeReg(1, 0xB2, 0x07); // Algoritmo 7 (onda pura/quadrada limpa)
+    YM2612_writeReg(1, 0xB2, 0x07); // Algoritmo 7 (onda pura limpa)
     YM2612_writeReg(1, 0xB6, 0xC0); // Saida estereo L+R
 
     // Operador 1 (Slot 1 do canal 5 = reg + 0x02)
     YM2612_writeReg(1, 0x32, 0x01); // Multiplicador de frequencia 1x
-    YM2612_writeReg(1, 0x42, 0x16); // Volume total (Total Level)
+    YM2612_writeReg(1, 0x42, 0x02); // Volume maximo (0x00 = max, 0x7F = mudo)
     YM2612_writeReg(1, 0x52, 0x1F); // Attack rapido
-    YM2612_writeReg(1, 0x62, 0x05); // Decay suave
-    YM2612_writeReg(1, 0x72, 0x02); // Sustain
+    YM2612_writeReg(1, 0x62, 0x04); // Decay suave
+    YM2612_writeReg(1, 0x72, 0x01); // Sustain alto
     YM2612_writeReg(1, 0x82, 0x2F); // Release rapido
 
     // Silencia os outros 3 operadores do canal 5
@@ -79,7 +78,7 @@ static void atualizarSlideFM(void)
     if (sfx_tempo_atual >= sfx_duracao_total)
     {
         Z80_requestBus(TRUE);
-        YM2612_writeReg(0, 0x28, 0x06); // Key Off canal 5 (silencia)
+        YM2612_writeReg(0, 0x28, 0x06); // Key Off canal 5
         Z80_releaseBus();
         sfx_duracao_total = 0;
         return;
@@ -120,7 +119,7 @@ void iniciarFase1(u16 tile_base)
     SYS_doVBlankProcess();
 
     XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(80);
+    XGM2_setPSGVolume(65);
     XGM2_setFMVolume(100);
 
     configurarCanalFMPulo();
@@ -245,14 +244,12 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
 
-        // Coleta de moeda no canal exclusivo FM
         iniciarSlideFM(900, 1400, 5, 8);
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-    // Pulo variavel no canal exclusivo FM (100% consistente, nunca muda o som)
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
