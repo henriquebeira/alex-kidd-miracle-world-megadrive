@@ -12,10 +12,11 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Preparar imagens para SGDK
+      - name: Preparar áudio e gráficos para SGDK
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
-          python3 gerar_assets.py
+          python3 preparar_audio.py
+          python3 preparar_graficos.py
 
       - name: Compilar com SGDK
         run: |
