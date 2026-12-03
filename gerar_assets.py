@@ -14,7 +14,6 @@ for caminho_vgm in glob.glob("res/*.vgm"):
             dados_descomprimidos = fg.read()
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
-        print(f"{caminho_vgm} descompactado para VGM puro!")
 
 # 2. Converte a Tela de Título original para o formato 320x224 16 cores do SGDK
 if os.path.exists("res/title_orig.png"):
@@ -26,50 +25,62 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Prepara a folha de sprites do Alex Kidd (4 quadros de 16x24 = 64x24 indexado 16 cores)
-# Paleta fixa do personagem (índice 0 = transparente)
-PALETA_ALEX = [
-    (255, 0, 255),    # 0: Transparente (Magenta)
-    (0, 0, 0),        # 1: Preto (cabelo / contorno)
-    (255, 170, 85),   # 2: Pele (rosto / mãos)
-    (255, 0, 0),      # 3: Vermelho (macacão)
-    (255, 255, 0),    # 4: Amarelo (detalhes)
-    (255, 255, 255),  # 5: Branco (olhos)
-    (170, 85, 0),     # 6: Marrom (sapatos)
-] + [(0, 0, 0)] * 9
+# 3. Extrai os sprites reais do Alex Kidd de res/alex_sheet_orig.png (5 quadros de 24x24 = 120x24)
+if os.path.exists("res/alex_sheet_orig.png"):
+    sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
+    w_orig, h_orig = sheet_orig.size
+    # Ajusta caso a imagem salva tenha sido redimensionada pelo navegador (a original tem largura ~168px)
+    if w_orig != 168:
+        nova_altura = round(h_orig * (168 / w_orig))
+        sheet_orig = sheet_orig.resize((168, nova_altura), Image.NEAREST)
 
-pal_plana = [c for cor in PALETA_ALEX for c in cor] + [0] * (768 - len(PALETA_ALEX) * 3)
-sheet = Image.new("P", (64, 24), 0)
-sheet.putpalette(pal_plana)
-draw = ImageDraw.Draw(sheet)
+    cor_fundo = sheet_orig.getpixel((0, 0))
 
-# Desenha 4 quadros pixel-art do Alex Kidd (Parado, Andando 1, Andando 2, Pulando)
-for frame in range(4):
-    ox = frame * 16
-    # Cabelo e orelha
-    draw.rectangle([ox+3, 2, ox+12, 9], fill=1)
-    draw.rectangle([ox+2, 5, ox+4, 8], fill=2)
-    # Rosto e olho
-    draw.rectangle([ox+5, 4, ox+13, 10], fill=2)
-    draw.rectangle([ox+11, 5, ox+12, 7], fill=5)
-    draw.point((ox+12, 6), fill=1)
-    # Macacão vermelho
-    draw.rectangle([ox+4, 11, ox+11, 18], fill=3)
-    draw.rectangle([ox+6, 12, ox+9, 14], fill=4)
-    # Braços e pés variando por quadro de animação
-    if frame == 0: # Parado
-        draw.rectangle([ox+4, 19, ox+7, 22], fill=6)
-        draw.rectangle([ox+9, 19, ox+12, 22], fill=6)
-    elif frame == 1: # Passo 1
-        draw.rectangle([ox+2, 19, ox+6, 22], fill=6)
-        draw.rectangle([ox+10, 18, ox+13, 21], fill=6)
-    elif frame == 2: # Passo 2
-        draw.rectangle([ox+10, 19, ox+14, 22], fill=6)
-        draw.rectangle([ox+3, 18, ox+6, 21], fill=6)
-    elif frame == 3: # Pulando / Soco
-        draw.rectangle([ox+11, 11, ox+15, 14], fill=2) # Punho estendido
-        draw.rectangle([ox+3, 17, ox+7, 20], fill=6)
-        draw.rectangle([ox+9, 19, ox+13, 22], fill=6)
+    # Função para recortar uma caixa e remover a cor de fundo cinza
+    def extrair_quadro(x1, y1, x2, y2, offset_x=4):
+        bloco = Image.new("RGB", (24, 24), cor_fundo)
+        recorte = sheet_orig.crop((x1, y1, x2, y2))
+        bloco.paste(recorte, (offset_x, 0))
+        return bloco
 
-sheet.save("res/alex_sprite.png")
-print("Folha de sprites res/alex_sprite.png gerada com sucesso!")
+    # Coordenadas exatas da folha GORSAL (168px de largura):
+    q_parado  = extrair_quadro(0,  1, 16, 25, offset_x=4)
+    q_andando1 = extrair_quadro(16, 1, 32, 25, offset_x=4)
+    q_andando2 = extrair_quadro(32, 1, 48, 25, offset_x=4)
+    q_pulando = extrair_quadro(41, 25, 57, 49, offset_x=4)
+    q_socando = extrair_quadro(16, 25, 40, 49, offset_x=0) # 24px de largura com o punho!
+
+    tira_rgb = Image.new("RGB", (120, 24), cor_fundo)
+    quadros = [q_parado, q_andando1, q_andando2, q_pulando, q_socando]
+    for i, q in enumerate(quadros):
+        tira_rgb.paste(q, (i * 24, 0))
+
+    # Quantiza para 16 cores garantindo que a cor de fundo seja o índice 0 (transparente no Mega Drive)
+    tira_quant = tira_rgb.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
+    idx_fundo = tira_quant.getpixel((0, 0))
+    if idx_fundo != 0:
+        pal = tira_quant.getpalette()
+        # Troca a entrada 0 com idx_fundo na paleta e nos pixels
+        c0 = pal[0:3]
+        cf = pal[idx_fundo*3 : idx_fundo*3 + 3]
+        pal[0:3] = cf
+        pal[idx_fundo*3 : idx_fundo*3 + 3] = c0
+        tira_quant.putpalette(pal)
+        px = tira_quant.load()
+        for y in range(24):
+            for x in range(120):
+                if px[x, y] == idx_fundo:
+                    px[x, y] = 0
+                elif px[x, y] == 0:
+                    px[x, y] = idx_fundo
+
+    tira_quant.save("res/alex_sprite.png")
+    print("Sprites oficiais do Alex Kidd recortados com sucesso!")
+else:
+    # Fallback caso alex_sheet_orig.png ainda não tenha sido enviado
+    img = Image.new("P", (120, 24), 0)
+    img.putpalette([255, 0, 255, 255, 0, 0] + [0] * 762)
+    draw = ImageDraw.Draw(img)
+    for i in range(5):
+        draw.rectangle([i*24+4, 2, i*24+18, 22], fill=1)
+    img.save("res/alex_sprite.png")
