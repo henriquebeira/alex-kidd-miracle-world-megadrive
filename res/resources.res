@@ -8,3 +8,4 @@ WAV sfx_pulo_longo "sfx_pulo_longo.wav" XGM2
 WAV sfx_soco "sfx_soco.wav" XGM2
 WAV sfx_quebrar "sfx_quebrar.wav" XGM2
 SPRITE spr_alex "alex_sprite.png" 4 4 NONE 0
+SPRITE spr_inimigos "inimigos_sprite.png" 3 3 NONE 0
