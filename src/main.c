@@ -70,8 +70,8 @@ int main(bool hardReset)
                 SYS_doVBlankProcess();
 
                 XGM2_play(musica_fase1);
-                XGM2_setMusicVolume(75);
-                XGM2_setPCMVolume(100);
+                XGM2_setPSGVolume(65);
+                XGM2_setFMVolume(100);
 
                 VDP_clearPlane(BG_B, TRUE);
                 PAL_setPalette(PAL0, pal_fase1.data, DMA);
