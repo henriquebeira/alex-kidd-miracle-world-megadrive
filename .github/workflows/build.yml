@@ -1,0 +1,26 @@
+name: Compilar ROM Mega Drive
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ://gitlab.com
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Compilar com SGDK
+        run: make -f /sgdk/makefile.gen
+
+      - name: Salvar rom.bin
+        uses: actions/upload-artifact@v4
+        with:
+          name: alex-kidd-megadrive
+          path: out/rom.bin
