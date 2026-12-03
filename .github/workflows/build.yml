@@ -9,15 +9,26 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: doragasu/sgdk:latest
 
     steps:
-      - name: Baixar codigo
+      - name: Baixar codigo do jogo
         uses: actions/checkout@v4
 
-      - name: Compilar com SGDK
-        run: make -f /sgdk/makefile.gen
+      - name: Instalar dependencias e Wine
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y wine64 wine32 default-jre-headless p7zip-full wget
+
+      - name: Baixar SGDK oficial
+        run: |
+          wget -q https://github.com
+          7z x sgdk200.7z -o/tmp/sgdk
+
+      - name: Compilar ROM com SGDK
+        run: |
+          export GDK=/tmp/sgdk
+          wine /tmp/sgdk/bin/make.exe -f /tmp/sgdk/makefile.gen
 
       - name: Salvar rom.bin
         uses: actions/upload-artifact@v4
