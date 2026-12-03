@@ -6,7 +6,6 @@ from PIL import Image
 os.makedirs("res", exist_ok=True)
 
 def encontrar_dados_rotulo(pasta_src, nome_rotulo):
-    """Procura um rótulo nos arquivos .asm/.inc e extrai os bytes (.db / .dw / .incbin)."""
     padrao = re.compile(rf"^\s*{re.escape(nome_rotulo)}\s*:", re.MULTILINE)
     for root, _, files in os.walk(pasta_src):
         for f in files:
@@ -58,15 +57,12 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
             if dados:
                 print(f"Encontrado {nome_rotulo}: {len(dados)} bytes em {caminho}")
                 return bytes(dados)
-    print(f"Aviso: Rotulo {nome_rotulo} nao encontrado!")
     return b""
 
-def descomprimir_ps_rle(dados):
-    """Descomprime tiles no formato Phantasy Star RLE (4 bitplanes)."""
-    pos = 0
+def descomprimir_ps_rle(dados, offset_inicial=0):
+    pos = offset_inicial
     saida = bytearray(0x4000)
     max_dest = 0
-
     for plano in range(4):
         dest = plano
         while pos < len(dados):
@@ -90,11 +86,9 @@ def descomprimir_ps_rle(dados):
                     dest += 4
         if dest > max_dest:
             max_dest = dest
-
     return bytes(saida[:max_dest])
 
 def converter_paleta_sms(bytes_pal):
-    """Converte cores 6-bit RGB (--BBGGRR) do Master System para RGB 24-bit."""
     cores = []
     for b in bytes_pal[:16]:
         r = ((b >> 0) & 3) * 85
@@ -123,77 +117,65 @@ def decodificar_tile(vram_bytes, tile_idx):
     return matriz
 
 src_dir = "akmw_ref/src"
-
-caminho_tiles_titulo = os.path.join(src_dir, "data", "titleScreen.bin")
-with open(caminho_tiles_titulo, "rb") as f:
+with open(os.path.join(src_dir, "data", "titleScreen.bin"), "rb") as f:
     tiles_comp = f.read()
+
+print("Primeiros 16 bytes de titleScreen.bin:", [hex(b) for b in tiles_comp[:16]])
 
 logo_top = encontrar_dados_rotulo(src_dir, "logoTopNametable")
 logo_bot = encontrar_dados_rotulo(src_dir, "logoBottomNametable")
 pal_bytes = encontrar_dados_rotulo(src_dir, "titleScreenPalette")
-
-vram = bytearray(0x4000)
-if tiles_comp:
-    tiles_desc = descomprimir_ps_rle(tiles_comp)
-    vram[0x0020 : 0x0020 + len(tiles_desc)] = tiles_desc
-
-    # Salva folha bruta dos tiles descomprimidos para conferência visual
-    qtd_t = len(tiles_desc) // 32
-    if qtd_t > 0:
-        cols_s = 16
-        lins_s = (qtd_t + cols_s - 1) // cols_s
-        img_s = Image.new("P", (cols_s * 8, lins_s * 8), 0)
-        pal_tmp = converter_paleta_sms(pal_bytes) if pal_bytes else [(0, 85, 255)] + [(255, 255, 255)] * 15
-        img_s.putpalette([c for cor in pal_tmp for c in cor] + [0] * 720)
-        px_s = img_s.load()
-        for t in range(qtd_t):
-            mat = decodificar_tile(tiles_desc, t)
-            for y in range(8):
-                for x in range(8):
-                    px_s[(t % cols_s)*8 + x, (t // cols_s)*8 + y] = mat[y][x]
-        img_s.save("res/debug_tiles_titulo.png")
-
 paleta_rgb = converter_paleta_sms(pal_bytes) if pal_bytes else [(0, 85, 255)] + [(255, 255, 255)] * 15
-
-img = Image.new("P", (320, 224), 0)
 pal_plana = [c for cor in paleta_rgb for c in cor] + [0] * (768 - len(paleta_rgb) * 3)
-img.putpalette(pal_plana)
-pixels = img.load()
 
-margem_x = (320 - 256) // 2  # 32 px
-margem_y = (224 - 192) // 2  # 16 px
+def renderizar_versao(vram_dados, nome_arquivo, offset_vram_tiles=0x0020):
+    vram = bytearray(0x4000)
+    vram[offset_vram_tiles : offset_vram_tiles + len(vram_dados)] = vram_dados
+    img = Image.new("P", (320, 224), 0)
+    img.putpalette(pal_plana)
+    pixels = img.load()
+    margem_x, margem_y = 32, 16
 
-def desenhar_bloco(nametable_bytes, vram_dest, cols, linhas):
-    offset_nt = (vram_dest - 0x7800) // 2
-    start_row = offset_nt // 32
-    start_col = offset_nt % 32
-    # Em copyNameTableBlockToVram, os 2 primeiros bytes costumam ser cabeçalho (cols, rows) se o tamanho for maior
-    esperado = cols * linhas * 2
-    inicio = len(nametable_bytes) - esperado if len(nametable_bytes) > esperado else 0
+    def desenhar_bloco(nametable_bytes, vram_dest, cols, linhas):
+        offset_nt = (vram_dest - 0x7800) // 2
+        start_row = offset_nt // 32
+        start_col = offset_nt % 32
+        esperado = cols * linhas * 2
+        inicio = len(nametable_bytes) - esperado if len(nametable_bytes) > esperado else 0
+        for r in range(linhas):
+            for c in range(cols):
+                idx = inicio + (r * cols + c) * 2
+                if idx + 2 > len(nametable_bytes):
+                    return
+                entrada = struct.unpack("<H", nametable_bytes[idx : idx + 2])[0]
+                tile_id = entrada & 0x01FF
+                flip_h = bool(entrada & 0x0200)
+                flip_v = bool(entrada & 0x0400)
+                tile = decodificar_tile(vram, tile_id)
+                for y in range(8):
+                    py = 7 - y if flip_v else y
+                    for x in range(8):
+                        px = 7 - x if flip_h else x
+                        tx = margem_x + (start_col + c) * 8 + x
+                        ty = margem_y + (start_row + r) * 8 + y
+                        if 0 <= tx < 320 and 0 <= ty < 224:
+                            pixels[tx, ty] = tile[py][px]
 
-    for r in range(linhas):
-        for c in range(cols):
-            idx = inicio + (r * cols + c) * 2
-            if idx + 2 > len(nametable_bytes):
-                return
-            entrada = struct.unpack("<H", nametable_bytes[idx : idx + 2])[0]
-            tile_id = entrada & 0x01FF
-            flip_h = bool(entrada & 0x0200)
-            flip_v = bool(entrada & 0x0400)
-            tile = decodificar_tile(vram, tile_id)
-            for y in range(8):
-                py = 7 - y if flip_v else y
-                for x in range(8):
-                    px = 7 - x if flip_h else x
-                    tx = margem_x + (start_col + c) * 8 + x
-                    ty = margem_y + (start_row + r) * 8 + y
-                    if 0 <= tx < 320 and 0 <= ty < 224:
-                        pixels[tx, ty] = tile[py][px]
+    if logo_top: desenhar_bloco(logo_top, 0x788E, 16, 6)
+    if logo_bot: desenhar_bloco(logo_bot, 0x79D0, 26, 7)
+    img.save(nome_arquivo)
 
-if logo_top:
-    desenhar_bloco(logo_top, 0x788E, 16, 6)
-if logo_bot:
-    desenhar_bloco(logo_bot, 0x79D0, 26, 7)
+# Teste 1: RLE pulando 2 bytes de cabeçalho (caso titleScreen.bin tenha header)
+v1 = descomprimir_ps_rle(tiles_comp, 2)
+renderizar_versao(v1, "res/teste_1_header2.png")
 
-img.save("res/title_screen.png")
-print("Tela de titulo original gerada com sucesso!")
+# Teste 2: Dados já descomprimidos (RAW 4bpp)
+renderizar_versao(tiles_comp, "res/teste_2_raw.png")
+
+# Teste 3: RLE padrão a partir do byte 0, mas tiles carregados em $4000 (tile 0)
+v3 = descomprimir_ps_rle(tiles_comp, 0)
+renderizar_versao(v3, "res/teste_3_tile0.png", offset_vram_tiles=0x0000)
+
+# Mantém o title_screen.png usando o Teste 1 por padrão
+renderizar_versao(v1, "res/title_screen.png")
+print("Versoes de teste geradas em res/!")
