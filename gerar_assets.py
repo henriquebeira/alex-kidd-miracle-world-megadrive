@@ -25,7 +25,6 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                 linha_limpa = linha.split(";")[0].strip()
                 if not linha_limpa:
                     continue
-                # Para ao encontrar o próximo rótulo global (sem começar com ponto ou arroba)
                 if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*:", linha_limpa):
                     break
                 if linha_limpa.startswith(".incbin"):
@@ -38,7 +37,6 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                             break
                 elif linha_limpa.startswith(".db") or linha_limpa.startswith(".byte"):
                     resto = linha_limpa.split(None, 1)[1]
-                    # Divide por vírgula OU por espaço em branco
                     itens = re.split(r"[\s,]+", resto.strip())
                     for it in itens:
                         if not it:
@@ -123,7 +121,12 @@ def decodificar_tile(vram_bytes, tile_idx):
     return matriz
 
 src_dir = "akmw_ref/src"
-tiles_comp = encontrar_dados_rotulo(src_dir, "titleScreenTiles")
+
+# Lê os tiles comprimidos do logotipo direto de src/data/titleScreen.bin
+caminho_tiles_titulo = os.path.join(src_dir, "data", "titleScreen.bin")
+with open(caminho_tiles_titulo, "rb") as f:
+    tiles_comp = f.read()
+
 logo_top = encontrar_dados_rotulo(src_dir, "logoTopNametable")
 logo_bot = encontrar_dados_rotulo(src_dir, "logoBottomNametable")
 pal_bytes = encontrar_dados_rotulo(src_dir, "titleScreenPalette")
