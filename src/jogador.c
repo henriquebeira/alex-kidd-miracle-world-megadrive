@@ -1,5 +1,6 @@
 #include "jogador.h"
 #include "mapa_fase1.h"
+#include "inimigos.h"
 #include "sfx_fm.h"
 #include "resources.h"
 
@@ -11,10 +12,12 @@ static fix16 vel_y = FIX16(0);
 static bool no_chao = FALSE;
 static bool olhando_esquerda = FALSE;
 static u16 timer_soco = 0;
+static u16 timer_invencivel = 0;
 static u16 timer_segurando_pulo = 0;
 static bool pulo_longo_ativado = FALSE;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
+static bool fase_concluida = FALSE;
 
 static u16 dinheiro = 0;
 static char texto_hud[32];
@@ -39,6 +42,12 @@ static bool blocoEhQuebravel(u8 id)
     return (id == 3 || id == 6);
 }
 
+static void atualizarHUD(void)
+{
+    sprintf(texto_hud, "MONEY: $%04d", dinheiro);
+    VDP_drawText(texto_hud, 2, 1);
+}
+
 void iniciarJogador(void)
 {
     alex_x = FIX16(36);
@@ -48,10 +57,11 @@ void iniciarJogador(void)
     no_chao = FALSE;
     olhando_esquerda = FALSE;
     timer_soco = 0;
+    timer_invencivel = 0;
+    fase_concluida = FALSE;
     dinheiro = 0;
 
-    sprintf(texto_hud, "MONEY: $%04d", dinheiro);
-    VDP_drawText(texto_hud, 2, 1);
+    atualizarHUD();
 
     PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
     alex = SPR_addSprite(&spr_alex, fix16ToInt(alex_x), fix16ToInt(alex_y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
@@ -65,6 +75,13 @@ s16 obterJogadorY(void)
 
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
 {
+    if (fase_concluida)
+    {
+        SPR_setFrame(alex, 0);
+        SPR_setPosition(alex, fix16ToInt(alex_x), fix16ToInt(alex_y) - camera_y);
+        return;
+    }
+
     s16 ax = fix16ToInt(alex_x);
     s16 ay = fix16ToInt(alex_y);
     bool na_agua = (ay >= 950);
@@ -242,9 +259,44 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         mapa_fase1[by_centro][bx_centro] = 0;
         atualizarBlocoNaVRAM(bx_centro, by_centro);
         dinheiro += 20;
-        sprintf(texto_hud, "MONEY: $%04d", dinheiro);
-        VDP_drawText(texto_hud, 2, 1);
+        atualizarHUD();
         tocarSfxDinheiro();
+    }
+
+    // Atualiza inimigos e verifica interacoes
+    bool acertou_inimigo = FALSE, levou_dano = FALSE, pegou_bolinho = FALSE;
+    atualizarInimigos(camera_y, ax, ay, (timer_soco > 0), olhando_esquerda,
+                      &acertou_inimigo, &levou_dano, &pegou_bolinho);
+
+    if (acertou_inimigo)
+    {
+        XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH1);
+        dinheiro += 10;
+        atualizarHUD();
+    }
+    else if (levou_dano && timer_invencivel == 0)
+    {
+        timer_invencivel = 60;
+        vel_y = FIX16(-3.2);
+        no_chao = FALSE;
+        tocarSfxPuloCurto();
+    }
+
+    if (pegou_bolinho)
+    {
+        fase_concluida = TRUE;
+        tocarSfxDinheiro();
+        VDP_drawText("FASE 1 CONCLUIDA!", 11, 12);
+    }
+
+    if (timer_invencivel > 0)
+    {
+        timer_invencivel--;
+        SPR_setVisibility(alex, (timer_invencivel & 2) ? HIDDEN : VISIBLE);
+    }
+    else
+    {
+        SPR_setVisibility(alex, VISIBLE);
     }
 
     // Animacao do sprite
