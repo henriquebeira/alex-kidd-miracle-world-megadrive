@@ -3,14 +3,9 @@ import glob
 
 os.makedirs("src", exist_ok=True)
 
-# 1. Verifica os arquivos originais do repositorio lhsazevedo/akmw
 arquivos_akmw = glob.glob("akmw_orig/src/**/*", recursive=True)
 print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
 
-# 2. Planta completa da Fase 1 (Mount Eternal - 70 linhas x 20 colunas)
-# Garante jogabilidade completa do topo ate o lago com o Onigiri no final!
-# '.' = 0 (Ceu), 'G' = 1 (Grama), 'P' = 2 (Pedra), 'E' = 3 (Bloco Estrela),
-# 'N' = 4 (Nuvem), 'D' = 5 (Dinheiro), 'Q' = 6 (Pedra Quebravel), 'A' = 7 (Agua)
 LEGENDA = {'.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4, 'D': 5, 'Q': 6, 'A': 7}
 
 MAPA_MOUNT_ETERNAL = [
@@ -44,26 +39,26 @@ MAPA_MOUNT_ETERNAL = [
     "P....EE..GGGG....E.P",
     "PGGGGGG...PP.......P",
     "PPPPPP.......GGGGGGP",
-    # Tela 3: Meio da montanha com passagem central aberta
+    # Tela 3: Descida livre (abertura ampla no centro e nas laterais)
     "PPPP.....NN....PPPPP",
     "PP...............E.P",
     "P...QQQQ.........E.P",
     "P...E..Q...........P",
-    "P...E..Q.....GGGGGGP",
-    "PGGGGGG.......PPPPPP",
-    "PPPPPP.............P",
+    "P...E..Q......GGGGGP",
+    "PGGGGG.........PPPPP",
+    "PPPPP..............P",
     "PPP......GGGG....E.P",
     "PP........PP.....E.P",
-    "P............GGGGGGP",
-    "P..QE.........PPPPPP",
-    "PGGGGG.............P",
-    "PPPPP....NN........P",
+    "P.............GGGGGP",
+    "P..QE..........PPPPP",
+    "PGGGG..............P",
+    "PPPP.....NN........P",
     "PPP...........QEEEQP",
     # Tela 4: Plataformas flutuantes com sacos de dinheiro
     "PP............Q...QP",
-    "P......GGGGGGGGGGGGP",
-    "P.......PPPPPPPPPPPP",
-    "P..E........E......P",
+    "P........GGGGGG....P",
+    "P.........PPPP.....P",
+    "P..E............E..P",
     "P..................P",
     "P...GGG..GGG..GGG..P",
     "P....P....P....P...P",
@@ -110,5 +105,3 @@ with open("src/mapa_fase1.c", "w") as fc:
     fc.write("    for (u16 y = 0; y < MAPA_ALTURA; y++)\n")
     fc.write("        for (u16 x = 0; x < MAPA_LARGURA; x++)\n")
     fc.write("            mapa_fase1[y][x] = MAPA_INICIAL[y][x];\n}\n")
-
-print(f"Mapa completo da Fase 1 gerado: {len(MAPA_NUMERICO)} linhas x 20 colunas!")
