@@ -4,7 +4,7 @@
 int main(bool hardReset)
 {
     u16 ind = TILE_USER_INDEX;
-    u16 estado_jogo = 0; // 0 = Tela de Titulo, 1 = Jogo Iniciado
+    u16 estado_jogo = 0; // 0 = Tela de Titulo, 1 = Fase 1 Iniciada
 
     // Define a resolucao da tela para 320x224
     VDP_setScreenWidth320();
@@ -13,7 +13,7 @@ int main(bool hardReset)
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
     VDP_drawImageEx(BG_B, &img_titulo, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, ind), 0, 0, FALSE, TRUE);
 
-    // Toca a musica da Tela de Titulo usando o driver XGM2 (suporta PSG/Master System)
+    // Toca a musica da Tela de Titulo
     XGM2_play(musica_titulo);
 
     while(TRUE)
@@ -26,12 +26,14 @@ int main(bool hardReset)
             {
                 estado_jogo = 1;
 
-                // Para a musica da Tela de Titulo
+                // Troca para a musica tema da Fase 1 (Monte Eterno)
                 XGM2_stop();
+                XGM2_play(musica_fase1);
 
-                // Limpa o cenario e exibe aviso de inicio
+                // Limpa a tela de titulo e prepara o ceu azul da Fase 1
                 VDP_clearPlane(BG_B, TRUE);
-                VDP_drawText("JOGO INICIADO - FASE 1!", 8, 13);
+                PAL_setColor(0, RGB24_TO_VDPCOLOR(0x0055FF));
+                VDP_drawText("MONTE ETERNO - FASE 1", 9, 11);
             }
         }
 
