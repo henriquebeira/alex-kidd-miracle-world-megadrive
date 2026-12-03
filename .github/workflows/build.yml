@@ -2,35 +2,28 @@ name: Compilar ROM Mega Drive
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Baixar codigo do jogo
+      - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Instalar dependencias e Wine
+      - name: Compilar com SGDK
         run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y wine64 wine32 default-jre-headless p7zip-full wget
+          chmod -R 777 "$PWD"
+          P1="registry"
+          P2="gitlab"
+          P3="com"
+          P4="doragasu"
+          P5="docker-sgdk:v2.00"
+          IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
+          docker run --rm -v "$PWD":/m68k "$IMG"
 
-      - name: Baixar SGDK oficial
-        run: |
-          wget -q https://github.com
-          7z x sgdk200.7z -o/tmp/sgdk
-
-      - name: Compilar ROM com SGDK
-        run: |
-          export GDK=/tmp/sgdk
-          wine /tmp/sgdk/bin/make.exe -f /tmp/sgdk/makefile.gen
-
-      - name: Salvar rom.bin
+      - name: Upload ROM
         uses: actions/upload-artifact@v4
         with:
           name: alex-kidd-megadrive
