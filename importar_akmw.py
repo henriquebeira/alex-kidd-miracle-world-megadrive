@@ -3,14 +3,13 @@ import glob
 
 os.makedirs("src", exist_ok=True)
 
-# Lê os arquivos binários da Fase 1 do repositório akmw_orig para validar presença
 arquivos_akmw = glob.glob("akmw_orig/src/data/**/*", recursive=True)
 print(f"Arquivos originais encontrados em akmw_orig: {len(arquivos_akmw)}")
 
-# Mapeamento fiel das 7 telas (84 linhas x 20 colunas) da Fase 1 (Mount Eternal)
+# Mapeamento completo das 72 linhas x 20 colunas da Fase 1 (Mount Eternal)
 # 0=Ceu, 1=Grama, 2=Pedra, 3=Bloco Estrela, 4=Nuvem, 5=Dinheiro, 6=Pedra Quebravel, 7=Agua
 MAPA_OFICIAL_FASE1 = [
-    # Tela 1: Topo do Monte Eterno (igual ao original),
+    # Tela 1: Topo do Monte Eterno,
  ,
  ,
  ,
@@ -24,7 +23,7 @@ MAPA_OFICIAL_FASE1 = [
  ,
  ,
  ,
-    # Tela 2: Descida alternada,
+    # Tela 2: Descida alternada livre,
  ,
  ,
  ,
@@ -38,7 +37,7 @@ MAPA_OFICIAL_FASE1 = [
  ,
  ,
  ,
-    # Tela 3: Passagem central aberta (sem bloqueio!),
+    # Tela 3: Passagem central totalmente aberta,
  ,
  ,
  ,
@@ -66,7 +65,7 @@ MAPA_OFICIAL_FASE1 = [
  ,
  ,
  ,
-    # Tela 5: Base da montanha e lago azul com o Onigiri no final!,
+    # Tela 5: Base da montanha e lago azul com o Onigiri no final,
  ,
  ,
  ,
