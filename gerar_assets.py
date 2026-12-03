@@ -2,7 +2,7 @@ import os
 import glob
 import gzip
 from collections import deque
-from PIL import Image
+from PIL import Image, ImageDraw
 
 os.makedirs("res", exist_ok=True)
 
@@ -26,7 +26,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai os 6 quadros completos do Alex Kidd (192x32 = 6 quadros de 32x32)
+# 3. Extrai os 6 quadros completos do Alex Kidd (192x32)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -128,3 +128,61 @@ if os.path.exists("res/alex_sheet_orig.png"):
                     qpx[x, y] = idx_fundo
 
     tira_quant.save("res/alex_sprite.png")
+
+# 4. Cria o tileset da Fase 1 (80x16 = 5 blocos de 16x16 pixels: Céu, Grama, Pedra, Bloco Estrela, Nuvem)
+PALETA_FASE1 = [
+    (0, 0, 255),      # 0: Azul céu clássico do Master System
+    (0, 0, 0),        # 1: Preto (contornos)
+    (0, 170, 0),      # 2: Verde grama escuro
+    (85, 255, 85),    # 3: Verde grama brilho
+    (170, 85, 0),     # 4: Marrom pedra principal
+    (85, 0, 0),       # 5: Marrom escuro sombra pedra
+    (255, 170, 85),   # 6: Bege brilho pedra
+    (255, 255, 0),    # 7: Amarelo bloco estrela
+    (255, 170, 0),    # 8: Laranja sombra bloco estrela
+    (255, 255, 255),  # 9: Branco nuvem
+    (170, 170, 255),  # 10: Azul claro sombra nuvem
+] + [(0, 0, 0)] * 5
+
+pal_f1 = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
+tiles_f1 = Image.new("P", (80, 16), 0)
+tiles_f1.putpalette(pal_f1)
+d = ImageDraw.Draw(tiles_f1)
+
+# Bloco 0 (x=0..15): Céu vazio (cor 0)
+# Bloco 1 (x=16..31): Grama com relevo texturizado
+d.rectangle([16, 0, 31, 15], fill=4)
+d.rectangle([16, 0, 31, 6], fill=2)
+d.rectangle([17, 1, 22, 3], fill=3)
+d.rectangle([25, 1, 30, 3], fill=3)
+d.line([16, 0, 31, 0], fill=1)
+d.line([16, 7, 19, 7], fill=1)
+d.line([20, 8, 24, 8], fill=1)
+d.line([25, 7, 31, 7], fill=1)
+
+# Bloco 2 (x=32..47): Pedras marrons clássicas
+d.rectangle([32, 0, 47, 15], fill=5)
+d.rounded_rectangle([33, 1, 40, 7], radius=2, fill=4, outline=1)
+d.point((35, 2), fill=6)
+d.rounded_rectangle([41, 1, 46, 8], radius=2, fill=4, outline=1)
+d.point((43, 2), fill=6)
+d.rounded_rectangle([33, 8, 38, 14], radius=2, fill=4, outline=1)
+d.point((35, 9), fill=6)
+d.rounded_rectangle([39, 9, 46, 14], radius=2, fill=4, outline=1)
+d.point((41, 10), fill=6)
+
+# Bloco 3 (x=48..63): Bloco amarelo com Estrela
+d.rectangle([48, 0, 63, 15], fill=7, outline=1)
+d.line([49, 14, 62, 14], fill=8)
+d.line([62, 1, 62, 14], fill=8)
+# Desenho da estrela preta no centro
+estrela_pts = [(55, 3), (57, 6), (60, 6), (58, 9), (59, 12), (55, 10), (51, 12), (52, 9), (50, 6), (53, 6)]
+d.polygon(estrela_pts, fill=8, outline=1)
+
+# Bloco 4 (x=64..79): Nuvem branca
+d.ellipse([66, 4, 73, 11], fill=9)
+d.ellipse([70, 2, 77, 11], fill=9)
+d.ellipse([65, 6, 78, 13], fill=9)
+d.line([66, 13, 77, 13], fill=10)
+
+tiles_f1.save("res/tiles_fase1.png")
