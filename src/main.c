@@ -44,7 +44,7 @@ int main(bool hardReset)
                 PAL_setColor(2, RGB24_TO_VDPCOLOR(0xAA5500)); // Marrom terra
 
                 VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, 1), 0, 22, 40, 1);
-                VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, 2), 0, 23, 40, 5);
+                VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, 2), 0, 23, 40, 6);
 
                 SPR_init();
                 PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
@@ -99,20 +99,20 @@ int main(bool hardReset)
             if (timer_soco > 0)
             {
                 timer_soco--;
-                SPR_setFrame(alex, 4); // Quadro 4: Soco oficial!
+                SPR_setFrame(alex, 4); // Quadro 4: Soco
             }
             else if (!no_chao)
             {
-                SPR_setFrame(alex, 3); // Quadro 3: Pulando oficial!
+                SPR_setFrame(alex, 3); // Quadro 3: Pulando
             }
             else if (movendo)
             {
                 u16 passo = (fix16ToInt(alex_x) >> 3) & 1;
-                SPR_setFrame(alex, 1 + passo); // Quadros 1 e 2: Andando!
+                SPR_setFrame(alex, 1 + passo); // Quadros 1 e 2: Andando
             }
             else
             {
-                SPR_setFrame(alex, 0); // Quadro 0: Parado!
+                SPR_setFrame(alex, 0); // Quadro 0: Parado
             }
 
             SPR_setPosition(alex, fix16ToInt(alex_x), fix16ToInt(alex_y));
