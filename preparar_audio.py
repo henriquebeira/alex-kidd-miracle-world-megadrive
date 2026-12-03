@@ -16,13 +16,52 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte WAV (PCM ou IEEE Float 32-bit) para WAV padrao 8-bit Unsigned (0..255) a 13300Hz
+TAXA_XGM2 = 13300
+
+def salvar_wav_unsigned(destino, amostras_0_a_255):
+    with wave.open(destino, "wb") as wout:
+        wout.setnchannels(1)
+        wout.setsampwidth(1)
+        wout.setframerate(TAXA_XGM2)
+        wout.writeframes(bytes(amostras_0_a_255))
+
+# 2. Gera os dois sons de pulo fieis ao chip PSG do Master System (onda quadrada limpa)
+def gerar_pulos_psg():
+    # Pulo Curto: varredura rapida ascendente (0.11s)
+    qtd_curto = int(TAXA_XGM2 * 0.11)
+    amostras_curto = bytearray(qtd_curto)
+    fase = 0.0
+    for i in range(qtd_curto):
+        t = i / qtd_curto
+        freq = 310.0 + 380.0 * (t ** 1.2)
+        fase += freq / TAXA_XGM2
+        onda = 1 if (fase % 1.0) < 0.5 else -1
+        env = 1.0 - (t * 0.35)
+        amostras_curto[i] = int(128 + onda * 95 * env)
+    salvar_wav_unsigned("res/sfx_pulo_curto.wav", amostras_curto)
+
+    # Pulo Longo: continuacao ascendente mais aguda e longa (0.24s)
+    qtd_longo = int(TAXA_XGM2 * 0.24)
+    amostras_longo = bytearray(qtd_longo)
+    fase = 0.0
+    for i in range(qtd_longo):
+        t = i / qtd_longo
+        freq = 480.0 + 540.0 * (t ** 1.1)
+        fase += freq / TAXA_XGM2
+        onda = 1 if (fase % 1.0) < 0.5 else -1
+        env = 1.0 - (t * 0.45)
+        amostras_longo[i] = int(128 + onda * 95 * env)
+    salvar_wav_unsigned("res/sfx_pulo_longo.wav", amostras_longo)
+
+gerar_pulos_psg()
+
+# 3. Converte os WAV originais do soco e quebra de bloco (que ja ficaram bons!)
 def converter_wav_para_xgm2(origem, destino):
     with open(origem, "rb") as f:
         dados = f.read()
 
     pos = 12
-    fmt_tag, canais, taxa, bits = 1, 1, 13300, 8
+    fmt_tag, canais, taxa, bits = 1, 1, TAXA_XGM2, 8
     raw = b""
 
     while pos + 8 <= len(dados):
@@ -58,41 +97,28 @@ def converter_wav_para_xgm2(origem, destino):
             soma += val
         amostras_mono.append(soma / canais)
 
-    TAXA_XGM2 = 13300
-
     if not amostras_mono:
-        saida_bytes = bytes([128] * 1330)
-    else:
-        media = sum(amostras_mono) / len(amostras_mono)
-        centradas = [x - media for x in amostras_mono]
-        pico = max(abs(x) for x in centradas)
-        ganho = (0.95 / pico) if pico > 0.0001 else 1.0
+        salvar_wav_unsigned(destino, [128] * 1330)
+        return
 
-        nova_qtd = max(1, int(len(centradas) * TAXA_XGM2 / taxa))
-        saida = bytearray(nova_qtd)
-        for j in range(nova_qtd):
-            idx_orig = min(len(centradas) - 1, int(j * taxa / TAXA_XGM2))
-            v8 = int(128 + (centradas[idx_orig] * ganho) * 126)
-            saida[j] = max(1, min(254, v8))
-        saida_bytes = bytes(saida)
+    media = sum(amostras_mono) / len(amostras_mono)
+    centradas = [x - media for x in amostras_mono]
+    pico = max(abs(x) for x in centradas)
+    ganho = (0.95 / pico) if pico > 0.0001 else 1.0
 
-    with wave.open(destino, "wb") as wout:
-        wout.setnchannels(1)
-        wout.setsampwidth(1)
-        wout.setframerate(TAXA_XGM2)
-        wout.writeframes(saida_bytes)
+    nova_qtd = max(1, int(len(centradas) * TAXA_XGM2 / taxa))
+    saida = bytearray(nova_qtd)
+    for j in range(nova_qtd):
+        idx_orig = min(len(centradas) - 1, int(j * taxa / TAXA_XGM2))
+        v8 = int(128 + (centradas[idx_orig] * ganho) * 126)
+        saida[j] = max(1, min(254, v8))
 
-def gerar_wav_silencio(caminho):
-    with wave.open(caminho, "w") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(1)
-        wf.setframerate(13300)
-        wf.writeframes(bytes([128] * 1330))
+    salvar_wav_unsigned(destino, saida)
 
-for nome_sfx in ["pulo_curto", "pulo_longo", "soco", "quebrar"]:
+for nome_sfx in ["soco", "quebrar"]:
     arq_orig = f"res/sfx_{nome_sfx}_orig.wav"
     arq_dest = f"res/sfx_{nome_sfx}.wav"
     if os.path.exists(arq_orig):
         converter_wav_para_xgm2(arq_orig, arq_dest)
     else:
-        gerar_wav_silencio(arq_dest)
+        salvar_wav_unsigned(arq_dest, [128] * 1330)
