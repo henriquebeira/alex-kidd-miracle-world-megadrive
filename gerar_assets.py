@@ -2,9 +2,7 @@ import os
 import glob
 import gzip
 import wave
-import math
-import struct
-import random
+import audioop
 from collections import deque
 from PIL import Image, ImageDraw
 
@@ -20,43 +18,42 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Gera efeitos sonoros (SFX) em WAV 14000Hz 8-bit Mono para o driver XGM2 do Mega Drive
-def gerar_wav_8bit(caminho, amostras):
+# 2. Converte os efeitos sonoros originais para WAV 14000Hz 8-bit Mono (padrão XGM2)
+def converter_wav_para_xgm2(origem, destino):
+    with wave.open(origem, "rb") as wf:
+        canais = wf.getnchannels()
+        largura = wf.getsampwidth()
+        taxa = wf.getframerate()
+        frames = wf.readframes(wf.getnframes())
+
+    if canais > 1:
+        frames = audioop.tomono(frames, largura, 0.5, 0.5)
+    if largura != 1:
+        frames = audioop.lin2lin(frames, largura, 1)
+        frames = audioop.bias(frames, 1, 128)
+    if taxa != 14000:
+        frames, _ = audioop.ratecv(frames, 1, 1, taxa, 14000, None)
+
+    with wave.open(destino, "wb") as wout:
+        wout.setnchannels(1)
+        wout.setsampwidth(1)
+        wout.setframerate(14000)
+        wout.writeframes(frames)
+
+def gerar_wav_silencio(caminho):
     with wave.open(caminho, "w") as wf:
         wf.setnchannels(1)
-        wf.setsampwidth(1) # 8-bit unsigned (0..255, silencio = 128)
+        wf.setsampwidth(1)
         wf.setframerate(14000)
-        wf.writeframes(bytes(amostras))
+        wf.writeframes(bytes([128] * 1400))
 
-# SFX Pulo: onda quadrada subindo rapidamente de 260Hz para 680Hz (0.16s)
-taxa = 14000
-duracao_pulo = int(taxa * 0.16)
-amostras_pulo = []
-fase = 0.0
-for i in range(duracao_pulo):
-    progresso = i / duracao_pulo
-    freq = 260 + (420 * (progresso ** 1.3))
-    fase += freq / taxa
-    val = 1 if (fase % 1.0) < 0.5 else -1
-    env = 1.0 - (progresso * 0.4)
-    amostras_pulo.append(int(128 + val * 85 * env))
-gerar_wav_8bit("res/sfx_pulo.wav", amostras_pulo)
-
-# SFX Soco: impacto grave descendente + ruido seco (0.11s)
-duracao_soco = int(taxa * 0.11)
-amostras_soco = []
-fase = 0.0
-random.seed(42)
-for i in range(duracao_soco):
-    progresso = i / duracao_soco
-    freq = 190 * (1.0 - progresso * 0.7)
-    fase += freq / taxa
-    onda = 1.0 if (fase % 1.0) < 0.5 else -1.0
-    ruido = random.uniform(-0.8, 0.8) if progresso < 0.35 else 0.0
-    env = (1.0 - progresso) ** 1.5
-    amostra = int(128 + (onda * 0.7 + ruido * 0.5) * 95 * env)
-    amostras_soco.append(max(0, min(255, amostra)))
-gerar_wav_8bit("res/sfx_soco.wav", amostras_soco)
+for nome_sfx in ["pulo_curto", "pulo_longo", "soco", "quebrar"]:
+    arq_orig = f"res/sfx_{nome_sfx}_orig.wav"
+    arq_dest = f"res/sfx_{nome_sfx}.wav"
+    if os.path.exists(arq_orig):
+        converter_wav_para_xgm2(arq_orig, arq_dest)
+    else:
+        gerar_wav_silencio(arq_dest)
 
 # 3. Converte a Tela de Título original para 320x224 16 cores
 if os.path.exists("res/title_orig.png"):
@@ -68,7 +65,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 4. Extrai os 6 quadros completos do Alex Kidd (192x32)
+# 4. Extrai os 6 quadros limpos do Alex Kidd (192x32)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -152,7 +149,7 @@ if os.path.exists("res/alex_sheet_orig.png"):
     for i, q in enumerate([q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]):
         tira_rgb.paste(q, (i * 32, 0))
 
-    tira_quant = tira_rgb.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
+    tira_quant = tira_rgb.quantize(colors=16, method=Image.Quantize.FASTOCTREE)
     idx_fundo = tira_quant.getpixel((0, 0))
     if idx_fundo != 0:
         pal = tira_quant.getpalette()
@@ -171,7 +168,7 @@ if os.path.exists("res/alex_sheet_orig.png"):
 
     tira_quant.save("res/alex_sprite.png")
 
-# 5. Cria o tileset vertical da Fase 1 (16x80 = 5 blocos de 16x16 empilhados)
+# 5. Cria o tileset vertical da Fase 1 (16x96)
 PALETA_FASE1 = [
     (0, 0, 255),      # 0: Azul céu
     (0, 0, 0),        # 1: Preto
@@ -180,18 +177,17 @@ PALETA_FASE1 = [
     (170, 85, 0),     # 4: Marrom pedra
     (85, 0, 0),       # 5: Marrom escuro sombra
     (255, 170, 85),   # 6: Bege brilho pedra
-    (255, 255, 0),    # 7: Amarelo bloco estrela
-    (255, 170, 0),    # 8: Laranja sombra bloco estrela
+    (255, 255, 0),    # 7: Amarelo bloco estrela / moeda
+    (255, 170, 0),    # 8: Laranja sombra
     (255, 255, 255),  # 9: Branco nuvem
     (170, 170, 255),  # 10: Azul claro sombra nuvem
 ] + [(0, 0, 0)] * 5
 
 pal_f1 = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-tiles_f1 = Image.new("P", (16, 80), 0)
+tiles_f1 = Image.new("P", (16, 96), 0)
 tiles_f1.putpalette(pal_f1)
 d = ImageDraw.Draw(tiles_f1)
 
-# Bloco 1 (y=16..31): Grama com relevo texturizado
 d.rectangle([0, 16, 15, 31], fill=4)
 d.rectangle([0, 16, 15, 22], fill=2)
 d.rectangle([1, 17, 6, 19], fill=3)
@@ -201,7 +197,6 @@ d.line([0, 23, 3, 23], fill=1)
 d.line([4, 24, 8, 24], fill=1)
 d.line([9, 23, 15, 23], fill=1)
 
-# Bloco 2 (y=32..47): Pedras marrons clássicas
 d.rectangle([0, 32, 15, 47], fill=5)
 d.rounded_rectangle([1, 33, 8, 39], radius=2, fill=4, outline=1)
 d.point((3, 34), fill=6)
@@ -212,17 +207,19 @@ d.point((3, 41), fill=6)
 d.rounded_rectangle([7, 41, 14, 46], radius=2, fill=4, outline=1)
 d.point((9, 42), fill=6)
 
-# Bloco 3 (y=48..63): Bloco amarelo com Estrela
 d.rectangle([0, 48, 15, 63], fill=7, outline=1)
 d.line([1, 62, 14, 62], fill=8)
 d.line([14, 49, 14, 62], fill=8)
 estrela_pts = [(7, 51), (9, 54), (12, 54), (10, 57), (11, 60), (7, 58), (3, 60), (4, 57), (2, 54), (5, 54)]
 d.polygon(estrela_pts, fill=8, outline=1)
 
-# Bloco 4 (y=64..79): Nuvem branca
 d.ellipse([2, 68, 9, 75], fill=9)
 d.ellipse([6, 66, 13, 75], fill=9)
 d.ellipse([1, 70, 14, 77], fill=9)
 d.line([2, 77, 13, 77], fill=10)
+
+d.ellipse([3, 84, 12, 94], fill=7, outline=1)
+d.polygon([(5, 81), (10, 81), (8, 84), (7, 84)], fill=8, outline=1)
+d.line([7, 87, 8, 91], fill=1)
 
 tiles_f1.save("res/tiles_fase1.png")
