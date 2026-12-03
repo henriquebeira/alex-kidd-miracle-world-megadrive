@@ -5,10 +5,10 @@
 #include "resources.h"
 
 static Sprite* alex = NULL;
-static fix16 alex_x = FIX16(36);
-static fix16 alex_y = FIX16(48);
-static fix16 vel_x = FIX16(0);
-static fix16 vel_y = FIX16(0);
+static fix32 alex_x = FIX32(36);
+static fix32 alex_y = FIX32(48);
+static fix32 vel_x = FIX32(0);
+static fix32 vel_y = FIX32(0);
 static bool no_chao = FALSE;
 static bool olhando_esquerda = FALSE;
 static u16 timer_soco = 0;
@@ -22,12 +22,12 @@ static bool fase_concluida = FALSE;
 static u16 dinheiro = 0;
 static char texto_hud[32];
 
-static const fix16 GRAVIDADE = FIX16(0.28);
-static const fix16 FORCA_PULO_CURTO = FIX16(-3.8);
-static const fix16 FORCA_PULO_LONGO = FIX16(-5.4);
-static const fix16 VEL_MAX = FIX16(2.2);
-static const fix16 ACELERACAO = FIX16(0.24);
-static const fix16 ATRITO = FIX16(0.18);
+static const fix32 GRAVIDADE = FIX32(0.28);
+static const fix32 FORCA_PULO_CURTO = FIX32(-3.8);
+static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
+static const fix32 VEL_MAX = FIX32(2.2);
+static const fix32 ACELERACAO = FIX32(0.24);
+static const fix32 ATRITO = FIX32(0.18);
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
 
 extern void atualizarBlocoNaVRAM(u16 bx, u16 by);
@@ -50,10 +50,10 @@ static void atualizarHUD(void)
 
 void iniciarJogador(void)
 {
-    alex_x = FIX16(36);
-    alex_y = FIX16(48);
-    vel_x = FIX16(0);
-    vel_y = FIX16(0);
+    alex_x = FIX32(36);
+    alex_y = FIX32(48);
+    vel_x = FIX32(0);
+    vel_y = FIX32(0);
     no_chao = FALSE;
     olhando_esquerda = FALSE;
     timer_soco = 0;
@@ -64,18 +64,18 @@ void iniciarJogador(void)
     atualizarHUD();
 
     PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
-    alex = SPR_addSprite(&spr_alex, fix16ToInt(alex_x), fix16ToInt(alex_y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+    alex = SPR_addSprite(&spr_alex, fix32ToInt(alex_x), fix32ToInt(alex_y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
     SPR_setAnim(alex, 0);
 }
 
 s16 obterJogadorY(void)
 {
-    return fix16ToInt(alex_y);
+    return fix32ToInt(alex_y);
 }
 
 void atualizarPosicaoVisualJogador(s16 camera_y)
 {
-    SPR_setPosition(alex, fix16ToInt(alex_x), fix16ToInt(alex_y) - camera_y);
+    SPR_setPosition(alex, fix32ToInt(alex_x), fix32ToInt(alex_y) - camera_y);
 }
 
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
@@ -86,15 +86,15 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         return;
     }
 
-    s16 ax = fix16ToInt(alex_x);
-    s16 ay = fix16ToInt(alex_y);
+    s16 ax = fix32ToInt(alex_x);
+    s16 ay = fix32ToInt(alex_y);
     bool na_agua = (ay >= 950);
 
     // Soco + Quebra de blocos
     if ((botoes_novos & BUTTON_B) && timer_soco == 0)
     {
         timer_soco = 12;
-        if (no_chao && !na_agua) vel_x = FIX16(0);
+        if (no_chao && !na_agua) vel_x = FIX32(0);
 
         s16 punho_x = olhando_esquerda ? (ax + 2) : (ax + 28);
         s16 punho_y = ay + 18;
@@ -117,7 +117,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     // Movimento horizontal
     if (timer_soco > 0 && no_chao && !na_agua)
     {
-        vel_x = FIX16(0);
+        vel_x = FIX32(0);
     }
     else
     {
@@ -137,15 +137,15 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         }
         else
         {
-            if (vel_x > FIX16(0))
+            if (vel_x > FIX32(0))
             {
                 vel_x -= ATRITO;
-                if (vel_x < FIX16(0)) vel_x = FIX16(0);
+                if (vel_x < FIX32(0)) vel_x = FIX32(0);
             }
-            else if (vel_x < FIX16(0))
+            else if (vel_x < FIX32(0))
             {
                 vel_x += ATRITO;
-                if (vel_x > FIX16(0)) vel_x = FIX16(0);
+                if (vel_x > FIX32(0)) vel_x = FIX32(0);
             }
         }
     }
@@ -153,32 +153,32 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     alex_x += vel_x;
 
     // Limites fisicos das bordas esquerda e direita da tela
-    if (alex_x < FIX16(8)) { alex_x = FIX16(8); vel_x = FIX16(0); }
-    if (alex_x > FIX16(280)) { alex_x = FIX16(280); vel_x = FIX16(0); }
+    if (alex_x < FIX32(8)) { alex_x = FIX32(8); vel_x = FIX32(0); }
+    if (alex_x > FIX32(280)) { alex_x = FIX32(280); vel_x = FIX32(0); }
 
-    ax = fix16ToInt(alex_x);
+    ax = fix32ToInt(alex_x);
 
     // Colisao horizontal com blocos solidos
     u16 by_topo = (ay + 8) / 16;
     u16 by_base = (ay + 29) / 16;
-    if (vel_x > FIX16(0))
+    if (vel_x > FIX32(0))
     {
         u16 bx_dir = (ax + 22) / 16;
         if (bx_dir < MAPA_LARGURA && ((by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_dir])) ||
                                       (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_dir]))))
         {
-            alex_x = FIX16((bx_dir * 16) - 23);
-            vel_x = FIX16(0);
+            alex_x = FIX32((bx_dir * 16) - 23);
+            vel_x = FIX32(0);
         }
     }
-    else if (vel_x < FIX16(0))
+    else if (vel_x < FIX32(0))
     {
         u16 bx_esq = (ax + 8) / 16;
         if (bx_esq < MAPA_LARGURA && ((by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_esq])) ||
                                       (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_esq]))))
         {
-            alex_x = FIX16(((bx_esq + 1) * 16) - 8);
-            vel_x = FIX16(0);
+            alex_x = FIX32(((bx_esq + 1) * 16) - 8);
+            vel_x = FIX32(0);
         }
     }
 
@@ -187,7 +187,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     {
         if (botoes_novos & (BUTTON_C | BUTTON_A))
         {
-            vel_y = FIX16(-2.4);
+            vel_y = FIX32(-2.4);
             tocarSfxPuloCurto();
         }
     }
@@ -220,40 +220,40 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         }
     }
 
-    // Gravidade e colisao vertical (velocidade maxima limitada a 4.2 para nunca atravessar blocos)
+    // Gravidade e colisao vertical usando fix32 (sem limite de 511 pixels!)
     alex_y += vel_y;
-    vel_y += na_agua ? FIX16(0.10) : GRAVIDADE;
-    if (vel_y > FIX16(4.2)) vel_y = FIX16(4.2);
+    vel_y += na_agua ? FIX32(0.10) : GRAVIDADE;
+    if (vel_y > FIX32(4.2)) vel_y = FIX32(4.2);
 
     // Limite superior para nao subir acima da camera
-    if (alex_y < FIX16(camera_y + 16))
+    if (alex_y < FIX32(camera_y + 16))
     {
-        alex_y = FIX16(camera_y + 16);
-        if (vel_y < FIX16(0)) vel_y = FIX16(0);
+        alex_y = FIX32(camera_y + 16);
+        if (vel_y < FIX32(0)) vel_y = FIX32(0);
     }
 
     // Trava absoluta no fundo do lago (y = 1040)
-    if (alex_y > FIX16(1040))
+    if (alex_y > FIX32(1040))
     {
-        alex_y = FIX16(1040);
-        vel_y = FIX16(0);
+        alex_y = FIX32(1040);
+        vel_y = FIX32(0);
         no_chao = TRUE;
     }
 
-    ax = fix16ToInt(alex_x);
-    ay = fix16ToInt(alex_y);
+    ax = fix32ToInt(alex_x);
+    ay = fix32ToInt(alex_y);
     u16 bx_pes_esq = (ax + 9) / 16;
     u16 bx_pes_dir = (ax + 21) / 16;
 
-    if (vel_y >= FIX16(0))
+    if (vel_y >= FIX32(0))
     {
         u16 by_pes = (ay + 32) / 16;
         if (by_pes < MAPA_ALTURA &&
            ((bx_pes_esq < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_pes][bx_pes_esq])) ||
             (bx_pes_dir < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_pes][bx_pes_dir]))))
         {
-            alex_y = FIX16((by_pes * 16) - 32);
-            vel_y = FIX16(0);
+            alex_y = FIX32((by_pes * 16) - 32);
+            vel_y = FIX32(0);
             no_chao = TRUE;
         }
         else
@@ -268,14 +268,14 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
            ((bx_pes_esq < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_cabeca][bx_pes_esq])) ||
             (bx_pes_dir < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_cabeca][bx_pes_dir]))))
         {
-            alex_y = FIX16(((by_cabeca + 1) * 16) - 6);
-            vel_y = FIX16(0);
+            alex_y = FIX32(((by_cabeca + 1) * 16) - 6);
+            vel_y = FIX32(0);
         }
     }
 
     // Coleta de sacos de dinheiro
-    ax = fix16ToInt(alex_x);
-    ay = fix16ToInt(alex_y);
+    ax = fix32ToInt(alex_x);
+    ay = fix32ToInt(alex_y);
     u16 bx_centro = (ax + 15) / 16;
     u16 by_centro = (ay + 20) / 16;
     if (bx_centro < MAPA_LARGURA && by_centro < MAPA_ALTURA && mapa_fase1[by_centro][bx_centro] == 5)
@@ -301,7 +301,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     else if (levou_dano && timer_invencivel == 0)
     {
         timer_invencivel = 60;
-        vel_y = FIX16(-3.2);
+        vel_y = FIX32(-3.2);
         no_chao = FALSE;
         tocarSfxPuloCurto();
     }
@@ -333,7 +333,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
     {
         SPR_setFrame(alex, 4);
     }
-    else if (vel_x != FIX16(0))
+    else if (vel_x != FIX32(0))
     {
         anim_timer++;
         if (anim_timer >= 4)
