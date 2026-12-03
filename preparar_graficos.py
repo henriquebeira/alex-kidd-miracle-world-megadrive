@@ -131,7 +131,11 @@ PALETA_FASE1 = [
     (255, 255, 255),  # 9: Branco nuvem / pedra redonda
     (170, 170, 255),  # 10: Azul claro sombra nuvem
     (85, 170, 255),   # 11: Azul agua
-] + [(0, 0, 0)] * 4
+    (0, 0, 0),        # 12
+    (0, 0, 0),        # 13
+    (0, 0, 0),        # 14
+    (255, 255, 255),  # 15: Branco puro para o texto do placar (VDP_drawText)
+]
 
 pal_f1 = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
 tiles_f1 = Image.new("P", (16, 128), 0)
@@ -183,7 +187,7 @@ d.point((6, 124), fill=9)
 
 tiles_f1.save("res/tiles_fase1.png")
 
-# 4. Cria folha de sprites dos Inimigos e Bolinho de Arroz (72x24 = 3 quadros de 24x24)
+# 4. Cria folha de sprites dos Inimigos e Bolinho de Arroz (72x24)
 PALETA_INIMIGOS = [
     (255, 0, 255),    # 0: Transparente
     (0, 0, 0),        # 1: Preto contorno
@@ -199,22 +203,19 @@ spr_ini = Image.new("P", (72, 24), 0)
 spr_ini.putpalette(pal_ini)
 di = ImageDraw.Draw(spr_ini)
 
-# Quadro 0 (x=0..23): Passaro asa para cima
 di.ellipse([5, 7, 19, 17], fill=2, outline=1)
-di.polygon([(2, 11), (6, 9), (6, 14)], fill=3, outline=1) # Bico
-di.point((8, 10), fill=4) # Olho
-di.polygon([(10, 8), (15, 2), (18, 9)], fill=3, outline=1) # Asa cima
-di.line([18, 12, 22, 10], fill=1) # Cauda
+di.polygon([(2, 11), (6, 9), (6, 14)], fill=3, outline=1)
+di.point((8, 10), fill=4)
+di.polygon([(10, 8), (15, 2), (18, 9)], fill=3, outline=1)
+di.line([18, 12, 22, 10], fill=1)
 
-# Quadro 1 (x=24..47): Passaro asa para baixo
 di.ellipse([29, 7, 43, 17], fill=2, outline=1)
-di.polygon([(26, 11), (30, 9), (30, 14)], fill=3, outline=1) # Bico
-di.point((32, 10), fill=4) # Olho
-di.polygon([(34, 13), (38, 21), (42, 13)], fill=3, outline=1) # Asa baixo
-di.line([42, 12, 46, 14], fill=1) # Cauda
+di.polygon([(26, 11), (30, 9), (30, 14)], fill=3, outline=1)
+di.point((32, 10), fill=4)
+di.polygon([(34, 13), (38, 21), (42, 13)], fill=3, outline=1)
+di.line([42, 12, 46, 14], fill=1)
 
-# Quadro 2 (x=48..71): Bolinho de Arroz (Onigiri) final da fase
 di.polygon([(60, 4), (50, 21), (70, 21)], fill=5, outline=1)
-di.rectangle([56, 15, 64, 21], fill=6, outline=1) # Alga nori
+di.rectangle([56, 15, 64, 21], fill=6, outline=1)
 
 spr_ini.save("res/inimigos_sprite.png")
