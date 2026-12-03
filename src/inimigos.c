@@ -16,7 +16,7 @@ typedef struct {
 static Passaro passaros[TOTAL_PASSAROS];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 148;
-static s16 bolinho_y = 1020;
+static s16 bolinho_y = 984;
 static bool bolinho_ativo = TRUE;
 static u16 anim_asa_timer = 0;
 static u8 anim_asa_frame = 0;
@@ -46,9 +46,9 @@ void iniciarInimigos(void)
         SPR_setFrame(passaros[i].spr, 0);
     }
 
-    // Bolinho de arroz (Onigiri) no final do lago
+    // Bolinho de arroz (Onigiri) na superficie do lago final
     bolinho_x = 148;
-    bolinho_y = 1016;
+    bolinho_y = 984;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
