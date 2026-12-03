@@ -1,6 +1,7 @@
 #include "fase1.h"
 #include "mapa_fase1.h"
 #include "jogador.h"
+#include "inimigos.h"
 #include "sfx_fm.h"
 #include "resources.h"
 
@@ -76,6 +77,7 @@ void iniciarFase1(u16 tile_base)
 
     SPR_init();
     iniciarJogador();
+    iniciarInimigos();
 }
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
