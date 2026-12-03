@@ -16,13 +16,13 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte WAV (PCM ou IEEE Float 32-bit) com NORMALIZACAO DE VOLUME MAXIMO
+# 2. Converte WAV (PCM ou IEEE Float 32-bit) sem distorcao para 13300Hz 8-bit Mono (nativo XGM2)
 def converter_wav_para_xgm2(origem, destino):
     with open(origem, "rb") as f:
         dados = f.read()
 
     pos = 12
-    fmt_tag, canais, taxa, bits = 1, 1, 14000, 8
+    fmt_tag, canais, taxa, bits = 1, 1, 13300, 8
     raw = b""
 
     while pos + 8 <= len(dados):
@@ -55,36 +55,40 @@ def converter_wav_para_xgm2(origem, destino):
                 val = struct.unpack("<i", b)[0] / 8388608.0
             else:
                 val = struct.unpack("<i", raw[p:p+4])[0] / 2147483648.0
-            soma += max(-1.0, min(1.0, val))
+            soma += val
         amostras_mono.append(soma / canais)
 
-    if not amostras_mono:
-        saida_bytes = bytes([128] * 1400)
-    else:
-        # Normaliza para o pico atingir 98% do volume maximo possivel no chip FM
-        pico = max(abs(x) for x in amostras_mono)
-        ganho = (0.98 / pico) if pico > 0.001 else 1.0
+    TAXA_XGM2 = 13300
 
-        nova_qtd = max(1, int(len(amostras_mono) * 14000 / taxa))
+    if not amostras_mono:
+        saida_bytes = bytes([128] * 1330)
+    else:
+        # Remove offset DC e normaliza suavemente para 85% do pico (som cristalino sem estourar)
+        media = sum(amostras_mono) / len(amostras_mono)
+        centradas = [x - media for x in amostras_mono]
+        pico = max(abs(x) for x in centradas)
+        ganho = (0.85 / pico) if pico > 0.0001 else 1.0
+
+        nova_qtd = max(1, int(len(centradas) * TAXA_XGM2 / taxa))
         saida = bytearray(nova_qtd)
         for j in range(nova_qtd):
-            idx_orig = min(len(amostras_mono) - 1, int(j * taxa / 14000))
-            v8 = int(128 + (amostras_mono[idx_orig] * ganho) * 127)
+            idx_orig = min(len(centradas) - 1, int(j * taxa / TAXA_XGM2))
+            v8 = int(128 + (centradas[idx_orig] * ganho) * 127)
             saida[j] = max(0, min(255, v8))
         saida_bytes = bytes(saida)
 
     with wave.open(destino, "wb") as wout:
         wout.setnchannels(1)
         wout.setsampwidth(1)
-        wout.setframerate(14000)
+        wout.setframerate(TAXA_XGM2)
         wout.writeframes(saida_bytes)
 
 def gerar_wav_silencio(caminho):
     with wave.open(caminho, "w") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(1)
-        wf.setframerate(14000)
-        wf.writeframes(bytes([128] * 1400))
+        wf.setframerate(13300)
+        wf.writeframes(bytes([128] * 1330))
 
 for nome_sfx in ["pulo_curto", "pulo_longo", "soco", "quebrar"]:
     arq_orig = f"res/sfx_{nome_sfx}_orig.wav"
