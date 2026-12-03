@@ -8,12 +8,12 @@ int main(bool hardReset)
 
     Sprite* alex = NULL;
     fix16 alex_x = FIX16(60);
-    fix16 alex_y = FIX16(152);
+    fix16 alex_y = FIX16(144);
     fix16 vel_y = FIX16(0);
     bool no_chao = TRUE;
     u16 timer_soco = 0;
 
-    const fix16 CHAO_Y = FIX16(152);
+    const fix16 CHAO_Y = FIX16(144);
     const fix16 GRAVIDADE = FIX16(0.25);
     const fix16 FORCA_PULO = FIX16(-4.8);
     const fix16 VEL_ANDAR = FIX16(1.6);
@@ -35,13 +35,11 @@ int main(bool hardReset)
             {
                 estado_jogo = 1;
 
-                // Para o driver XGM2 e reseta o chip PSG para nao misturar notas
                 XGM2_stop();
                 PSG_reset();
                 SYS_doVBlankProcess();
                 SYS_doVBlankProcess();
 
-                // Inicia a musica da Fase 1 limpa
                 XGM2_play(musica_fase1);
 
                 VDP_clearPlane(BG_B, TRUE);
@@ -55,6 +53,7 @@ int main(bool hardReset)
                 SPR_init();
                 PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
                 alex = SPR_addSprite(&spr_alex, fix16ToInt(alex_x), fix16ToInt(alex_y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+                SPR_setAnim(alex, 0);
             }
         }
         else if (estado_jogo == 1)
@@ -75,7 +74,7 @@ int main(bool hardReset)
             }
 
             if (alex_x < FIX16(4)) alex_x = FIX16(4);
-            if (alex_x > FIX16(292)) alex_x = FIX16(292);
+            if (alex_x > FIX16(284)) alex_x = FIX16(284);
 
             if ((botoes & (BUTTON_C | BUTTON_A)) && no_chao)
             {
