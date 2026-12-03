@@ -6,11 +6,11 @@ from PIL import Image
 os.makedirs("res", exist_ok=True)
 
 def encontrar_dados_rotulo(pasta_src, nome_rotulo):
-    """Procura um rótulo nos arquivos .asm e extrai os bytes (.db / .dw / .incbin)."""
-    padrao = re.compile(rf"^{re.escape(nome_rotulo)}\s*:", re.MULTILINE)
+    """Procura um rótulo nos arquivos .asm/.inc e extrai os bytes (.db / .dw / .incbin)."""
+    padrao = re.compile(rf"^\s*{re.escape(nome_rotulo)}\s*:", re.MULTILINE)
     for root, _, files in os.walk(pasta_src):
         for f in files:
-            if not f.endswith(".asm"):
+            if not (f.endswith(".asm") or f.endswith(".inc")):
                 continue
             caminho = os.path.join(root, f)
             with open(caminho, "r", encoding="utf-8", errors="ignore") as arq:
@@ -25,12 +25,11 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                 linha_limpa = linha.split(";")[0].strip()
                 if not linha_limpa:
                     continue
-                # Para ao encontrar o próximo rótulo global
+                # Para ao encontrar o próximo rótulo global (sem começar com ponto ou arroba)
                 if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*:", linha_limpa):
                     break
                 if linha_limpa.startswith(".incbin"):
                     arq_bin = linha_limpa.split('"')[1]
-                    # Procura o .bin relativo a src/ ou ao arquivo atual
                     for base in [os.path.dirname(caminho), pasta_src, os.path.join(pasta_src, "data"), os.path.join(pasta_src, "graphics")]:
                         cand = os.path.join(base, arq_bin)
                         if os.path.exists(cand):
@@ -38,9 +37,12 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                                 dados.extend(fb.read())
                             break
                 elif linha_limpa.startswith(".db") or linha_limpa.startswith(".byte"):
-                    itens = linha_limpa.split(None, 1)[1].split(",")
+                    resto = linha_limpa.split(None, 1)[1]
+                    # Divide por vírgula OU por espaço em branco
+                    itens = re.split(r"[\s,]+", resto.strip())
                     for it in itens:
-                        it = it.strip()
+                        if not it:
+                            continue
                         if it.startswith("$"):
                             dados.append(int(it[1:], 16))
                         elif it.startswith("0x"):
@@ -48,9 +50,11 @@ def encontrar_dados_rotulo(pasta_src, nome_rotulo):
                         elif it.isdigit():
                             dados.append(int(it))
                 elif linha_limpa.startswith(".dw") or linha_limpa.startswith(".word"):
-                    itens = linha_limpa.split(None, 1)[1].split(",")
+                    resto = linha_limpa.split(None, 1)[1]
+                    itens = re.split(r"[\s,]+", resto.strip())
                     for it in itens:
-                        it = it.strip()
+                        if not it:
+                            continue
                         val = int(it[1:], 16) if it.startswith("$") else (int(it, 16) if it.startswith("0x") else int(it))
                         dados.extend(struct.pack("<H", val))
             if dados:
@@ -124,7 +128,7 @@ logo_top = encontrar_dados_rotulo(src_dir, "logoTopNametable")
 logo_bot = encontrar_dados_rotulo(src_dir, "logoBottomNametable")
 pal_bytes = encontrar_dados_rotulo(src_dir, "titleScreenPalette")
 
-# Monta VRAM exatamente como no jogo: tile 0 vazio ($0000), titleScreenTiles a partir do $4020 (tile 1)
+# Monta VRAM exatamente como no jogo: titleScreenTiles a partir do $4020 (tile 1)
 vram = bytearray(0x4000)
 if tiles_comp:
     tiles_desc = descomprimir_ps_rle(tiles_comp)
@@ -132,7 +136,6 @@ if tiles_comp:
 
 paleta_rgb = converter_paleta_sms(pal_bytes) if pal_bytes else [(0, 85, 255)] + [(255, 255, 255)] * 15
 
-# Cria tela 320x224 com fundo da cor 0
 img = Image.new("P", (320, 224), 0)
 pal_plana = [c for cor in paleta_rgb for c in cor] + [0] * (768 - len(paleta_rgb) * 3)
 img.putpalette(pal_plana)
@@ -142,7 +145,6 @@ margem_x = (320 - 256) // 2  # 32 px
 margem_y = (224 - 192) // 2  # 16 px
 
 def desenhar_bloco(nametable_bytes, vram_dest, cols, linhas):
-    # Calcula linha e coluna inicial na tela a partir do endereço VRAM ($7800 = base da nametable)
     offset_nt = (vram_dest - 0x7800) // 2
     start_row = offset_nt // 32
     start_col = offset_nt % 32
@@ -165,9 +167,6 @@ def desenhar_bloco(nametable_bytes, vram_dest, cols, linhas):
                     if 0 <= tx < 320 and 0 <= ty < 224:
                         pixels[tx, ty] = tile[py][px]
 
-# Coordenadas exatas tiradas do update.asm:
-# logoTopNametable -> $788E (16 cols x 6 rows)
-# logoBottomNametable -> $79D0 (26 cols x 7 rows)
 if logo_top:
     desenhar_bloco(logo_top, 0x788E, 16, 6)
 if logo_bot:
