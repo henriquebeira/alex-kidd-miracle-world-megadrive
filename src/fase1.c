@@ -53,7 +53,7 @@ void iniciarFase1(u16 tile_base)
     SYS_doVBlankProcess();
 
     XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(65);
+    XGM2_setPSGVolume(95);
     XGM2_setFMVolume(100);
 
     VDP_clearPlane(BG_B, TRUE);
@@ -87,12 +87,13 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
+    // Atualiza o som nativo do chip PSG em volume maximo (PSG_ENVELOPE_MAX)
     if (sfx_psg_timer > 0)
     {
         sfx_psg_timer--;
         sfx_psg_freq += sfx_psg_passo;
         PSG_setFrequency(2, sfx_psg_freq);
-        PSG_setEnvelope(2, PSG_ENVELOPE_MAX - 2);
+        PSG_setEnvelope(2, PSG_ENVELOPE_MAX);
         if (sfx_psg_timer == 0)
         {
             PSG_setEnvelope(2, PSG_ENVELOPE_MIN);
@@ -186,14 +187,15 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         sprintf(texto_hud, "MONEY: $%04d", dinheiro);
         VDP_drawText(texto_hud, 2, 1);
 
-        sfx_psg_freq = 580;
-        sfx_psg_passo = 65;
+        sfx_psg_freq = 640;
+        sfx_psg_passo = 75;
         sfx_psg_timer = 6;
     }
 
     if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
     if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
+    // Pulo variavel no chip PSG em volume maximo
     if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
     {
         vel_y = FORCA_PULO_CURTO;
@@ -201,7 +203,8 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         timer_segurando_pulo = 1;
         pulo_longo_ativado = FALSE;
 
-        sfx_psg_freq = 260;
+        // Pulo curto: 330Hz -> 510Hz
+        sfx_psg_freq = 330;
         sfx_psg_passo = 30;
         sfx_psg_timer = 6;
     }
@@ -215,8 +218,9 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
                 pulo_longo_ativado = TRUE;
                 vel_y = FORCA_PULO_LONGO;
 
-                sfx_psg_freq = 440;
-                sfx_psg_passo = 32;
+                // Pulo longo: 520Hz -> 880Hz
+                sfx_psg_freq = 520;
+                sfx_psg_passo = 36;
                 sfx_psg_timer = 10;
             }
         }
