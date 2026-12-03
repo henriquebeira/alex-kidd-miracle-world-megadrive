@@ -1,6 +1,7 @@
 import os
 import glob
 import gzip
+import wave
 import struct
 
 os.makedirs("res", exist_ok=True)
@@ -15,22 +16,7 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Grava WAV PCM 8-bit Signed (-128 a +127) a 13300Hz Mono (formato nativo XGM2)
-def salvar_wav_signed_8bit(caminho, amostras_int8, taxa=13300):
-    num_amostras = len(amostras_int8)
-    tamanho_dados = num_amostras
-    tamanho_riff = 36 + tamanho_dados
-
-    cabecalho = struct.pack(
-        "<4sI4s4sIHHIIHH4sI",
-        b"RIFF", tamanho_riff, b"WAVE",
-        b"fmt ", 16, 1, 1, taxa, taxa, 1, 8,
-        b"data", tamanho_dados
-    )
-    with open(caminho, "wb") as f:
-        f.write(cabecalho)
-        f.write(struct.pack(f"<{num_amostras}b", *amostras_int8))
-
+# 2. Converte WAV (PCM ou IEEE Float 32-bit) para WAV padrao 8-bit Unsigned (0..255) a 13300Hz
 def converter_wav_para_xgm2(origem, destino):
     with open(origem, "rb") as f:
         dados = f.read()
@@ -75,22 +61,33 @@ def converter_wav_para_xgm2(origem, destino):
     TAXA_XGM2 = 13300
 
     if not amostras_mono:
-        salvar_wav_signed_8bit(destino, [0] * 1330, TAXA_XGM2)
-        return
+        saida_bytes = bytes([128] * 1330)
+    else:
+        media = sum(amostras_mono) / len(amostras_mono)
+        centradas = [x - media for x in amostras_mono]
+        pico = max(abs(x) for x in centradas)
+        ganho = (0.95 / pico) if pico > 0.0001 else 1.0
 
-    media = sum(amostras_mono) / len(amostras_mono)
-    centradas = [x - media for x in amostras_mono]
-    pico = max(abs(x) for x in centradas)
-    ganho = (0.90 / pico) if pico > 0.0001 else 1.0
+        nova_qtd = max(1, int(len(centradas) * TAXA_XGM2 / taxa))
+        saida = bytearray(nova_qtd)
+        for j in range(nova_qtd):
+            idx_orig = min(len(centradas) - 1, int(j * taxa / TAXA_XGM2))
+            v8 = int(128 + (centradas[idx_orig] * ganho) * 126)
+            saida[j] = max(1, min(254, v8))
+        saida_bytes = bytes(saida)
 
-    nova_qtd = max(1, int(len(centradas) * TAXA_XGM2 / taxa))
-    saida_signed = []
-    for j in range(nova_qtd):
-        idx_orig = min(len(centradas) - 1, int(j * taxa / TAXA_XGM2))
-        v8 = int((centradas[idx_orig] * ganho) * 120)
-        saida_signed.append(max(-127, min(127, v8)))
+    with wave.open(destino, "wb") as wout:
+        wout.setnchannels(1)
+        wout.setsampwidth(1)
+        wout.setframerate(TAXA_XGM2)
+        wout.writeframes(saida_bytes)
 
-    salvar_wav_signed_8bit(destino, saida_signed, TAXA_XGM2)
+def gerar_wav_silencio(caminho):
+    with wave.open(caminho, "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(1)
+        wf.setframerate(13300)
+        wf.writeframes(bytes([128] * 1330))
 
 for nome_sfx in ["pulo_curto", "pulo_longo", "soco", "quebrar"]:
     arq_orig = f"res/sfx_{nome_sfx}_orig.wav"
@@ -98,4 +95,4 @@ for nome_sfx in ["pulo_curto", "pulo_longo", "soco", "quebrar"]:
     if os.path.exists(arq_orig):
         converter_wav_para_xgm2(arq_orig, arq_dest)
     else:
-        salvar_wav_signed_8bit(arq_dest, [0] * 1330, 13300)
+        gerar_wav_silencio(arq_dest)
