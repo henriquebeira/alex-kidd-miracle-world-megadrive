@@ -23,14 +23,22 @@ int main(bool hardReset)
     fix16 vel_x = FIX16(0);
     fix16 vel_y = FIX16(0);
     bool no_chao = TRUE;
+    bool olhando_esquerda = FALSE;
     u16 timer_soco = 0;
+    u16 timer_segurando_pulo = 0;
+    bool pulo_longo_ativado = FALSE;
     u16 anim_timer = 0;
     u16 anim_passo = 0;
     u16 botoes_anteriores = 0;
 
+    u16 estado_bloco = 0;
+    u16 dinheiro = 0;
+    char texto_hud[32];
+
     const fix16 CHAO_Y = FIX16(128);
     const fix16 GRAVIDADE = FIX16(0.28);
-    const fix16 FORCA_PULO = FIX16(-5.6);
+    const fix16 FORCA_PULO_CURTO = FIX16(-3.8);
+    const fix16 FORCA_PULO_LONGO = FIX16(-5.4);
     const fix16 VEL_MAX = FIX16(2.2);
     const fix16 ACELERACAO = FIX16(0.24);
     const fix16 ATRITO = FIX16(0.18);
@@ -67,13 +75,11 @@ int main(bool hardReset)
                 PAL_setPalette(PAL0, pal_fase1.data, DMA);
                 VDP_loadTileSet(&ts_fase1, ind, DMA);
 
-                // Desenha nuvens no ceu
                 desenharBloco16(ind, 4, 3, 2);
                 desenharBloco16(ind, 4, 4, 2);
                 desenharBloco16(ind, 4, 14, 3);
                 desenharBloco16(ind, 4, 15, 3);
 
-                // Desenha o chao de grama (linha 10) e pedras ate o rodape (linhas 11 a 14)
                 for (u16 bx = 0; bx < 20; bx++)
                 {
                     desenharBloco16(ind, 1, bx, 10);
@@ -83,8 +89,10 @@ int main(bool hardReset)
                     desenharBloco16(ind, 2, bx, 14);
                 }
 
-                // Desenha um bloco de estrela na tela
                 desenharBloco16(ind, 3, 14, 9);
+
+                sprintf(texto_hud, "MONEY: $%04d", dinheiro);
+                VDP_drawText(texto_hud, 2, 1);
 
                 SPR_init();
                 PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
@@ -94,12 +102,31 @@ int main(bool hardReset)
         }
         else if (estado_jogo == 1)
         {
-            // Soco + Efeito Sonoro
+            // Soco + Quebra de bloco
             if ((botoes_novos & BUTTON_B) && timer_soco == 0)
             {
                 timer_soco = 12;
-                XGM2_playPCM(sfx_soco, sizeof(sfx_soco), SOUND_PCM_CH1);
                 if (no_chao) vel_x = FIX16(0);
+
+                s16 ax = fix16ToInt(alex_x);
+                s16 ay = fix16ToInt(alex_y);
+                bool acertou_bloco = FALSE;
+                if (estado_bloco == 0 && ay >= 116 && ay <= 134)
+                {
+                    if (!olhando_esquerda && ax >= 198 && ax <= 222) acertou_bloco = TRUE;
+                    if (olhando_esquerda && ax >= 226 && ax <= 250) acertou_bloco = TRUE;
+                }
+
+                if (acertou_bloco)
+                {
+                    estado_bloco = 1;
+                    XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH1);
+                    desenharBloco16(ind, 5, 14, 9);
+                }
+                else
+                {
+                    XGM2_playPCM(sfx_soco, sizeof(sfx_soco), SOUND_PCM_CH1);
+                }
             }
 
             if (timer_soco > 0 && no_chao)
@@ -112,12 +139,14 @@ int main(bool hardReset)
                 {
                     vel_x -= ACELERACAO;
                     if (vel_x < -VEL_MAX) vel_x = -VEL_MAX;
+                    olhando_esquerda = TRUE;
                     SPR_setHFlip(alex, TRUE);
                 }
                 else if (botoes & BUTTON_RIGHT)
                 {
                     vel_x += ACELERACAO;
                     if (vel_x > VEL_MAX) vel_x = VEL_MAX;
+                    olhando_esquerda = FALSE;
                     SPR_setHFlip(alex, FALSE);
                 }
                 else
@@ -137,15 +166,60 @@ int main(bool hardReset)
 
             alex_x += vel_x;
 
+            s16 ax_atual = fix16ToInt(alex_x);
+            s16 ay_atual = fix16ToInt(alex_y);
+            if (estado_bloco == 0 && ay_atual > 114)
+            {
+                if (ax_atual > 202 && ax_atual < 220 && vel_x > FIX16(0))
+                {
+                    alex_x = FIX16(202);
+                    vel_x = FIX16(0);
+                }
+                else if (ax_atual < 236 && ax_atual > 220 && vel_x < FIX16(0))
+                {
+                    alex_x = FIX16(236);
+                    vel_x = FIX16(0);
+                }
+            }
+
+            if (estado_bloco == 1 && ax_atual >= 206 && ax_atual <= 236 && ay_atual >= 116)
+            {
+                estado_bloco = 2;
+                desenharBloco16(ind, 0, 14, 9);
+                dinheiro += 20;
+                sprintf(texto_hud, "MONEY: $%04d", dinheiro);
+                VDP_drawText(texto_hud, 2, 1);
+                XGM2_playPCM(sfx_pulo_curto, sizeof(sfx_pulo_curto), SOUND_PCM_CH1);
+            }
+
             if (alex_x < FIX16(4)) { alex_x = FIX16(4); vel_x = FIX16(0); }
             if (alex_x > FIX16(284)) { alex_x = FIX16(284); vel_x = FIX16(0); }
 
-            // Pulo + Efeito Sonoro
+            // Pulo variavel: toque rapido = pulo curto; segurar botao = pulo longo
             if ((botoes_novos & (BUTTON_C | BUTTON_A)) && no_chao)
             {
-                vel_y = FORCA_PULO;
+                vel_y = FORCA_PULO_CURTO;
                 no_chao = FALSE;
-                XGM2_playPCM(sfx_pulo, sizeof(sfx_pulo), SOUND_PCM_CH1);
+                timer_segurando_pulo = 1;
+                pulo_longo_ativado = FALSE;
+                XGM2_playPCM(sfx_pulo_curto, sizeof(sfx_pulo_curto), SOUND_PCM_CH1);
+            }
+            else if (!no_chao && !pulo_longo_ativado && timer_segurando_pulo > 0)
+            {
+                if (botoes & (BUTTON_C | BUTTON_A))
+                {
+                    timer_segurando_pulo++;
+                    if (timer_segurando_pulo >= 6)
+                    {
+                        pulo_longo_ativado = TRUE;
+                        vel_y = FORCA_PULO_LONGO;
+                        XGM2_playPCM(sfx_pulo_longo, sizeof(sfx_pulo_longo), SOUND_PCM_CH1);
+                    }
+                }
+                else
+                {
+                    timer_segurando_pulo = 0; // Soltou rapido: mantem pulo curto
+                }
             }
 
             if (!no_chao)
@@ -153,11 +227,26 @@ int main(bool hardReset)
                 alex_y += vel_y;
                 vel_y += GRAVIDADE;
 
-                if (alex_y >= CHAO_Y)
+                s16 ax_pulo = fix16ToInt(alex_x);
+                if (estado_bloco == 0 && vel_y > FIX16(0) && ax_pulo >= 205 && ax_pulo <= 233 && alex_y >= FIX16(112) && alex_y <= FIX16(122))
+                {
+                    alex_y = FIX16(112);
+                    vel_y = FIX16(0);
+                    no_chao = TRUE;
+                }
+                else if (alex_y >= CHAO_Y)
                 {
                     alex_y = CHAO_Y;
                     vel_y = FIX16(0);
                     no_chao = TRUE;
+                }
+            }
+            else if (estado_bloco == 0 && alex_y == FIX16(112))
+            {
+                s16 ax_cima = fix16ToInt(alex_x);
+                if (ax_cima < 205 || ax_cima > 233)
+                {
+                    no_chao = FALSE;
                 }
             }
 
