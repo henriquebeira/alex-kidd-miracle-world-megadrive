@@ -1,11 +1,12 @@
 import os
 import glob
 import gzip
-from PIL import Image, ImageDraw
+from collections import deque
+from PIL import Image
 
 os.makedirs("res", exist_ok=True)
 
-# 1. Descompacta automaticamente todos os arquivos .vgm que vierem em formato GZip (.vgz)
+# 1. Descompacta arquivos .vgm que vierem em GZip (.vgz)
 for caminho_vgm in glob.glob("res/*.vgm"):
     with open(caminho_vgm, "rb") as f:
         cabecalho = f.read(2)
@@ -15,7 +16,7 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte a Tela de Título original para o formato 320x224 16 cores do SGDK
+# 2. Converte a Tela de Título original para 320x224 16 cores
 if os.path.exists("res/title_orig.png"):
     orig = Image.open("res/title_orig.png").convert("RGB").resize((256, 192), Image.NEAREST)
     quant = orig.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
@@ -25,7 +26,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai os 5 quadros oficiais do Alex Kidd (120x24 = 5 quadros de 24x24)
+# 3. Extrai cada sprite individualmente por componentes conectados (sem cortar pés nem pegar sobras)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -34,58 +35,79 @@ if os.path.exists("res/alex_sheet_orig.png"):
         sheet_orig = sheet_orig.resize((168, nova_altura), Image.NEAREST)
 
     cor_fundo = sheet_orig.getpixel((0, 0))
+    px = sheet_orig.load()
+    W, H = sheet_orig.size
 
     def eh_fundo(rgb):
-        return abs(rgb[0] - cor_fundo[0]) < 15 and abs(rgb[1] - cor_fundo[1]) < 15 and abs(rgb[2] - cor_fundo[2]) < 15
+        return abs(rgb[0] - cor_fundo[0]) < 18 and abs(rgb[1] - cor_fundo[1]) < 18 and abs(rgb[2] - cor_fundo[2]) < 18
 
-    def encontrar_sprites_na_faixa(y_ini, y_fim):
-        px = sheet_orig.load()
-        sprites_encontrados = []
-        em_sprite = False
-        x_inicio = 0
+    # Encontra cada personagem completo na parte superior da folha (y < 65)
+    visitado = [[False] * W for _ in range(min(65, H))]
+    objetos = []
 
-        for x in range(sheet_orig.width):
-            tem_pixel = any(not eh_fundo(px[x, y]) for y in range(y_ini, min(y_fim, sheet_orig.height)))
-            if tem_pixel and not em_sprite:
-                em_sprite = True
-                x_inicio = x
-            elif not tem_pixel and em_sprite:
-                em_sprite = False
-                if x - x_inicio >= 8:
-                    ys = [y for y in range(y_ini, min(y_fim, sheet_orig.height)) for xx in range(x_inicio, x) if not eh_fundo(px[xx, y])]
-                    if ys:
-                        sprites_encontrados.append((x_inicio, min(ys), x, max(ys) + 1))
-        return sprites_encontrados
+    for y in range(min(65, H)):
+        for x in range(W):
+            if not visitado[y][x] and not eh_fundo(px[x, y]):
+                fila = deque([(x, y)])
+                visitado[y][x] = True
+                pixels_obj = []
+                min_x, max_x, min_y, max_y = x, x, y, y
 
-    fileira1 = encontrar_sprites_na_faixa(1, 24)
-    fileira2 = encontrar_sprites_na_faixa(27, 49)
+                while fila:
+                    cx, cy = fila.popleft()
+                    pixels_obj.append((cx, cy, px[cx, cy]))
+                    if cx < min_x: min_x = cx
+                    if cx > max_x: max_x = cx
+                    if cy < min_y: min_y = cy
+                    if cy > max_y: max_y = cy
 
-    def centralizar_em_24x24(caixa, alinhar_esquerda=False):
-        bloco = Image.new("RGB", (24, 24), cor_fundo)
-        recorte = sheet_orig.crop(caixa)
-        rw, rh = recorte.size
-        if rh > 22:
-            recorte = recorte.crop((0, rh - 22, rw, rh))
-            rh = 22
-        rpx = recorte.load()
-        for yy in range(rh):
-            for xx in range(rw):
-                if eh_fundo(rpx[xx, yy]):
-                    rpx[xx, yy] = cor_fundo
-        pos_x = 0 if alinhar_esquerda else max(0, (24 - rw) // 2)
-        pos_y = max(0, 24 - rh)
-        bloco.paste(recorte, (pos_x, pos_y))
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < W and 0 <= ny < min(65, H) and not visitado[ny][nx]:
+                                if not eh_fundo(px[nx, ny]):
+                                    visitado[ny][nx] = True
+                                    fila.append((nx, ny))
+
+                # Ignora ruídos muito pequenos
+                if (max_x - min_x + 1) >= 10 and (max_y - min_y + 1) >= 14:
+                    objetos.append({
+                        "box": (min_x, min_y, max_x, max_y),
+                        "pixels": pixels_obj,
+                        "cx": (min_x + max_x) // 2,
+                        "cy": (min_y + max_y) // 2
+                    })
+
+    # Separa Fileira 1 (cy < 26) e Fileira 2 (26 <= cy < 55) ordenados da esquerda para direita
+    f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
+    f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
+
+    def montar_quadro_32x32(obj, alinhar_esquerda=False):
+        bloco = Image.new("RGB", (32, 32), cor_fundo)
+        if not obj:
+            return bloco
+        min_x, min_y, max_x, max_y = obj["box"]
+        rw = max_x - min_x + 1
+        rh = max_y - min_y + 1
+        off_x = 4 if alinhar_esquerda else max(0, (32 - rw) // 2)
+        off_y = max(0, 32 - rh) # Encosta os sapatos exatamente na linha 31 (base do quadro)
+        bpx = bloco.load()
+        for ox, oy, rgb in obj["pixels"]:
+            tx = off_x + (ox - min_x)
+            ty = off_y + (oy - min_y)
+            if 0 <= tx < 32 and 0 <= ty < 32:
+                bpx[tx, ty] = rgb
         return bloco
 
-    q_parado   = centralizar_em_24x24(fileira1[0]) if len(fileira1) > 0 else Image.new("RGB", (24, 24), cor_fundo)
-    q_andando1 = centralizar_em_24x24(fileira1[1]) if len(fileira1) > 1 else q_parado
-    q_andando2 = centralizar_em_24x24(fileira1[2]) if len(fileira1) > 2 else q_parado
-    q_socando  = centralizar_em_24x24(fileira2[1], alinhar_esquerda=True) if len(fileira2) > 1 else q_parado
-    q_pulando  = centralizar_em_24x24(fileira2[2]) if len(fileira2) > 2 else q_parado
+    q_parado   = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
+    q_andando1 = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
+    q_andando2 = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
+    q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
+    q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
 
-    tira_rgb = Image.new("RGB", (120, 24), cor_fundo)
+    tira_rgb = Image.new("RGB", (160, 32), cor_fundo)
     for i, q in enumerate([q_parado, q_andando1, q_andando2, q_pulando, q_socando]):
-        tira_rgb.paste(q, (i * 24, 0))
+        tira_rgb.paste(q, (i * 32, 0))
 
     tira_quant = tira_rgb.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
     idx_fundo = tira_quant.getpixel((0, 0))
@@ -96,12 +118,12 @@ if os.path.exists("res/alex_sheet_orig.png"):
         pal[0:3] = cf
         pal[idx_fundo*3 : idx_fundo*3 + 3] = c0
         tira_quant.putpalette(pal)
-        px = tira_quant.load()
-        for y in range(24):
-            for x in range(120):
-                if px[x, y] == idx_fundo:
-                    px[x, y] = 0
-                elif px[x, y] == 0:
-                    px[x, y] = idx_fundo
+        qpx = tira_quant.load()
+        for y in range(32):
+            for x in range(160):
+                if qpx[x, y] == idx_fundo:
+                    qpx[x, y] = 0
+                elif qpx[x, y] == 0:
+                    qpx[x, y] = idx_fundo
 
     tira_quant.save("res/alex_sprite.png")
