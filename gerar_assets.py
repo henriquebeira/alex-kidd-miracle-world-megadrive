@@ -2,7 +2,7 @@ import os
 import glob
 import gzip
 import wave
-import audioop
+import struct
 from collections import deque
 from PIL import Image, ImageDraw
 
@@ -18,27 +18,50 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte os efeitos sonoros originais para WAV 14000Hz 8-bit Mono (padrão XGM2)
+# 2. Converte os efeitos sonoros originais para WAV 14000Hz 8-bit Mono em Python puro
 def converter_wav_para_xgm2(origem, destino):
     with wave.open(origem, "rb") as wf:
         canais = wf.getnchannels()
         largura = wf.getsampwidth()
         taxa = wf.getframerate()
-        frames = wf.readframes(wf.getnframes())
+        raw = wf.readframes(wf.getnframes())
 
-    if canais > 1:
-        frames = audioop.tomono(frames, largura, 0.5, 0.5)
-    if largura != 1:
-        frames = audioop.lin2lin(frames, largura, 1)
-        frames = audioop.bias(frames, 1, 128)
-    if taxa != 14000:
-        frames, _ = audioop.ratecv(frames, 1, 1, taxa, 14000, None)
+    # Converte as amostras brutas para lista de valores normalizados (-1.0 a 1.0) em mono
+    amostras_mono = []
+    passo_quadro = canais * largura
+    for i in range(0, len(raw), passo_quadro):
+        soma = 0.0
+        for c in range(canais):
+            pos = i + c * largura
+            if largura == 1:
+                val = (raw[pos] - 128) / 128.0
+            elif largura == 2:
+                val = struct.unpack("<h", raw[pos:pos+2])[0] / 32768.0
+            elif largura == 3:
+                b = raw[pos:pos+3] + (b"\xff" if raw[pos+2] & 0x80 else b"\x00")
+                val = struct.unpack("<i", b)[0] / 8388608.0
+            else:
+                val = struct.unpack("<i", raw[pos:pos+4])[0] / 2147483648.0
+            soma += val
+        amostras_mono.append(soma / canais)
+
+    # Reamostra para 14000 Hz e converte para 8-bit unsigned (0..255, silencio = 128)
+    if not amostras_mono:
+        saida_bytes = bytes([128] * 1400)
+    else:
+        nova_qtd = max(1, int(len(amostras_mono) * 14000 / taxa))
+        saida = bytearray(nova_qtd)
+        for j in range(nova_qtd):
+            idx_orig = min(len(amostras_mono) - 1, int(j * taxa / 14000))
+            v8 = int(128 + amostras_mono[idx_orig] * 127)
+            saida[j] = max(0, min(255, v8))
+        saida_bytes = bytes(saida)
 
     with wave.open(destino, "wb") as wout:
         wout.setnchannels(1)
         wout.setsampwidth(1)
         wout.setframerate(14000)
-        wout.writeframes(frames)
+        wout.writeframes(saida_bytes)
 
 def gerar_wav_silencio(caminho):
     with wave.open(caminho, "w") as wf:
