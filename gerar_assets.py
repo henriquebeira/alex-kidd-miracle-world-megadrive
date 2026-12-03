@@ -36,11 +36,9 @@ if os.path.exists("res/alex_sheet_orig.png"):
     cor_fundo = sheet_orig.getpixel((0, 0))
 
     def eh_fundo(rgb):
-        # Considera fundo qualquer tom próximo ao cinza de fundo da folha
         return abs(rgb[0] - cor_fundo[0]) < 15 and abs(rgb[1] - cor_fundo[1]) < 15 and abs(rgb[2] - cor_fundo[2]) < 15
 
     def encontrar_sprites_na_faixa(y_ini, y_fim):
-        """Encontra automaticamente a caixa exata de cada sprite separado por colunas de fundo."""
         px = sheet_orig.load()
         sprites_encontrados = []
         em_sprite = False
@@ -53,33 +51,34 @@ if os.path.exists("res/alex_sheet_orig.png"):
                 x_inicio = x
             elif not tem_pixel and em_sprite:
                 em_sprite = False
-                if x - x_inicio >= 8: # Ignora sujeiras isoladas menores que 8px
-                    # Descobre topo e base exatos dentro dessa largura
+                if x - x_inicio >= 8:
                     ys = [y for y in range(y_ini, min(y_fim, sheet_orig.height)) for xx in range(x_inicio, x) if not eh_fundo(px[xx, y])]
                     if ys:
                         sprites_encontrados.append((x_inicio, min(ys), x, max(ys) + 1))
         return sprites_encontrados
 
-    # Detecta automaticamente os bonequinhos da Fileira 1 (andando) e Fileira 2 (soco/pulo)
-    fileira1 = encontrar_sprites_na_faixa(0, 25)
-    fileira2 = encontrar_sprites_na_faixa(25, 50)
+    # Faixas ajustadas para não pegar pixels da fileira vizinha
+    fileira1 = encontrar_sprites_na_faixa(1, 24)
+    fileira2 = encontrar_sprites_na_faixa(27, 49)
 
     def centralizar_em_24x24(caixa, alinhar_esquerda=False):
         bloco = Image.new("RGB", (24, 24), cor_fundo)
         recorte = sheet_orig.crop(caixa)
         rw, rh = recorte.size
-        # Limpa qualquer pixel que seja parecido com o fundo para a cor exata cor_fundo
+        # Limita altura a 22px para evitar sobras superiores
+        if rh > 22:
+            recorte = recorte.crop((0, rh - 22, rw, rh))
+            rh = 22
         rpx = recorte.load()
         for yy in range(rh):
             for xx in range(rw):
                 if eh_fundo(rpx[xx, yy]):
                     rpx[xx, yy] = cor_fundo
         pos_x = 0 if alinhar_esquerda else max(0, (24 - rw) // 2)
-        pos_y = max(0, 24 - rh) # Encosta os pés na base do quadro de 24px
+        pos_y = max(0, 24 - rh)
         bloco.paste(recorte, (pos_x, pos_y))
         return bloco
 
-    # Monta os 5 quadros limpos: [Parado, Andando1, Andando2, Pulando, Socando]
     q_parado   = centralizar_em_24x24(fileira1[0]) if len(fileira1) > 0 else Image.new("RGB", (24, 24), cor_fundo)
     q_andando1 = centralizar_em_24x24(fileira1[1]) if len(fileira1) > 1 else q_parado
     q_andando2 = centralizar_em_24x24(fileira1[2]) if len(fileira1) > 2 else q_parado
@@ -108,4 +107,3 @@ if os.path.exists("res/alex_sheet_orig.png"):
                     px[x, y] = idx_fundo
 
     tira_quant.save("res/alex_sprite.png")
-    print(f"Sprites limpos gerados! F1={len(fileira1)}, F2={len(fileira2)}")
