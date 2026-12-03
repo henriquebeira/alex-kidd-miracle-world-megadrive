@@ -12,9 +12,14 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Preparar áudio e gráficos para SGDK
+      - name: Baixar dados originais de fases do akmw
+        run: |
+          git clone --depth 1 https://github.com akmw_orig
+
+      - name: Importar fase, áudio e gráficos para SGDK
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
+          python3 importar_akmw.py
           python3 preparar_audio.py
           python3 preparar_graficos.py
 
