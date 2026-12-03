@@ -12,13 +12,14 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Baixar disassembly de referencia (lhsazevedo/akmw)
-        run: git clone --depth 1 https://github.com akmw_ref
-
-      - name: Converter gráficos binários para PNG do SGDK
+      - name: Extrair e reconstruir Tela de Título do disassembly
         run: |
-          sudo apt-get update && sudo apt-get install -y python3-pil
+          sudo apt-get update && sudo apt-get install -y wla-dx python3-pil
+          git clone --depth 1 https://github.com akmw_ref
+          cd akmw_ref && ./compile.sh && cd ..
+          cp akmw_ref/*.sms alexkidd.sms
           python3 gerar_assets.py
+          rm -rf akmw_ref alexkidd.sms
 
       - name: Compilar com SGDK
         run: |
@@ -31,11 +32,11 @@ jobs:
           IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
           docker run --rm -v "$PWD":/m68k "$IMG"
 
-      - name: Salvar imagens extraídas (para você visualizar os sprites)
+      - name: Salvar imagem da Tela de Título (para conferência)
         uses: actions/upload-artifact@v4
         with:
-          name: graficos-extraidos-png
-          path: res/*.png
+          name: title-screen-preview
+          path: res/title_screen.png
 
       - name: Upload ROM
         uses: actions/upload-artifact@v4
