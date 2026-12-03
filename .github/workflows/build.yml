@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ://gitlab.com
+      image: doragasu/sgdk:latest
 
     steps:
       - name: Baixar codigo
