@@ -16,7 +16,7 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte WAV (PCM ou IEEE Float 32-bit) para 14000Hz 8-bit Mono
+# 2. Converte WAV (PCM ou IEEE Float 32-bit) com NORMALIZACAO DE VOLUME MAXIMO
 def converter_wav_para_xgm2(origem, destino):
     with open(origem, "rb") as f:
         dados = f.read()
@@ -61,11 +61,15 @@ def converter_wav_para_xgm2(origem, destino):
     if not amostras_mono:
         saida_bytes = bytes([128] * 1400)
     else:
+        # Normaliza para o pico atingir 98% do volume maximo possivel no chip FM
+        pico = max(abs(x) for x in amostras_mono)
+        ganho = (0.98 / pico) if pico > 0.001 else 1.0
+
         nova_qtd = max(1, int(len(amostras_mono) * 14000 / taxa))
         saida = bytearray(nova_qtd)
         for j in range(nova_qtd):
             idx_orig = min(len(amostras_mono) - 1, int(j * taxa / 14000))
-            v8 = int(128 + amostras_mono[idx_orig] * 127)
+            v8 = int(128 + (amostras_mono[idx_orig] * ganho) * 127)
             saida[j] = max(0, min(255, v8))
         saida_bytes = bytes(saida)
 
