@@ -38,11 +38,15 @@ static void atualizarStreamMapa(void)
         }
     }
 
-    if (linha_topo >= 0)
+    // Garante que todas as 16 linhas visiveis na tela estejam sempre desenhadas
+    for (s16 by = linha_topo; by <= linha_base; by++)
     {
-        for (u16 bx = 0; bx < MAPA_LARGURA; bx++)
+        if (by >= 0 && by < MAPA_ALTURA)
         {
-            atualizarBlocoNaVRAM(bx, linha_topo);
+            for (u16 bx = 0; bx < MAPA_LARGURA; bx++)
+            {
+                atualizarBlocoNaVRAM(bx, by);
+            }
         }
     }
 }
@@ -68,6 +72,10 @@ void iniciarFase1(u16 tile_base)
     VDP_clearPlane(BG_B, TRUE);
     VDP_clearPlane(BG_A, TRUE);
 
+    // Mantem BG_A fixo (HUD/Placar) enquanto apenas BG_B rola na vertical
+    VDP_setVerticalScroll(BG_A, 0);
+    VDP_setVerticalScroll(BG_B, 0);
+
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
     VDP_loadTileSet(&ts_fase1, ind_tiles, DMA);
 
@@ -83,15 +91,19 @@ void iniciarFase1(u16 tile_base)
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
     atualizarSfxFM();
-    atualizarJogador(botoes, botoes_novos, camera_y);
 
-    s16 alvo_cam = obterJogadorY() - 96;
+    s16 jog_y = obterJogadorY();
+    s16 alvo_cam = jog_y - 96;
     if (alvo_cam > camera_y) camera_y = alvo_cam;
+
     s16 max_cam = (MAPA_ALTURA * 16) - 224;
     if (camera_y > max_cam) camera_y = max_cam;
     if (camera_y < 0) camera_y = 0;
 
     atualizarStreamMapa();
     VDP_setVerticalScroll(BG_B, camera_y);
+    VDP_setVerticalScroll(BG_A, 0);
+
+    atualizarJogador(botoes, botoes_novos, camera_y);
     SPR_update();
 }
