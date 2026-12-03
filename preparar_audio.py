@@ -25,35 +25,48 @@ def salvar_wav_unsigned(destino, amostras_0_a_255):
         wout.setframerate(TAXA_XGM2)
         wout.writeframes(bytes(amostras_0_a_255))
 
-# 2. Gera os dois sons de pulo suaves e fieis ao chip PSG
-def gerar_pulos_psg():
-    # Pulo Curto: varredura rapida e suave (0.09s)
-    qtd_curto = int(TAXA_XGM2 * 0.09)
-    amostras_curto = bytearray(qtd_curto)
+# 2. Gera pulos e coleta de dinheiro em PCM limpo (nunca trava nota no chip)
+def gerar_sfx_pcm_limpos():
+    # Pulo Curto (0.08s)
+    qtd_c = int(TAXA_XGM2 * 0.08)
+    buf_c = bytearray(qtd_c)
     fase = 0.0
-    for i in range(qtd_curto):
-        t = i / qtd_curto
-        freq = 280.0 + 260.0 * t
+    for i in range(qtd_c):
+        t = i / qtd_c
+        freq = 300.0 + 240.0 * t
         fase += freq / TAXA_XGM2
         onda = 1 if (fase % 1.0) < 0.5 else -1
-        env = (1.0 - t) ** 0.7
-        amostras_curto[i] = int(128 + onda * 80 * env)
-    salvar_wav_unsigned("res/sfx_pulo_curto.wav", amostras_curto)
+        env = (1.0 - t) ** 0.8
+        buf_c[i] = int(128 + onda * 75 * env)
+    salvar_wav_unsigned("res/sfx_pulo_curto.wav", buf_c)
 
-    # Pulo Longo: continuacao suave sem agudo estridente (0.15s)
-    qtd_longo = int(TAXA_XGM2 * 0.15)
-    amostras_longo = bytearray(qtd_longo)
+    # Pulo Longo (0.14s)
+    qtd_l = int(TAXA_XGM2 * 0.14)
+    buf_l = bytearray(qtd_l)
     fase = 0.0
-    for i in range(qtd_longo):
-        t = i / qtd_longo
-        freq = 360.0 + 310.0 * (t ** 0.9)
+    for i in range(qtd_l):
+        t = i / qtd_l
+        freq = 390.0 + 290.0 * t
         fase += freq / TAXA_XGM2
         onda = 1 if (fase % 1.0) < 0.5 else -1
-        env = (1.0 - t) ** 1.2
-        amostras_longo[i] = int(128 + onda * 75 * env)
-    salvar_wav_unsigned("res/sfx_pulo_longo.wav", amostras_longo)
+        env = (1.0 - t) ** 1.1
+        buf_l[i] = int(128 + onda * 75 * env)
+    salvar_wav_unsigned("res/sfx_pulo_longo.wav", buf_l)
 
-gerar_pulos_psg()
+    # Dinheiro: duas notas agudas rapidas (plim-plim!)
+    qtd_m = int(TAXA_XGM2 * 0.18)
+    buf_m = bytearray(qtd_m)
+    fase = 0.0
+    for i in range(qtd_m):
+        t = i / qtd_m
+        freq = 880.0 if t < 0.35 else 1245.0
+        fase += freq / TAXA_XGM2
+        onda = 1 if (fase % 1.0) < 0.5 else -1
+        env = 1.0 - (t * 0.6)
+        buf_m[i] = int(128 + onda * 75 * env)
+    salvar_wav_unsigned("res/sfx_dinheiro.wav", buf_m)
+
+gerar_sfx_pcm_limpos()
 
 # 3. Converte os WAV originais do soco e quebra de bloco
 def converter_wav_para_xgm2(origem, destino):
