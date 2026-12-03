@@ -25,7 +25,8 @@ void atualizarBlocoNaVRAM(u16 bx, u16 by)
 
 static void atualizarStreamMapa(void)
 {
-    s16 linha_base = (camera_y + 224) / 16;
+    // Usa +223px (exatamente 14 linhas visiveis) para nunca sobrescrever a linha 0 no buffer de 256px
+    s16 linha_base = (camera_y + 223) / 16;
     if (linha_base >= MAPA_ALTURA) linha_base = MAPA_ALTURA - 1;
 
     while (ultima_linha_desenhada < linha_base)
