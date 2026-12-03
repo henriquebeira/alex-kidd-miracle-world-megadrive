@@ -3,22 +3,20 @@ from PIL import Image
 
 os.makedirs("res", exist_ok=True)
 
-print("==========================================")
-print("LISTA DE ARQUIVOS EM akmw_ref/src:")
-print("==========================================")
+arquivos_para_ler = [
+    "akmw_ref/src/engine/states/title/update.asm",
+    "akmw_ref/src/engine/states/title/loadSprites.asm",
+    "akmw_ref/src/engine/decompressNametable.asm",
+    "akmw_ref/src/engine/decompressTilesToVram.asm",
+]
 
-if os.path.exists("akmw_ref/src"):
-    for root, dirs, files in os.walk("akmw_ref/src"):
-        for f in sorted(files):
-            caminho = os.path.join(root, f)
-            tamanho = os.path.getsize(caminho)
-            print(f"{caminho} ({tamanho} bytes)")
-else:
-    print("Pasta akmw_ref/src nao encontrada!")
+for arq in arquivos_para_ler:
+    print(f"\n================ {arq} ================")
+    if os.path.exists(arq):
+        with open(arq, "r", encoding="utf-8", errors="ignore") as f:
+            print(f.read())
 
-print("==========================================")
-
-# Garante que res/title_screen.png exista para o SGDK não dar erro de compilação
+# Mantém imagem azul válida para o SGDK compilar sem erro enquanto lemos as rotinas
 if not os.path.exists("res/title_screen.png"):
     img = Image.new("P", (320, 224), 0)
     img.putpalette([0, 85, 255] + [0] * 765)
