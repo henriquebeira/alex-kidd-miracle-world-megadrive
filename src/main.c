@@ -215,7 +215,7 @@ int main(bool hardReset)
                     {
                         pulo_longo_ativado = TRUE;
                         vel_y = FORCA_PULO_LONGO;
-                        XGM2_playPCM(sfx_pulo_longo, sizeof(sfx_pulo_longo), SOUND_PCM_CH1);
+                        XGM2_playPCM(sfx_pulo_longo, sizeof(sfx_pulo_longo), SOUND_PCM_CH2);
                     }
                 }
                 else
