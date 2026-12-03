@@ -9,24 +9,25 @@ int main(bool hardReset)
     // Define a resolucao da tela para 320x224
     VDP_setScreenWidth320();
 
-    // Carrega as 16 cores da imagem na Paleta 0 do Mega Drive
+    // Carrega a paleta e desenha a Tela de Titulo original
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
-
-    // Desenha a imagem da Tela de Titulo no Plano B
-    // Se sua imagem for 256x192, mude os zeros para (4, 2) para centralizar
     VDP_drawImageEx(BG_B, &img_titulo, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, ind), 0, 0, FALSE, TRUE);
+
+    // Toca a musica da Tela de Titulo em loop
+    XGM_startPlay(&musica_titulo);
 
     while(TRUE)
     {
-        // Le os botoes pressionados no Controle 1
         u16 botoes = JOY_readJoypad(JOY_1);
 
         if (estado_jogo == 0)
         {
-            // Verifica se o botao START foi apertado
             if (botoes & BUTTON_START)
             {
                 estado_jogo = 1;
+
+                // Para a musica da Tela de Titulo
+                XGM_stopPlay();
 
                 // Limpa o cenario e exibe aviso de inicio
                 VDP_clearPlane(BG_B, TRUE);
@@ -34,7 +35,7 @@ int main(bool hardReset)
             }
         }
 
-        // Atualiza a tela a 60 FPS
+        // Atualiza a tela e o driver de som a 60 FPS
         SYS_doVBlankProcess();
     }
 
