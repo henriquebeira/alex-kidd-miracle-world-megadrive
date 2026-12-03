@@ -1,6 +1,10 @@
 import os
 import glob
 import gzip
+import wave
+import math
+import struct
+import random
 from collections import deque
 from PIL import Image, ImageDraw
 
@@ -16,7 +20,45 @@ for caminho_vgm in glob.glob("res/*.vgm"):
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
 
-# 2. Converte a Tela de Título original para 320x224 16 cores
+# 2. Gera efeitos sonoros (SFX) em WAV 14000Hz 8-bit Mono para o driver XGM2 do Mega Drive
+def gerar_wav_8bit(caminho, amostras):
+    with wave.open(caminho, "w") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(1) # 8-bit unsigned (0..255, silencio = 128)
+        wf.setframerate(14000)
+        wf.writeframes(bytes(amostras))
+
+# SFX Pulo: onda quadrada subindo rapidamente de 260Hz para 680Hz (0.16s)
+taxa = 14000
+duracao_pulo = int(taxa * 0.16)
+amostras_pulo = []
+fase = 0.0
+for i in range(duracao_pulo):
+    progresso = i / duracao_pulo
+    freq = 260 + (420 * (progresso ** 1.3))
+    fase += freq / taxa
+    val = 1 if (fase % 1.0) < 0.5 else -1
+    env = 1.0 - (progresso * 0.4)
+    amostras_pulo.append(int(128 + val * 85 * env))
+gerar_wav_8bit("res/sfx_pulo.wav", amostras_pulo)
+
+# SFX Soco: impacto grave descendente + ruido seco (0.11s)
+duracao_soco = int(taxa * 0.11)
+amostras_soco = []
+fase = 0.0
+random.seed(42)
+for i in range(duracao_soco):
+    progresso = i / duracao_soco
+    freq = 190 * (1.0 - progresso * 0.7)
+    fase += freq / taxa
+    onda = 1.0 if (fase % 1.0) < 0.5 else -1.0
+    ruido = random.uniform(-0.8, 0.8) if progresso < 0.35 else 0.0
+    env = (1.0 - progresso) ** 1.5
+    amostra = int(128 + (onda * 0.7 + ruido * 0.5) * 95 * env)
+    amostras_soco.append(max(0, min(255, amostra)))
+gerar_wav_8bit("res/sfx_soco.wav", amostras_soco)
+
+# 3. Converte a Tela de Título original para 320x224 16 cores
 if os.path.exists("res/title_orig.png"):
     orig = Image.open("res/title_orig.png").convert("RGB").resize((256, 192), Image.NEAREST)
     quant = orig.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
@@ -26,7 +68,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai os 6 quadros completos do Alex Kidd (192x32)
+# 4. Extrai os 6 quadros completos do Alex Kidd (192x32)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -129,14 +171,14 @@ if os.path.exists("res/alex_sheet_orig.png"):
 
     tira_quant.save("res/alex_sprite.png")
 
-# 4. Cria o tileset vertical da Fase 1 (16x80 = 5 blocos de 16x16 empilhados)
+# 5. Cria o tileset vertical da Fase 1 (16x80 = 5 blocos de 16x16 empilhados)
 PALETA_FASE1 = [
-    (0, 0, 255),      # 0: Azul céu clássico do Master System
-    (0, 0, 0),        # 1: Preto (contornos)
+    (0, 0, 255),      # 0: Azul céu
+    (0, 0, 0),        # 1: Preto
     (0, 170, 0),      # 2: Verde grama escuro
     (85, 255, 85),    # 3: Verde grama brilho
-    (170, 85, 0),     # 4: Marrom pedra principal
-    (85, 0, 0),       # 5: Marrom escuro sombra pedra
+    (170, 85, 0),     # 4: Marrom pedra
+    (85, 0, 0),       # 5: Marrom escuro sombra
     (255, 170, 85),   # 6: Bege brilho pedra
     (255, 255, 0),    # 7: Amarelo bloco estrela
     (255, 170, 0),    # 8: Laranja sombra bloco estrela
@@ -149,7 +191,6 @@ tiles_f1 = Image.new("P", (16, 80), 0)
 tiles_f1.putpalette(pal_f1)
 d = ImageDraw.Draw(tiles_f1)
 
-# Bloco 0 (y=0..15): Céu vazio
 # Bloco 1 (y=16..31): Grama com relevo texturizado
 d.rectangle([0, 16, 15, 31], fill=4)
 d.rectangle([0, 16, 15, 22], fill=2)
