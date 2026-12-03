@@ -152,7 +152,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
 
     alex_x += vel_x;
 
-    // Limites fisicos das bordas esquerda e direita da tela (impede cair fora)
+    // Limites fisicos das bordas esquerda e direita da tela
     if (alex_x < FIX16(8)) { alex_x = FIX16(8); vel_x = FIX16(0); }
     if (alex_x > FIX16(280)) { alex_x = FIX16(280); vel_x = FIX16(0); }
 
@@ -220,16 +220,24 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_y)
         }
     }
 
-    // Gravidade e colisao vertical
+    // Gravidade e colisao vertical (velocidade maxima limitada a 4.2 para nunca atravessar blocos)
     alex_y += vel_y;
     vel_y += na_agua ? FIX16(0.10) : GRAVIDADE;
-    if (vel_y > FIX16(5.0)) vel_y = FIX16(5.0);
+    if (vel_y > FIX16(4.2)) vel_y = FIX16(4.2);
 
     // Limite superior para nao subir acima da camera
     if (alex_y < FIX16(camera_y + 16))
     {
         alex_y = FIX16(camera_y + 16);
         if (vel_y < FIX16(0)) vel_y = FIX16(0);
+    }
+
+    // Trava absoluta no fundo do lago (y = 1040)
+    if (alex_y > FIX16(1040))
+    {
+        alex_y = FIX16(1040);
+        vel_y = FIX16(0);
+        no_chao = TRUE;
     }
 
     ax = fix16ToInt(alex_x);
