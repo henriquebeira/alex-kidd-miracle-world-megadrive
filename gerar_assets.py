@@ -25,7 +25,7 @@ if os.path.exists("res/title_orig.png"):
     final.paste(quant, (32, 16))
     final.save("res/title_screen.png")
 
-# 3. Extrai e limpa os sprites oficiais do Alex Kidd (5 quadros de 24x24 = 120x24)
+# 3. Extrai os 5 quadros oficiais do Alex Kidd (120x24 = 5 quadros de 24x24)
 if os.path.exists("res/alex_sheet_orig.png"):
     sheet_orig = Image.open("res/alex_sheet_orig.png").convert("RGB")
     w_orig, h_orig = sheet_orig.size
@@ -57,7 +57,6 @@ if os.path.exists("res/alex_sheet_orig.png"):
                         sprites_encontrados.append((x_inicio, min(ys), x, max(ys) + 1))
         return sprites_encontrados
 
-    # Faixas ajustadas para não pegar pixels da fileira vizinha
     fileira1 = encontrar_sprites_na_faixa(1, 24)
     fileira2 = encontrar_sprites_na_faixa(27, 49)
 
@@ -65,7 +64,6 @@ if os.path.exists("res/alex_sheet_orig.png"):
         bloco = Image.new("RGB", (24, 24), cor_fundo)
         recorte = sheet_orig.crop(caixa)
         rw, rh = recorte.size
-        # Limita altura a 22px para evitar sobras superiores
         if rh > 22:
             recorte = recorte.crop((0, rh - 22, rw, rh))
             rh = 22
