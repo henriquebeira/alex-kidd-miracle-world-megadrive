@@ -35,7 +35,12 @@ int main(bool hardReset)
             {
                 estado_jogo = 1;
 
+                // Para a musica anterior e aguarda 2 quadros para silenciar os canais PSG
                 XGM2_stop();
+                SYS_doVBlankProcess();
+                SYS_doVBlankProcess();
+
+                // Inicia a musica da Fase 1 limpa
                 XGM2_play(musica_fase1);
 
                 VDP_clearPlane(BG_B, TRUE);
@@ -95,7 +100,6 @@ int main(bool hardReset)
                 }
             }
 
-            // Seleciona quadro de animacao oficial
             if (timer_soco > 0)
             {
                 timer_soco--;
