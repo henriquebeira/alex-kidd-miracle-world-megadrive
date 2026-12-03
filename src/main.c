@@ -13,8 +13,8 @@ int main(bool hardReset)
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
     VDP_drawImageEx(BG_B, &img_titulo, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, ind), 0, 0, FALSE, TRUE);
 
-    // Toca a musica da Tela de Titulo em loop
-    XGM_startPlay(&musica_titulo);
+    // Toca a musica da Tela de Titulo usando o driver XGM2 (suporta PSG/Master System)
+    XGM2_play(musica_titulo);
 
     while(TRUE)
     {
@@ -27,7 +27,7 @@ int main(bool hardReset)
                 estado_jogo = 1;
 
                 // Para a musica da Tela de Titulo
-                XGM_stopPlay();
+                XGM2_stop();
 
                 // Limpa o cenario e exibe aviso de inicio
                 VDP_clearPlane(BG_B, TRUE);
@@ -35,7 +35,7 @@ int main(bool hardReset)
             }
         }
 
-        // Atualiza a tela e o driver de som a 60 FPS
+        // Atualiza a tela a 60 FPS
         SYS_doVBlankProcess();
     }
 
