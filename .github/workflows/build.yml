@@ -12,12 +12,10 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Clonar disassembly e gerar Tela de Título
+      - name: Gerar Tela de Título
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
-          git clone --depth 1 https://github.com akmw_ref
           python3 gerar_assets.py
-          rm -rf akmw_ref
 
       - name: Compilar com SGDK
         run: |
