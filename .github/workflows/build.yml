@@ -13,8 +13,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Baixar dados originais de fases do akmw
-        run: |
-          git clone --depth 1 https://github.com akmw_orig
+        uses: actions/checkout@v4
+        with:
+          repository: lhsazevedo/akmw
+          path: akmw_orig
 
       - name: Importar fase, áudio e gráficos para SGDK
         run: |
