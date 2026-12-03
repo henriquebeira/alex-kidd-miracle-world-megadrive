@@ -28,7 +28,6 @@ static void atualizarStreamMapa(void)
     s16 linha_base = (camera_y + 240) / 16;
     if (linha_base >= MAPA_ALTURA) linha_base = MAPA_ALTURA - 1;
 
-    // Desenha apenas as linhas novas que entram na tela (garante 60 FPS constantes)
     while (ultima_linha_desenhada < linha_base)
     {
         ultima_linha_desenhada++;
@@ -78,7 +77,9 @@ void iniciarFase1(u16 tile_base)
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
     atualizarSfxFM();
+    atualizarJogador(botoes, botoes_novos, camera_y);
 
+    // Atualiza a camera imediatamente apos o movimento do jogador (nunca deixa ele sair por baixo)
     s16 jog_y = obterJogadorY();
     s16 alvo_cam = jog_y - 96;
     if (alvo_cam > camera_y) camera_y = alvo_cam;
@@ -91,6 +92,7 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     VDP_setVerticalScroll(BG_B, camera_y);
     VDP_setVerticalScroll(BG_A, 0);
 
-    atualizarJogador(botoes, botoes_novos, camera_y);
+    // Reajusta a posicao visual do sprite com o camera_y atualizado neste frame
+    atualizarPosicaoVisualJogador(camera_y);
     SPR_update();
 }
