@@ -12,11 +12,15 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Clonar disassembly e extrair gráficos originais
+      - name: Baixar disassembly de referencia
+        uses: actions/checkout@v4
+        with:
+          repository: lhsazevedo/akmw
+          path: akmw_ref
+
+      - name: Extrair gráficos originais
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
-          REPO_URL="https://github.com"
-          git clone --depth 1 "$REPO_URL" akmw_ref
           python3 gerar_assets.py
           rm -rf akmw_ref
 
