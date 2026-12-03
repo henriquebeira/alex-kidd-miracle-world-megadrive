@@ -25,28 +25,16 @@ void atualizarBlocoNaVRAM(u16 bx, u16 by)
 
 static void atualizarStreamMapa(void)
 {
-    s16 linha_topo = camera_y / 16;
     s16 linha_base = (camera_y + 240) / 16;
     if (linha_base >= MAPA_ALTURA) linha_base = MAPA_ALTURA - 1;
 
+    // Desenha apenas as linhas novas que entram na tela (garante 60 FPS constantes)
     while (ultima_linha_desenhada < linha_base)
     {
         ultima_linha_desenhada++;
         for (u16 bx = 0; bx < MAPA_LARGURA; bx++)
         {
             atualizarBlocoNaVRAM(bx, ultima_linha_desenhada);
-        }
-    }
-
-    // Garante que todas as 16 linhas visiveis na tela estejam sempre desenhadas
-    for (s16 by = linha_topo; by <= linha_base; by++)
-    {
-        if (by >= 0 && by < MAPA_ALTURA)
-        {
-            for (u16 bx = 0; bx < MAPA_LARGURA; bx++)
-            {
-                atualizarBlocoNaVRAM(bx, by);
-            }
         }
     }
 }
@@ -72,7 +60,6 @@ void iniciarFase1(u16 tile_base)
     VDP_clearPlane(BG_B, TRUE);
     VDP_clearPlane(BG_A, TRUE);
 
-    // Mantem BG_A fixo (HUD/Placar) enquanto apenas BG_B rola na vertical
     VDP_setVerticalScroll(BG_A, 0);
     VDP_setVerticalScroll(BG_B, 0);
 
