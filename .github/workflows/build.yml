@@ -12,10 +12,13 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Gerar Tela de Título
+      - name: Clonar disassembly e extrair gráficos originais
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pil
+          REPO_URL="https://github.com"
+          git clone --depth 1 "$REPO_URL" akmw_ref
           python3 gerar_assets.py
+          rm -rf akmw_ref
 
       - name: Compilar com SGDK
         run: |
@@ -28,11 +31,11 @@ jobs:
           IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
           docker run --rm -v "$PWD":/m68k "$IMG"
 
-      - name: Salvar imagem da Tela de Título (para conferência)
+      - name: Salvar imagens extraídas (conferência)
         uses: actions/upload-artifact@v4
         with:
-          name: title-screen-preview
-          path: res/title_screen.png
+          name: graficos-extraidos
+          path: res/*.png
 
       - name: Upload ROM
         uses: actions/upload-artifact@v4
