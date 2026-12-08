@@ -6,6 +6,8 @@
 
 extern void atualizarBlocoNaVRAM(u16 bx, u16 by);
 
+static bool soco_ja_acertou_bloco = FALSE;
+
 static bool blocoEhQuebravel(u8 id)
 {
     return (id == 3 || id == 6 || id == 9 || id == 13);
@@ -56,10 +58,17 @@ void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
     {
         jog->timer_soco = 18;
         iniciou_soco = TRUE;
+        soco_ja_acertou_bloco = FALSE;
         if (jog->no_chao && !jog->na_agua) jog->vel_x = FIX32(0);
     }
 
-    if (iniciou_soco || jog->timer_soco >= 12)
+    if (jog->timer_soco == 0)
+    {
+        soco_ja_acertou_bloco = FALSE;
+    }
+
+    // Cada soco quebra no maximo 1 unico bloco
+    if (!soco_ja_acertou_bloco && (iniciou_soco || jog->timer_soco >= 12))
     {
         s16 ax = fix32ToInt(jog->x);
         s16 ay = fix32ToInt(jog->y);
@@ -67,15 +76,22 @@ void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
         s16 x_perto = jog->olhando_esquerda ? (ax + 8) : (ax + 22);
         s16 x_longe = jog->olhando_esquerda ? (ax + 1) : (ax + 30);
 
-        s16 y_alto  = jog->agachado ? (ay + 21) : (ay + 15);
-        s16 y_baixo = jog->agachado ? (ay + 28) : (ay + 24);
+        s16 y_centro = jog->agachado ? (ay + 25) : (ay + 19);
+        s16 y_alto   = jog->agachado ? (ay + 21) : (ay + 15);
+        s16 y_baixo  = jog->agachado ? (ay + 28) : (ay + 24);
 
-        bool quebrou = tentarQuebrarBlocoNaPosicao(jog, x_perto, y_alto) ||
-                       tentarQuebrarBlocoNaPosicao(jog, x_longe, y_alto) ||
-                       tentarQuebrarBlocoNaPosicao(jog, x_perto, y_baixo) ||
+        bool quebrou = tentarQuebrarBlocoNaPosicao(jog, x_perto, y_centro) ||
+                       tentarQuebrarBlocoNaPosicao(jog, x_longe, y_centro) ||
+                       tentarQuebrarBlocoNaPosicao(jog, x_perto, y_alto)   ||
+                       tentarQuebrarBlocoNaPosicao(jog, x_longe, y_alto)   ||
+                       tentarQuebrarBlocoNaPosicao(jog, x_perto, y_baixo)  ||
                        tentarQuebrarBlocoNaPosicao(jog, x_longe, y_baixo);
 
-        if (iniciou_soco && !quebrou)
+        if (quebrou)
+        {
+            soco_ja_acertou_bloco = TRUE;
+        }
+        else if (iniciou_soco)
         {
             XGM2_playPCM(sfx_soco, sizeof(sfx_soco), SOUND_PCM_CH1);
         }
