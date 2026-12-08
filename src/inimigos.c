@@ -11,8 +11,10 @@ typedef struct {
     u8 hp;
     u8 timer_dano;
     u16 timer_ataque;
+    u8 fase_onda;
     s16 x;
     s16 y;
+    s16 y_base;
     s16 lim_min;
     s16 lim_max;
     s8 dir;
@@ -27,6 +29,11 @@ typedef struct {
     s8 vy;
     bool ativa;
 } BolhaMerman;
+
+// Onda senoidal suave (amplitude +/- 8 pixels) para o nado do Killer Fish
+static const s8 ONDA_SENO[16] = {
+    0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3
+};
 
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
@@ -61,8 +68,10 @@ void iniciarInimigos(void)
         inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO) ? 3 : 1;
         inimigos[i].timer_dano = 0;
         inimigos[i].timer_ataque = 45;
+        inimigos[i].fase_onda = 0;
         inimigos[i].x = configs[i][1];
         inimigos[i].y = configs[i][2];
+        inimigos[i].y_base = configs[i][2];
         inimigos[i].lim_min = configs[i][3];
         inimigos[i].lim_max = configs[i][4];
         inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
@@ -180,6 +189,17 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].x = inimigos[i].lim_max;
                 inimigos[i].dir = -1;
             }
+
+            // Movimento senoidal suave no eixo Y para o Killer Fish
+            if (inimigos[i].tipo == INIMIGO_KILLER_FISH)
+            {
+                if ((anim_timer & 3) == 0)
+                {
+                    inimigos[i].fase_onda = (inimigos[i].fase_onda + 1) & 15;
+                }
+                inimigos[i].y = inimigos[i].y_base + ONDA_SENO[inimigos[i].fase_onda];
+            }
+
             SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
         }
 
