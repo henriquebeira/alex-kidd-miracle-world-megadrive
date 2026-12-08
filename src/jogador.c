@@ -64,8 +64,17 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     u16 by_atual = (ay + 22) / 16;
 
     bool estava_na_agua = jog.na_agua;
-    jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
-                   (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
+
+    // Histerese: entra na agua na linha 62 (y >= 992) e so sai se subir muito acima da superficie (ay < 960)
+    if (!estava_na_agua)
+    {
+        jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
+                       (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
+    }
+    else
+    {
+        jog.na_agua = (ay >= 960);
+    }
 
     if (jog.na_agua && !estava_na_agua)
     {
