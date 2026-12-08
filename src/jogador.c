@@ -60,10 +60,14 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
                    (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
 
-    // Troca automaticamente para a musica subaquatica ao entrar na agua
+    // Troca segura para a musica subaquatica ao entrar na agua
     if (jog.na_agua && !estava_na_agua)
     {
+        XGM2_stop();
+        PSG_reset();
         XGM2_play(musica_agua);
+        XGM2_setPSGVolume(75);
+        XGM2_setFMVolume(100);
     }
 
     processarSocoJogador(&jog, botoes_novos);
