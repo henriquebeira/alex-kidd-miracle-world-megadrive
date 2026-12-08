@@ -62,30 +62,49 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
 
-    // Na agua (nadando deitado), a hitbox fica mais baixa (14px de altura) para passar em tuneis de 16px
-    s16 off_topo = jog->na_agua ? 17 : 8;
-    s16 off_base = jog->na_agua ? 30 : 29;
+    // Hitbox mais fina na agua (10px de altura: ay+20..ay+29) para entrar facil nas frestas
+    s16 off_topo = jog->na_agua ? 20 : 8;
+    s16 off_base = jog->na_agua ? 29 : 29;
     u16 by_topo = (ay + off_topo) / 16;
     u16 by_base = (ay + off_base) / 16;
 
     if (jog->vel_x > FIX32(0))
     {
         u16 bx_dir = (ax + 24) / 16;
-        if (bx_dir < MAPA_LARGURA && ((by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_dir])) ||
-                                      (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_dir]))))
+        if (bx_dir < MAPA_LARGURA)
         {
-            jog->x = FIX32((bx_dir * 16) - 25);
-            jog->vel_x = FIX32(0);
+            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_dir]));
+            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_dir]));
+
+            // Auto-alinhamento nas quinas ao nadar
+            if (jog->na_agua && bateu_topo && !bateu_base)
+                jog->y += FIX32(1.0);
+            else if (jog->na_agua && bateu_base && !bateu_topo)
+                jog->y -= FIX32(1.0);
+            else if (bateu_topo || bateu_base)
+            {
+                jog->x = FIX32((bx_dir * 16) - 25);
+                jog->vel_x = FIX32(0);
+            }
         }
     }
     else if (jog->vel_x < FIX32(0))
     {
         u16 bx_esq = (ax + 6) / 16;
-        if (bx_esq < MAPA_LARGURA && ((by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_esq])) ||
-                                      (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_esq]))))
+        if (bx_esq < MAPA_LARGURA)
         {
-            jog->x = FIX32(((bx_esq + 1) * 16) - 6);
-            jog->vel_x = FIX32(0);
+            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_esq]));
+            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_esq]));
+
+            if (jog->na_agua && bateu_topo && !bateu_base)
+                jog->y += FIX32(1.0);
+            else if (jog->na_agua && bateu_base && !bateu_topo)
+                jog->y -= FIX32(1.0);
+            else if (bateu_topo || bateu_base)
+            {
+                jog->x = FIX32(((bx_esq + 1) * 16) - 6);
+                jog->vel_x = FIX32(0);
+            }
         }
     }
 }
@@ -96,18 +115,23 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     {
         if (botoes_novos & (BUTTON_C | BUTTON_A))
         {
-            jog->vel_y = FIX32(-2.2);
+            jog->vel_y = FIX32(-2.0);
             tocarSfxPuloCurto();
         }
         else if (botoes & BUTTON_UP)
         {
             jog->vel_y -= FIX32(0.18);
-            if (jog->vel_y < FIX32(-1.6)) jog->vel_y = FIX32(-1.6);
+            if (jog->vel_y < FIX32(-1.5)) jog->vel_y = FIX32(-1.5);
         }
         else if (botoes & BUTTON_DOWN)
         {
             jog->vel_y += FIX32(0.18);
-            if (jog->vel_y > FIX32(1.8)) jog->vel_y = FIX32(1.8);
+            if (jog->vel_y > FIX32(1.6)) jog->vel_y = FIX32(1.6);
+        }
+        else
+        {
+            // Amortecimento vertical na agua para facilitar alinhar em tuneis
+            jog->vel_y = fix32Mul(jog->vel_y, FIX32(0.85));
         }
     }
     else
@@ -140,8 +164,8 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     }
 
     jog->y += jog->vel_y;
-    jog->vel_y += jog->na_agua ? FIX32(0.06) : GRAVIDADE;
-    fix32 vel_queda_max = jog->na_agua ? FIX32(1.8) : FIX32(4.2);
+    jog->vel_y += jog->na_agua ? FIX32(0.03) : GRAVIDADE;
+    fix32 vel_queda_max = jog->na_agua ? FIX32(1.6) : FIX32(4.2);
     if (jog->vel_y > vel_queda_max) jog->vel_y = vel_queda_max;
 
     if (jog->y < FIX32(camera_y + 16))
@@ -160,7 +184,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
-    // Pes ligeiramente mais estreitos (ax + 10 e ax + 20) que a parede (ax + 6 e ax + 24)
     u16 bx_pes_esq = (ax + 10) / 16;
     u16 bx_pes_dir = (ax + 20) / 16;
 
@@ -182,7 +205,7 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     }
     else
     {
-        s16 off_cabeca = jog->na_agua ? 16 : 6;
+        s16 off_cabeca = jog->na_agua ? 19 : 6;
         u16 by_cabeca = (ay + off_cabeca) / 16;
         if (by_cabeca < MAPA_ALTURA &&
            ((bx_pes_esq < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_cabeca][bx_pes_esq])) ||
