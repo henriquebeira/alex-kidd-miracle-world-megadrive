@@ -70,6 +70,8 @@ def preparar_sprites_alex():
 
     f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
+    # Fileira 5 da sheet original (y ~ 112..142):
+    # f5[0] (esquerda) = soco na agua | f5[1] (meio) = nadando 1 | f5[2] (direita) = nadando 2
     f5 = sorted([o for o in objetos if 112 <= o["cy"] < 142], key=lambda o: o["box"][0])
 
     def montar_quadro_32x32(obj, alinhar_esquerda=False, delta_y=0):
@@ -99,40 +101,22 @@ def preparar_sprites_alex():
     q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    obj_nado = f5[0] if len(f5) > 0 else (f2[2] if len(f2) > 2 else None)
-    q_nadando1 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
-    q_nadando2 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
-
-    # Monta o quadro de soco na agua alinhando o punho na altura do ombro/peito (base y=31)
-    q_soco_nado = Image.new("RGB", (32, 32), cor_fundo)
-    if obj_nado:
-        min_x, min_y, max_x, max_y = obj_nado["box"]
-        rh = max_y - min_y + 1
-        off_y = max(0, 32 - rh)
-        bpx = q_soco_nado.load()
-        for ox, oy, rgb in obj_nado["pixels"]:
-            tx = 1 + (ox - min_x)
-            ty = off_y + (oy - min_y)
-            if 0 <= tx < 22 and 0 <= ty < 32:
-                bpx[tx, ty] = rgb
-
-        # Extrai os pixels do punho na direita de q_socando e alinha na base (y=31)
-        spx = q_socando.load()
-        punho_pixels = []
-        for py in range(32):
-            for px_i in range(19, 32):
-                if not eh_fundo(spx[px_i, py]):
-                    punho_pixels.append((px_i, py, spx[px_i, py]))
-
-        if punho_pixels:
-            p_min_x = min(p[0] for p in punho_pixels)
-            p_max_y = max(p[1] for p in punho_pixels)
-            for px_i, py, rgb in punho_pixels:
-                tx = 21 + (px_i - p_min_x)
-                ty = 31 - (p_max_y - py)
-                if 0 <= tx < 32 and 0 <= ty < 32:
-                    bpx[tx, ty] = rgb
+    # Mapeamento fiel da fileira 5:
+    if len(f5) >= 3:
+        q_soco_nado = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
+        q_nadando1  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
+        q_nadando2  = montar_quadro_32x32(f5[2], alinhar_esquerda=False, delta_y=0)
+    elif len(f5) == 2:
+        q_soco_nado = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
+        q_nadando1  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
+        q_nadando2  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=-1)
+    elif len(f5) == 1:
+        q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
+        q_nadando2  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=-1)
+        q_soco_nado = q_socando.copy()
     else:
+        q_nadando1  = q_pulando.copy()
+        q_nadando2  = q_pulando.copy()
         q_soco_nado = q_socando.copy()
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
