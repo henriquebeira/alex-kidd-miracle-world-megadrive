@@ -3,7 +3,6 @@ from collections import deque
 from PIL import Image, ImageDraw
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
-# Onigiri fiel ao sprite original (triangulo branco com faixa preta de alga na base)
 SPR_ONIGIRI = [
     ".......KK.......",
     "......KWWK......",
@@ -120,14 +119,15 @@ def _desenhar_onigiri(spr_rgb, slot_x, slot_y):
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
     bg_rosa = PALETA_INIMIGOS[0]
-    spr_rgb = Image.new("RGB", (72, 96), bg_rosa)
+    # 3 colunas x 4 linhas de 24x32 = 72x128 pixels
+    spr_rgb = Image.new("RGB", (72, 128), bg_rosa)
 
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
         W, H = enem.size
         caixas = _extrair_caixas_enemies(enem)
 
-        # 1. MONSTER BIRD: linha 0 (y = 0)
+        # 1. MONSTER BIRD: anim 0 (y = 0)
         birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
         if birds:
             topo_b = min(c[1] for c in birds)
@@ -136,7 +136,7 @@ def preparar_sprites_inimigos():
                 b = birds[min(i, len(birds) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-        # 2. SMALL FISH: linha 1 (y = 32)
+        # 2. SMALL FISH: anim 1 (y = 32)
         candidatos_fish = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
@@ -155,7 +155,7 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 32)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 32)
 
-        # 3. MERMAN: linha 2 (y = 64)
+        # 3. MERMAN: anim 2 (y = 64)
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
@@ -171,6 +171,25 @@ def preparar_sprites_inimigos():
             for i in range(2):
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
+
+        # 4. KILLER FISH: anim 3 (y = 96) - peixe verde dentuco com olho amarelo e boca vermelha
+        candidatos_killer = []
+        for c in caixas:
+            if c[0] < W * 0.50 and H * 0.25 <= c[1] <= H * 0.55:
+                rw = c[2] - c[0] + 1
+                rh = c[3] - c[1] + 1
+                verdes, amarelos, laranjas, vermelhos = _contar_cores_caixa(enem, c)
+                if 18 <= rh <= 26 and verdes >= 55 and amarelos >= 8 and vermelhos >= 3 and laranjas < 25:
+                    candidatos_killer.append(c)
+
+        if candidatos_killer:
+            candidatos_killer.sort(key=lambda c: (c[1], c[0]))
+            topo_k = candidatos_killer[0][1]
+            killers = [c for c in candidatos_killer if abs(c[1] - topo_k) <= 4]
+            for i in range(2):
+                kf = killers[min(i, len(killers) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, kf, i if len(killers) == 1 else 0, i * 24, 96)
+            _colar_quadro_enemies(spr_rgb, enem, killers[0], 0, 48, 96)
 
     _desenhar_bolhas_merman(spr_rgb, 48, 64)
     _desenhar_onigiri(spr_rgb, 48, 0)
