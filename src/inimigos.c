@@ -1,7 +1,7 @@
 #include "inimigos.h"
 #include "resources.h"
 
-#define TOTAL_PASSAROS 4
+#define TOTAL_PASSAROS 7
 
 typedef struct {
     Sprite* spr;
@@ -15,8 +15,8 @@ typedef struct {
 
 static Passaro passaros[TOTAL_PASSAROS];
 static Sprite* spr_bolinho = NULL;
-static s16 bolinho_x = 148;
-static s16 bolinho_y = 984;
+static s16 bolinho_x = 1168;
+static s16 bolinho_y = 1136;
 static bool bolinho_ativo = TRUE;
 static u16 anim_asa_timer = 0;
 static u8 anim_asa_frame = 0;
@@ -25,12 +25,15 @@ void iniciarInimigos(void)
 {
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
-    // Posicoes exatas dos 4 passaros ao longo da descida da Fase 1
+    // Inimigos na descida da montanha (4) + patrulhas no trecho aquatico horizontal (3)
     const s16 configs[TOTAL_PASSAROS][4] = {
-        { 140, 216,  56, 232 }, // Passaro 1 (apos primeiras ilhas)
-        { 180, 360,  40, 240 }, // Passaro 2 (meio da descida)
-        { 100, 520,  48, 220 }, // Passaro 3 (perto dos blocos estrela)
-        { 160, 744,  48, 248 }  // Passaro 4 (plataformas inferiores)
+        {  140,  216,   56,  232 }, // Descida 1
+        {  180,  360,   40,  240 }, // Descida 2
+        {  100,  520,   48,  220 }, // Descida 3
+        {  160,  744,   48,  248 }, // Descida 4
+        {  480, 1088,  432,  544 }, // Lago trecho 1
+        {  760, 1056,  720,  816 }, // Lago trecho 2
+        {  960, 1088,  912, 1024 }  // Lago trecho 3
     };
 
     for (u8 i = 0; i < TOTAL_PASSAROS; i++)
@@ -46,16 +49,16 @@ void iniciarInimigos(void)
         SPR_setFrame(passaros[i].spr, 0);
     }
 
-    // Bolinho de arroz (Onigiri) na superficie do lago final
-    bolinho_x = 148;
-    bolinho_y = 984;
+    // Bolinho de arroz (Onigiri) na sala final a direita do lago
+    bolinho_x = 1168;
+    bolinho_y = 1136;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
     SPR_setFrame(spr_bolinho, 2);
 }
 
-void atualizarInimigos(s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
+void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho)
 {
     *acertou_inimigo = FALSE;
@@ -100,17 +103,19 @@ void atualizarInimigos(s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool 
         SPR_setHFlip(passaros[i].spr, (passaros[i].dir > 0));
         SPR_setFrame(passaros[i].spr, anim_asa_frame);
 
+        s16 tela_x = passaros[i].x - camera_x;
         s16 tela_y = passaros[i].y - camera_y;
-        if (tela_y > -24 && tela_y < 232)
+
+        if (tela_x > -24 && tela_x < 328 && tela_y > -24 && tela_y < 232)
         {
-            SPR_setPosition(passaros[i].spr, passaros[i].x, tela_y);
+            SPR_setPosition(passaros[i].spr, tela_x, tela_y);
 
             s16 px1 = passaros[i].x + 3;
             s16 px2 = passaros[i].x + 20;
             s16 py1 = passaros[i].y + 5;
             s16 py2 = passaros[i].y + 18;
 
-            // Verifica se o soco acertou o passaro
+            // Verifica se o soco acertou o inimigo
             if (socando && punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
             {
                 passaros[i].ativo = FALSE;
@@ -132,10 +137,12 @@ void atualizarInimigos(s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool 
     // Atualiza o Bolinho de Arroz (Onigiri) no final da fase
     if (bolinho_ativo)
     {
+        s16 bx_tela = bolinho_x - camera_x;
         s16 by_tela = bolinho_y - camera_y;
-        if (by_tela > -24 && by_tela < 232)
+
+        if (bx_tela > -24 && bx_tela < 328 && by_tela > -24 && by_tela < 232)
         {
-            SPR_setPosition(spr_bolinho, bolinho_x, by_tela);
+            SPR_setPosition(spr_bolinho, bx_tela, by_tela);
             if (corpo_x2 >= bolinho_x + 4 && corpo_x1 <= bolinho_x + 20 &&
                 corpo_y2 >= bolinho_y + 4 && corpo_y1 <= bolinho_y + 20)
             {
