@@ -54,27 +54,46 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
     x0, y0, x1, y1 = box
     recorte = img_src.crop((x0, y0, x1 + 1, y1 + 1))
     rw, rh = recorte.size
-    if rw >= 30 and rh <= 28:
+    if rw >= 30 and rh <= 32:
         meio = rw // 2
         recorte = recorte.crop((metade_idx * meio, 0, (metade_idx + 1) * meio, rh))
         rw, rh = recorte.size
 
     cor_caixa = recorte.getpixel((0, 0))
     rpx = recorte.load()
+
+    # Limpa o fundo da caixa cinza interna antes de qualquer redimensionamento
+    limpo = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
+    lpx = limpo.load()
+    for y in range(rh):
+        for x in range(rw):
+            r, g, b = rpx[x, y]
+            if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
+                continue
+            lpx[x, y] = (r, g, b, 255)
+
+    # Se o sprite passar de 24px (ex.: Merman com 26px de altura), ajusta para caber inteiro sem cortar os pes
+    if rw > 24 or rh > 24:
+        escala = min(24 / rw, 24 / rh)
+        nw = max(1, round(rw * escala))
+        nh = max(1, round(rh * escala))
+        limpo = limpo.resize((nw, nh), Image.NEAREST)
+        rw, rh = nw, nh
+
     ox = slot_x + max(0, (24 - rw) // 2)
     oy = slot_y + max(0, (24 - rh) // 2)
     dpx = spr_rgb.load()
+    lpx = limpo.load()
 
     for y in range(24):
         for x in range(24):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
 
-    for y in range(min(24, rh)):
-        for x in range(min(24, rw)):
-            r, g, b = rpx[x, y]
-            if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
-                continue
-            dpx[ox + x, oy + y] = (r, g, b)
+    for y in range(rh):
+        for x in range(rw):
+            r, g, b, a = lpx[x, y]
+            if a > 128:
+                dpx[ox + x, oy + y] = (r, g, b)
 
 
 def preparar_sprites_inimigos():
