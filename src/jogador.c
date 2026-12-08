@@ -11,8 +11,8 @@ static EstadoJogador jog;
 
 void iniciarJogador(void)
 {
-    jog.x = FIX32(36);
-    jog.y = FIX32(48);
+    jog.x = FIX32(SPAWN_ALEX_X);
+    jog.y = FIX32(SPAWN_ALEX_Y);
     jog.vel_x = FIX32(0);
     jog.vel_y = FIX32(0);
     jog.no_chao = FALSE;
@@ -60,7 +60,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 
     bool estava_na_agua = jog.na_agua;
     jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
-                   (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
+                   (mapa_fase1[by_atual][bx_atual] == 7 || (by_atual >= LINHA_INICIO_AGUA && bx_atual >= 15)));
 
     if (jog.na_agua && !estava_na_agua)
     {
@@ -81,7 +81,6 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     ax = fix32ToInt(jog.x);
     ay = fix32ToInt(jog.y);
 
-    // Se estiver agachado, desloca a hitbox do corpo 10px para baixo para desviar de inimigos altos
     s16 ay_colisao = jog.agachado ? (ay + 10) : ay;
 
     bool acertou_inimigo = FALSE, levou_dano = FALSE, pegou_bolinho = FALSE;
@@ -111,4 +110,3 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 
     atualizarAnimacaoJogador(&jog);
 }
-
