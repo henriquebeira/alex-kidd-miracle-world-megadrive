@@ -59,7 +59,6 @@ void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
         if (jog->no_chao && !jog->na_agua) jog->vel_x = FIX32(0);
     }
 
-    // Testa o impacto do punho no inicio do soco e enquanto o braco esta estendido
     if (iniciou_soco || jog->timer_soco >= 12)
     {
         s16 ax = fix32ToInt(jog->x);
@@ -87,15 +86,27 @@ void verificarColetaItensJogador(EstadoJogador* jog)
 {
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
-    u16 bx_centro = (ax + 15) / 16;
-    u16 by_centro = (ay + 22) / 16;
 
-    if (bx_centro < MAPA_LARGURA && by_centro < MAPA_ALTURA && mapa_fase1[by_centro][bx_centro] == 5)
+    u16 bx_ini = (ax + 6) / 16;
+    u16 bx_fim = (ax + 25) / 16;
+    u16 by_ini = (ay + (jog->agachado ? 18 : 10)) / 16;
+    u16 by_fim = (ay + 30) / 16;
+
+    if (bx_fim >= MAPA_LARGURA) bx_fim = MAPA_LARGURA - 1;
+    if (by_fim >= MAPA_ALTURA) by_fim = MAPA_ALTURA - 1;
+
+    for (u16 by = by_ini; by <= by_fim; by++)
     {
-        mapa_fase1[by_centro][bx_centro] = (by_centro >= 62) ? 7 : 0;
-        atualizarBlocoNaVRAM(bx_centro, by_centro);
-        jog->dinheiro += 20;
-        atualizarHUDJogador(jog);
-        tocarSfxDinheiro();
+        for (u16 bx = bx_ini; bx <= bx_fim; bx++)
+        {
+            if (mapa_fase1[by][bx] == 5)
+            {
+                mapa_fase1[by][bx] = (by >= 62) ? 7 : 0;
+                atualizarBlocoNaVRAM(bx, by);
+                jog->dinheiro += 20;
+                atualizarHUDJogador(jog);
+                tocarSfxDinheiro();
+            }
+        }
     }
 }
