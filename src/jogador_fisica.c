@@ -4,12 +4,14 @@
 #include "sfx_fm.h"
 
 static const fix32 GRAVIDADE = FIX32(0.28);
-static const fix32 GRAVIDADE_AGUA = FIX32(0.09);
+static const fix32 FLUTUACAO_AGUA = FIX32(-0.07);
+static const fix32 VEL_MERGULHO = FIX32(1.45);
+static const fix32 VEL_SUBIDA_AGUA = FIX32(-1.35);
 static const fix32 FORCA_PULO_CURTO = FIX32(-3.8);
 static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
-static const fix32 FORCA_NADO = FIX32(-2.1);
 static const fix32 VEL_MAX = FIX32(2.2);
-static const fix32 VEL_MAX_AGUA = FIX32(1.65);
+static const fix32 VEL_MAX_AGUA = FIX32(1.55);
+static const fix32 IMPULSO_NADO_X = FIX32(2.35);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
@@ -23,7 +25,7 @@ static bool blocoEhChaoOuTeto(u8 id)
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11);
 }
 
-static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 camera_x)
+static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_x)
 {
     fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
 
@@ -47,7 +49,13 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
     }
     else
     {
-        if (botoes & BUTTON_LEFT)
+        // Impulso horizontal rapido ao apertar C/A dentro da agua (igual ao Master System)
+        if (jog->na_agua && (botoes_novos & (BUTTON_C | BUTTON_A)))
+        {
+            jog->vel_x = jog->olhando_esquerda ? -IMPULSO_NADO_X : IMPULSO_NADO_X;
+            tocarSfxPuloCurto();
+        }
+        else if (botoes & BUTTON_LEFT)
         {
             jog->vel_x -= ACELERACAO;
             if (jog->vel_x < -limite_vel_x) jog->vel_x = -limite_vel_x;
@@ -63,7 +71,7 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
         }
         else
         {
-            fix32 atrito_atual = jog->na_agua ? FIX32(0.10) : ATRITO;
+            fix32 atrito_atual = jog->na_agua ? FIX32(0.08) : ATRITO;
             if (jog->vel_x > FIX32(0))
             {
                 jog->vel_x -= atrito_atual;
@@ -136,11 +144,35 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 {
     if (jog->na_agua)
     {
-        if (botoes_novos & (BUTTON_C | BUTTON_A))
+        jog->no_chao = FALSE;
+
+        if (botoes & BUTTON_DOWN)
         {
-            jog->vel_y = FORCA_NADO;
-            jog->no_chao = FALSE;
-            tocarSfxPuloCurto();
+            // Segura para baixo para mergulhar
+            jog->vel_y += FIX32(0.16);
+            if (jog->vel_y > VEL_MERGULHO) jog->vel_y = VEL_MERGULHO;
+        }
+        else if (botoes & BUTTON_UP)
+        {
+            // Segura para cima para subir mais rapido
+            jog->vel_y -= FIX32(0.16);
+            if (jog->vel_y < VEL_SUBIDA_AGUA) jog->vel_y = VEL_SUBIDA_AGUA;
+        }
+        else
+        {
+            // Sem apertar cima/baixo, o Alex boia suavemente para a superficie
+            jog->vel_y += FLUTUACAO_AGUA;
+            if (jog->vel_y < FIX32(-0.75)) jog->vel_y = FIX32(-0.75);
+        }
+
+        jog->y += jog->vel_y;
+
+        // Limite da superficie da agua (linha 62 = y 992 -> mantem o corpo boiando na superficie)
+        s16 superficie_y = (62 * 16) - 10;
+        if (jog->y < FIX32(superficie_y))
+        {
+            jog->y = FIX32(superficie_y);
+            if (jog->vel_y < FIX32(0)) jog->vel_y = FIX32(0);
         }
     }
     else
@@ -171,17 +203,16 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
                 jog->timer_segurando_pulo = 0;
             }
         }
-    }
 
-    jog->y += jog->vel_y;
-    jog->vel_y += jog->na_agua ? GRAVIDADE_AGUA : GRAVIDADE;
-    fix32 vel_queda_max = jog->na_agua ? FIX32(1.45) : FIX32(4.2);
-    if (jog->vel_y > vel_queda_max) jog->vel_y = vel_queda_max;
+        jog->y += jog->vel_y;
+        jog->vel_y += GRAVIDADE;
+        if (jog->vel_y > FIX32(4.2)) jog->vel_y = FIX32(4.2);
 
-    if (jog->y < FIX32(camera_y + 16))
-    {
-        jog->y = FIX32(camera_y + 16);
-        if (jog->vel_y < FIX32(0)) jog->vel_y = FIX32(0);
+        if (jog->y < FIX32(camera_y + 16))
+        {
+            jog->y = FIX32(camera_y + 16);
+            if (jog->vel_y < FIX32(0)) jog->vel_y = FIX32(0);
+        }
     }
 
     s16 limite_chao = (MAPA_ALTURA * 16) - 48;
@@ -189,7 +220,7 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     {
         jog->y = FIX32(limite_chao);
         jog->vel_y = FIX32(0);
-        jog->no_chao = TRUE;
+        if (!jog->na_agua) jog->no_chao = TRUE;
     }
 
     s16 ax = fix32ToInt(jog->x);
@@ -206,7 +237,7 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
         {
             jog->y = FIX32((by_pes * 16) - 32);
             jog->vel_y = FIX32(0);
-            jog->no_chao = TRUE;
+            if (!jog->na_agua) jog->no_chao = TRUE;
         }
         else
         {
@@ -222,12 +253,11 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
             bool bateu_esq = (bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_esq]));
             bool bateu_dir = (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_dir]));
 
-            // Corner-nudge: se apenas um lado da cabeca raspar na quina do teto, desliza para o lado livre
-            if (bateu_esq && !bateu_dir && (botoes & BUTTON_RIGHT))
+            if (!jog->na_agua && bateu_esq && !bateu_dir && (botoes & BUTTON_RIGHT))
             {
                 jog->x += FIX32(1.5);
             }
-            else if (bateu_dir && !bateu_esq && (botoes & BUTTON_LEFT))
+            else if (!jog->na_agua && bateu_dir && !bateu_esq && (botoes & BUTTON_LEFT))
             {
                 jog->x -= FIX32(1.5);
             }
@@ -242,6 +272,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
 void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 {
-    atualizarMovimentoHorizontal(jog, botoes, camera_x);
+    atualizarMovimentoHorizontal(jog, botoes, botoes_novos, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
