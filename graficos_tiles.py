@@ -7,7 +7,7 @@ CORES_ASCII = {
     'Y': 7, 'O': 8, 'W': 9, 'C': 10, 'A': 11, 'R': 12, 'E': 13, 'V': 14
 }
 
-# Fallback fiel com rocha organica do Master System (sem tijolos retos)
+# Rocha arredondada fiel a secao MOUNTAIN do Master System
 TILE_GRAMA = [
     "KKKKKKKKKKKKKKKK",
     "GLLGGLLGGLLGGLLG",
@@ -43,6 +43,46 @@ TILE_TERRA = [
     "SSSKKKSSMMMMKKKS",
     "KKKKMBBBMMKKMMMM",
     "MMMKMBBMMMKKMBBM",
+    "KKKKKKKKKKKKKKKK",
+]
+
+# Rampa inclinada para direita (paredes esquerdas e fundo esquerdo de ilhas)
+TILE_RAMPA_DIR = [
+    "MBBBMMK.........",
+    "MBBMMMKK........",
+    "MMMMMKSKK.......",
+    "SSSKKKSSKK......",
+    "KKKKMBBBMKK.....",
+    "MMMKMBBMMMKK....",
+    "MMMKMMMMMMKK....",
+    "SSSKSMMMMMMKK...",
+    "KKKKSSSKKKKMKK..",
+    "MBBBMMKMMMMMMKK.",
+    "MBBMMMKMMMMMMMKK",
+    "MMMMMKSMMMMMMMKS",
+    "SSSKKKSSMMMMKKKS",
+    "KKKKMBBBMMKKMMMM",
+    "MMMKMBBMMMKKMBBM",
+    "KKKKKKKKKKKKKKKK",
+]
+
+# Rampa inclinada para esquerda (paredes direitas e fundo direito de ilhas)
+TILE_RAMPA_ESQ = [
+    ".........KMMMMBB",
+    "........KKMMMMBB",
+    ".......KKSKMMMMM",
+    "......KKSSKKKSSS",
+    ".....KKMBBBMKKKK",
+    "....KKMMMBBMKMMM",
+    "....KKMMMMMMKMMM",
+    "...KKMMMMMMSKSSS",
+    "..KKMKKKKSSSKKKK",
+    ".KKMMMMMMKMMBBBM",
+    "KKMMMMMMMKMMBBBM",
+    "SKMMMMMMMSKMMMMM",
+    "SKKKMMMMSSKKKSSS",
+    "MMMMKKMMBBBMKKKK",
+    "MBBMKKMMMBBMKMMM",
     "KKKKKKKKKKKKKKKK",
 ]
 
@@ -161,7 +201,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    tiles_base = Image.new("P", (16, 160), 0)
+    # 12 blocos verticais (16x192): ids 0..11
+    tiles_base = Image.new("P", (16, 192), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -195,17 +236,18 @@ def preparar_tiles_fase1():
 
     _desenhar_grade_16x16(tiles_base, 128, TILE_ALGA_CORAL)
     _desenhar_grade_16x16(tiles_base, 144, TILE_CAVEIRA)
+    _desenhar_grade_16x16(tiles_base, 160, TILE_RAMPA_DIR)
+    _desenhar_grade_16x16(tiles_base, 176, TILE_RAMPA_ESQ)
 
     tiles_rgb = tiles_base.convert("RGB")
 
-    # Extrai blocos originais da sheet Haku-Shinigami (tiles_orig.png)
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
         bg = folha.getpixel((0, 0))
         achou = {"inter": False, "caveira": False, "grama": False, "terra": False, "pedra_q": False, "alga": False}
 
-        # 1. Coluna PRIZE / MAGIC / GENERIC (topo esquerdo, sem texto)
+        # 1. PRIZE / MAGIC / GENERIC (topo esquerdo)
         for y in range(int(H * 0.05), int(H * 0.25)):
             for x in range(0, int(W * 0.22)):
                 bloco = folha.crop((x, y, x + 16, y + 16))
@@ -222,13 +264,12 @@ def preparar_tiles_fase1():
                 elif not achou["caveira"] and bg_cnt == 0 and roxos >= 90:
                     tiles_rgb.paste(bloco, (0, 144))
                     achou["caveira"] = True
-                # Pedra redonda quebravel (tem fundo cinza nos 4 cantos e zero branco de letra)
                 elif not achou["pedra_q"] and 24 <= bg_cnt <= 56 and marrons >= 130 and brancos == 0:
                     tiles_rgb.paste(_limpar_fundo_transparente(bloco.copy(), bg, PALETA_FASE1[0]), (0, 96))
                     achou["pedra_q"] = True
 
-        # 2. Secao LOWLANDS (grama + rocha original)
-        for y in range(int(H * 0.30), int(H * 0.46)):
+        # 2. Secao MOUNTAIN (y ~ 0.18..0.33, x < 0.16): grama verde puro + rocha marrom pura (sem roxo!)
+        for y in range(int(H * 0.18), int(H * 0.34)):
             for x in range(0, int(W * 0.16)):
                 bloco = folha.crop((x, y, x + 16, y + 16))
                 pxs = list(bloco.getdata())
@@ -237,9 +278,9 @@ def preparar_tiles_fase1():
                     continue
                 verdes = sum(1 for r, g, b in pxs if g > 140 and g > r + 40 and g > b + 40)
                 marrons = sum(1 for r, g, b in pxs if 100 <= r <= 210 and 40 <= g <= 130 and b < 60)
-                roxos = sum(1 for r, g, b in pxs if r > 120 and b > 120 and g < 80)
+                roxos = sum(1 for r, g, b in pxs if r > 110 and b > 110 and g < 90)
 
-                if not achou["grama"] and 55 <= verdes <= 125 and marrons >= 70 and roxos == 0:
+                if not achou["grama"] and 50 <= verdes <= 130 and marrons >= 60 and roxos == 0:
                     tiles_rgb.paste(bloco, (0, 16))
                     achou["grama"] = True
                 elif not achou["terra"] and marrons >= 180 and verdes == 0 and roxos == 0:
