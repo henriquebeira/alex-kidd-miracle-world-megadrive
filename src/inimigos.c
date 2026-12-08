@@ -1,7 +1,7 @@
 #include "inimigos.h"
 #include "resources.h"
 
-#define TOTAL_INIMIGOS 9
+#define TOTAL_INIMIGOS 11
 #define MAX_BOLHAS 2
 
 typedef struct {
@@ -31,7 +31,7 @@ static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 1168;
-static s16 bolinho_y = 1136;
+static s16 bolinho_y = 1088;
 static bool bolinho_ativo = TRUE;
 static u16 anim_timer = 0;
 static u8 anim_frame = 0;
@@ -41,15 +41,21 @@ void iniciarInimigos(void)
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
     const s16 configs[TOTAL_INIMIGOS][5] = {
+        // Montanha (4 passaros)
         { INIMIGO_PASSARO,  136,  216,   64,  216 },
         { INIMIGO_PASSARO,  160,  360,   48,  224 },
         { INIMIGO_PASSARO,  128,  536,   96,  216 },
         { INIMIGO_PASSARO,  120,  736,   48,  224 },
-        { INIMIGO_PEIXE,    128, 1136,   96,  192 },
-        { INIMIGO_PEIXE,    336, 1104,  288,  384 },
-        { INIMIGO_PEIXE,    384, 1152,  320,  432 },
-        { INIMIGO_POLVO,    976, 1104, 1056, 1160 }, // Merman
-        { INIMIGO_PEIXE,   1088, 1056, 1056, 1136 }
+        // Tela 1 da agua (3 Small Fish exatos da 1a foto)
+        { INIMIGO_PEIXE,     64, 1120,   48,   96 },
+        { INIMIGO_PEIXE,    240, 1088,  208,  272 },
+        { INIMIGO_PEIXE,    256, 1136,  224,  288 },
+        // Tela 2 da agua (2 Small Fish exatos da 2a foto)
+        { INIMIGO_PEIXE,    560, 1056,  512,  592 },
+        { INIMIGO_PEIXE,    528, 1136,  496,  592 },
+        // Tela 3 da agua (Merman no tunel em U + peixe grande antes da saida, exatos da 3a foto)
+        { INIMIGO_POLVO,    832, 1120, 1040, 1152 },
+        { INIMIGO_PEIXE,   1024, 1040,  960, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
@@ -78,7 +84,7 @@ void iniciarInimigos(void)
     }
 
     bolinho_x = 1168;
-    bolinho_y = 1136;
+    bolinho_y = 1088;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
@@ -87,7 +93,6 @@ void iniciarInimigos(void)
 
 static void dispararBolhasMerman(s16 mx, s16 my)
 {
-    // Como no video original, o Merman dispara duas bolhas em V para cima (esquerda e direita)
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         bolhas[b].ativa = TRUE;
@@ -223,7 +228,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
-    // Bolhas do Merman sobem em V (diagonal para cima-esquerda e cima-direita) ate a superficie
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         if (!bolhas[b].ativa) continue;
