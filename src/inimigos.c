@@ -27,11 +27,11 @@ void iniciarInimigos(void)
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
     const s16 configs[TOTAL_INIMIGOS][5] = {
-        { INIMIGO_PASSARO,  140,  216,   56,  232 },
-        { INIMIGO_PASSARO,  180,  360,   40,  240 },
-        { INIMIGO_PASSARO,  100,  520,   48,  220 },
-        { INIMIGO_PASSARO,  160,  744,   48,  248 },
-        { INIMIGO_PEIXE,    460, 1088,  416,  528 },
+        { INIMIGO_PASSARO,  136,  216,   64,  216 },
+        { INIMIGO_PASSARO,  160,  360,   48,  224 },
+        { INIMIGO_PASSARO,  128,  536,   96,  216 },
+        { INIMIGO_PASSARO,  120,  736,   48,  224 },
+        { INIMIGO_PEIXE,    448, 1088,  416,  528 },
         { INIMIGO_POLVO,    568, 1072, 1024, 1144 },
         { INIMIGO_PEIXE,    760, 1080,  720,  816 },
         { INIMIGO_POLVO,    864, 1060, 1024, 1144 },
@@ -116,8 +116,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].x = inimigos[i].lim_max;
                 inimigos[i].dir = -1;
             }
-            // Sprites originais ja olham para a direita; espelha quando vai para a esquerda (dir < 0)
-            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
+            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
         }
 
         SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
