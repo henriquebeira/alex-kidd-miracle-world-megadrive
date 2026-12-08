@@ -48,7 +48,7 @@ void iniciarInimigos(void)
         { INIMIGO_PEIXE,    128, 1136,   96,  192 },
         { INIMIGO_PEIXE,    336, 1104,  288,  384 },
         { INIMIGO_PEIXE,    384, 1152,  320,  432 },
-        { INIMIGO_POLVO,    976, 1104, 1056, 1160 }, // Merman dentro da camara final (identico ao original)
+        { INIMIGO_POLVO,    976, 1104, 1056, 1160 }, // Merman
         { INIMIGO_PEIXE,   1088, 1056, 1056, 1136 }
     };
 
@@ -85,16 +85,16 @@ void iniciarInimigos(void)
     SPR_setFrame(spr_bolinho, 2);
 }
 
-static void dispararBolhasMerman(s16 mx, s16 my, s16 alex_x)
+static void dispararBolhasMerman(s16 mx, s16 my)
 {
-    s8 dir_x = (alex_x < mx) ? -2 : 2;
+    // Como no video original, o Merman solta bolhas que sobem verticalmente ate a superficie
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         bolhas[b].ativa = TRUE;
-        bolhas[b].x = mx + (dir_x < 0 ? -4 : 16);
-        bolhas[b].y = my + (b == 0 ? 4 : 12);
-        bolhas[b].vx = dir_x;
-        bolhas[b].vy = (b == 0) ? -1 : 1;
+        bolhas[b].x = mx + (b == 0 ? -2 : 6);
+        bolhas[b].y = my - (b == 0 ? 4 : 14);
+        bolhas[b].vx = 0;
+        bolhas[b].vy = -1;
     }
 }
 
@@ -152,7 +152,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             SPR_setHFlip(inimigos[i].spr, FALSE);
 
             s16 dist_x = alex_x - inimigos[i].x;
-            if (dist_x > -180 && dist_x < 180)
+            if (dist_x > -200 && dist_x < 200)
             {
                 if (inimigos[i].timer_ataque > 0)
                 {
@@ -160,8 +160,8 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 }
                 else
                 {
-                    inimigos[i].timer_ataque = 95;
-                    dispararBolhasMerman(inimigos[i].x, inimigos[i].y, alex_x);
+                    inimigos[i].timer_ataque = 85;
+                    dispararBolhasMerman(inimigos[i].x, inimigos[i].y);
                 }
             }
         }
@@ -223,12 +223,19 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
+    // Bolhas do Merman sobem verticalmente ate a superficie da agua (y = 992)
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         if (!bolhas[b].ativa) continue;
 
-        bolhas[b].x += bolhas[b].vx;
-        if ((anim_timer & 1) == 0) bolhas[b].y += bolhas[b].vy;
+        bolhas[b].y += bolhas[b].vy;
+
+        if (bolhas[b].y <= 992)
+        {
+            bolhas[b].ativa = FALSE;
+            SPR_setPosition(bolhas[b].spr, -32, -32);
+            continue;
+        }
 
         s16 bx_tela = bolhas[b].x - camera_x;
         s16 by_tela = bolhas[b].y - camera_y;
