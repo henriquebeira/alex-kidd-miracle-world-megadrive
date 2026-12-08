@@ -63,8 +63,7 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     // Troca segura para a musica subaquatica ao entrar na agua
     if (jog.na_agua && !estava_na_agua)
     {
-        XGM2_stop();
-        PSG_reset();
+        SYS_doVBlankProcess();
         XGM2_play(musica_agua);
         XGM2_setPSGVolume(75);
         XGM2_setFMVolume(100);
