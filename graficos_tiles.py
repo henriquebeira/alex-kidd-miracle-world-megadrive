@@ -140,7 +140,6 @@ TILE_PEDRA_QUEBRAVEL = [
     "................",
 ]
 
-# Bloco de coral verde arredondado identico ao original do Master System
 TILE_ALGA_CORAL = [
     "AAKKKKKKKKKKKKAA",
     "AKLLLLGGGGGGGGKA",
@@ -160,7 +159,26 @@ TILE_ALGA_CORAL = [
     "AAKKKKKKKKKKKKAA",
 ]
 
-# Superficie da agua com ondas suaves (id 12)
+# Bloco de coral verde brilhante quebravel na agua (id 13 - identico a imagem_duAUZ1)
+TILE_CORAL_QUEBRAVEL = [
+    "AAKKKKKKKKKKKKAA",
+    "AKGGGGGGGGGGGGKA",
+    "KGGLLLLGGGGGGGGK",
+    "KGLWWWWLLLLGGGGK",
+    "KGLWWWWWWLLGGGGK",
+    "KGGLLWWWWYYLLGGK",
+    "KGGGGLLWWYYYYLGK",
+    "KGGGLLWWYYYYYYGK",
+    "KGGLLWWYYYYYYLGK",
+    "KGLLWWYYYYLLLLGK",
+    "KGLLWWYYLLGGGGGK",
+    "KGGLLLLGGGGGGGGK",
+    "KGGGGGGGGGGGGGGK",
+    "KGGGGGGGGGGGGGGK",
+    "AKGGGGGGGGGGGGKA",
+    "AAKKKKKKKKKKKKAA",
+]
+
 TILE_SUPERFICIE_AGUA = [
     "................",
     "................",
@@ -222,8 +240,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    # 13 blocos verticais (16x208): ids 0..12
-    tiles_base = Image.new("P", (16, 208), 0)
+    # 14 blocos verticais (16x224): ids 0..13
+    tiles_base = Image.new("P", (16, 224), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -249,7 +267,6 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 80, TILE_SACO_DINHEIRO)
     _desenhar_grade_16x16(tiles_base, 96, TILE_PEDRA_QUEBRAVEL)
 
-    # Bloco 7 (112..127): Agua azul limpa e lisa (sem pontinhos brancos)
     for y in range(112, 128):
         for x in range(16):
             px[x, y] = 11
@@ -259,10 +276,10 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 160, TILE_RAMPA_DIR)
     _desenhar_grade_16x16(tiles_base, 176, TILE_RAMPA_ESQ)
     _desenhar_grade_16x16(tiles_base, 192, TILE_SUPERFICIE_AGUA)
+    _desenhar_grade_16x16(tiles_base, 208, TILE_CORAL_QUEBRAVEL)
 
     tiles_rgb = tiles_base.convert("RGB")
 
-    # Mantem apenas bloco ? e caveira originais de tiles_orig.png (sem sobrescrever o coral verde)
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
