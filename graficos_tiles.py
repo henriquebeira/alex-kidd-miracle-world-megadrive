@@ -7,7 +7,6 @@ CORES_ASCII = {
     'Y': 7, 'O': 8, 'W': 9, 'C': 10, 'A': 11, 'R': 12, 'E': 13, 'V': 14
 }
 
-# Grama fofa + seixos arredondados originais do Master System
 TILE_GRAMA = [
     "KKKKKKKKKKKKKKKK",
     "GLLGGLLGGLLGGLLG",
@@ -27,7 +26,6 @@ TILE_GRAMA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
-# Seixos arredondados organicos (sem tijolos retos)
 TILE_TERRA = [
     "MBBBMMKMMMMMBBMM",
     "MBBMMMKMMMMMBBMM",
@@ -47,7 +45,6 @@ TILE_TERRA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
-# Rampa de teto/fundo esquerdo (\): rocha em cima-direita, ceu azul embaixo-esquerda
 TILE_RAMPA_DIR = [
     "KKKKKKKKKKKKKKKK",
     "KMBBBMMKMMMMMBBM",
@@ -67,7 +64,6 @@ TILE_RAMPA_DIR = [
     "................",
 ]
 
-# Rampa de teto/fundo direito (/): rocha em cima-esquerda, ceu azul embaixo-direita
 TILE_RAMPA_ESQ = [
     "KKKKKKKKKKKKKKKK",
     "MBBBMMKMMMMMBBMK",
@@ -144,23 +140,44 @@ TILE_PEDRA_QUEBRAVEL = [
     "................",
 ]
 
+# Bloco de coral verde arredondado identico ao original do Master System
 TILE_ALGA_CORAL = [
-    "AAKKAAKKKKAAKKAA",
-    "AKLLKKLLLLKKLLKA",
-    "KLLLLGLLLLGLLLLK",
-    "KLGLLGLLLLGLLGLK",
-    "KLGLLGGLLGGLLGLK",
-    "KKGGLLGGGGLLGGKK",
-    "AKKGGGGGGGGGGKKA",
-    "KLLGGGGGGGGGGLLK",
-    "KLGGLGGGGGGLLGLK",
-    "KLGGLLGGGGLLGGLK",
-    "KKGGLLGGGGLLGGKK",
-    "AKKGGGGGGGGGGKKA",
-    "KLLGGEEEEEEGGLLK",
-    "KLGGGEEEEEEGGGLK",
-    "AKGGGGEEEEGGGGKA",
     "AAKKKKKKKKKKKKAA",
+    "AKLLLLGGGGGGGGKA",
+    "KLLGGGGGGGGGGGGK",
+    "KLGGGGKKKKGGGGGK",
+    "KGGGGKGGGGKGGGGK",
+    "KGGGGGGGGGGGGGGK",
+    "KGGGGGGGGGGEEEEG",
+    "KGGGGGGGGEEEEEEk",
+    "KGGGGGGEEEEEEEEk",
+    "KGGGGEEEEEEEEEEk",
+    "KGGEEEEEEEEEEEEk",
+    "KGEEEEEEEEEEEEEk",
+    "KGGGGEEEEEEEEEEk",
+    "KGGGGGGEEEEEEEEk",
+    "AKGGGGGGEEEEEEKA",
+    "AAKKKKKKKKKKKKAA",
+]
+
+# Superficie da agua com ondas suaves (id 12)
+TILE_SUPERFICIE_AGUA = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "..CC........CC..",
+    ".CAAC..CC..CAAC.",
+    "CAAAACCAACAAAAAC",
+    "AAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAA",
 ]
 
 TILE_CAVEIRA = [
@@ -187,7 +204,10 @@ def _desenhar_grade_16x16(img_p, y_offset, linhas):
     px = img_p.load()
     for y, linha in enumerate(linhas):
         for x, ch in enumerate(linha[:16]):
-            px[x, y_offset + y] = CORES_ASCII.get(ch, 0)
+            val = CORES_ASCII.get(ch.upper(), 0)
+            if ch == 'k':
+                val = 1
+            px[x, y_offset + y] = val
 
 
 def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
@@ -202,7 +222,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    tiles_base = Image.new("P", (16, 192), 0)
+    # 13 blocos verticais (16x208): ids 0..12
+    tiles_base = Image.new("P", (16, 208), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -228,24 +249,25 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 80, TILE_SACO_DINHEIRO)
     _desenhar_grade_16x16(tiles_base, 96, TILE_PEDRA_QUEBRAVEL)
 
+    # Bloco 7 (112..127): Agua azul limpa e lisa (sem pontinhos brancos)
     for y in range(112, 128):
         for x in range(16):
             px[x, y] = 11
-    px[3, 115] = 9
-    px[11, 121] = 9
 
     _desenhar_grade_16x16(tiles_base, 128, TILE_ALGA_CORAL)
     _desenhar_grade_16x16(tiles_base, 144, TILE_CAVEIRA)
     _desenhar_grade_16x16(tiles_base, 160, TILE_RAMPA_DIR)
     _desenhar_grade_16x16(tiles_base, 176, TILE_RAMPA_ESQ)
+    _desenhar_grade_16x16(tiles_base, 192, TILE_SUPERFICIE_AGUA)
 
     tiles_rgb = tiles_base.convert("RGB")
 
+    # Mantem apenas bloco ? e caveira originais de tiles_orig.png (sem sobrescrever o coral verde)
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
         bg = folha.getpixel((0, 0))
-        achou = {"inter": False, "caveira": False, "pedra_q": False, "alga": False}
+        achou = {"inter": False, "caveira": False, "pedra_q": False}
 
         for y in range(int(H * 0.05), int(H * 0.25)):
             for x in range(0, int(W * 0.22)):
@@ -266,17 +288,6 @@ def preparar_tiles_fase1():
                 elif not achou["pedra_q"] and 24 <= bg_cnt <= 56 and marrons >= 130 and brancos == 0:
                     tiles_rgb.paste(_limpar_fundo_transparente(bloco.copy(), bg, PALETA_FASE1[0]), (0, 96))
                     achou["pedra_q"] = True
-
-        for y in range(int(H * 0.65), int(H * 0.85)):
-            for x in range(0, int(W * 0.16)):
-                bloco = folha.crop((x, y, x + 16, y + 16))
-                pxs = list(bloco.getdata())
-                verdes = sum(1 for r, g, b in pxs if g > 130 and g > r + 35 and g > b + 35)
-                azuis = sum(1 for r, g, b in pxs if b > 190 and g > 110 and r < 80)
-                marrons = sum(1 for r, g, b in pxs if 100 <= r <= 210 and 40 <= g <= 130 and b < 60)
-                if not achou["alga"] and verdes >= 95 and azuis >= 25 and marrons == 0:
-                    tiles_rgb.paste(bloco, (0, 128))
-                    achou["alga"] = True
 
     tiles_p = mapear_para_paleta(tiles_rgb, PALETA_FASE1, indice_transparente=None)
     tiles_p.save("res/tiles_fase1.png")
