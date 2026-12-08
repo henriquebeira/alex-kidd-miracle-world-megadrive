@@ -70,8 +70,6 @@ def preparar_sprites_alex():
 
     f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
-    # Fileira de nado (abaixo das maos do Janken, y ~ 115..148):
-    # f5[0] = nadando 1 | f5[1] = nadando 2 | f5[2] = socando na agua (direita, mais largo)
     f5 = sorted([o for o in objetos if 114 <= o["cy"] < 148], key=lambda o: o["box"][0])
 
     def montar_quadro_32x32(obj, alinhar_esquerda=False, delta_y=0):
@@ -101,7 +99,6 @@ def preparar_sprites_alex():
     q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    # Mapeamento exato da fileira de nado:
     if len(f5) >= 3:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
         q_nadando2  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
@@ -118,6 +115,16 @@ def preparar_sprites_alex():
         q_nadando1  = q_pulando.copy()
         q_nadando2  = q_pulando.copy()
         q_soco_nado = q_socando.copy()
+
+    # Afasta o punho 2px para a direita para exibir os pixels do braco/manga igual ao original
+    spx = q_soco_nado.load()
+    punho_cols = [x for x in range(20, 32) if any(not eh_fundo(spx[x, y]) for y in range(32))]
+    if punho_cols and max(punho_cols) <= 29:
+        for x in range(29, 19, -1):
+            for y in range(32):
+                spx[x + 2, y] = spx[x, y]
+                if x <= 21:
+                    spx[x, y] = cor_fundo
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
