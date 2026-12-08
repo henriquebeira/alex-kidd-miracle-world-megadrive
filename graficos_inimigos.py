@@ -20,8 +20,7 @@ SPR_ONIGIRI = [
     "..KKKKKKKKKKKK..",
 ]
 
-# Killer Fish (pixel a pixel identico ao original da imagem_QJIJ2s: barbatana dorsal, olho reto, queixo projetado e barriga reta)
-SPR_KILLER_FISH_1 = [
+SPR_KILLER_FALLBACK = [
     ".........KKKKKK.........",
     ".......KKGGGGGGKK.......",
     "......KGGKGGGGGGGK......",
@@ -35,25 +34,6 @@ SPR_KILLER_FISH_1 = [
     "KGGGK.KGGGGGGGGGGGGGGGGK",
     "KGGK..KGGGGGRRRRRRRRRRK.",
     ".KK...KGGGGGRWRWRWRWRRK.",
-    "......KGGGGGRRRRRRRRRKK.",
-    ".......KGGGGGGGGGGGGGKK.",
-    "........KKKKKKKKKKKKKK..",
-]
-
-SPR_KILLER_FISH_2 = [
-    ".........KKKKKK.........",
-    ".......KKGGGGGGKK.......",
-    "......KGGKGGGGGGGK......",
-    ".....KGGGKGGGGGGGGK.....",
-    "..KK.KGGGKGGGGGGGGGK....",
-    ".KGGK.KKGGGGKKKKKKGGK...",
-    ".KGGGK.KGGGGYYYYYKGGGK..",
-    "..KGGKKGGGGGYKKKYKGGGGK.",
-    "..KGGGGGGGGGYKKKYKGGGGK.",
-    ".KGGGKGGGGGGYYYYYKGGGGGK",
-    ".KGGK.KGGGGGGGGGGGGGGGGK",
-    "..KK..KGGGGGRRRRRRRRRRK.",
-    "......KGGGGGRWRWRWRWRRK.",
     "......KGGGGGRRRRRRRRRKK.",
     ".......KGGGGGGGGGGGGGKK.",
     "........KKKKKKKKKKKKKK..",
@@ -90,7 +70,7 @@ def _extrair_caixas_enemies(img):
                                 fila.append((nx, ny))
                 rw = x1 - x0 + 1
                 rh = y1 - y0 + 1
-                if rw >= 15 and rh >= 15 and rw <= 65:
+                if rw >= 15 and rh >= 14 and rw <= 65:
                     caixas.append((x0, y0, x1, y1))
     return caixas
 
@@ -99,10 +79,10 @@ def _contar_cores_caixa(img, box):
     x0, y0, x1, y1 = box
     rec = img.crop((x0, y0, x1 + 1, y1 + 1))
     pxs = list(rec.getdata())
-    verdes = sum(1 for r, g, b in pxs if g > r + 25 and g > b + 25)
-    amarelos = sum(1 for r, g, b in pxs if r > 180 and g > 180 and b < 90)
+    verdes = sum(1 for r, g, b in pxs if g > r + 20 and g > b + 20)
+    amarelos = sum(1 for r, g, b in pxs if r > 170 and g > 170 and b < 90)
     laranjas = sum(1 for r, g, b in pxs if r > 180 and 70 <= g <= 170 and b < 70)
-    vermelhos = sum(1 for r, g, b in pxs if r > 190 and g < 60 and b < 60)
+    vermelhos = sum(1 for r, g, b in pxs if r > 140 and g < 70 and b < 70)
     return verdes, amarelos, laranjas, vermelhos
 
 
@@ -155,7 +135,7 @@ def _desenhar_onigiri(spr_rgb, slot_x, slot_y):
                 dpx[ox + x, oy + y] = mapa[ch]
 
 
-def _desenhar_killer_fish(spr_rgb, slot_x, slot_y, linhas):
+def _desenhar_killer_fallback(spr_rgb, slot_x, slot_y, linhas):
     mapa = {
         'K': PALETA_INIMIGOS[1],
         'G': PALETA_INIMIGOS[2],
@@ -178,6 +158,11 @@ def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
     bg_rosa = PALETA_INIMIGOS[0]
     spr_rgb = Image.new("RGB", (72, 128), bg_rosa)
+
+    # Preenche fallback seguro para Killer Fish antes de tentar extrair do PNG original
+    _desenhar_killer_fallback(spr_rgb, 0, 96, SPR_KILLER_FALLBACK)
+    _desenhar_killer_fallback(spr_rgb, 24, 96, SPR_KILLER_FALLBACK)
+    _desenhar_killer_fallback(spr_rgb, 48, 96, SPR_KILLER_FALLBACK)
 
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
@@ -203,6 +188,7 @@ def preparar_sprites_inimigos():
                 if rw <= 38 and rh <= 20 and verdes >= 45 and laranjas < 20 and vermelhos <= 4:
                     candidatos_fish.append(c)
 
+        topo_sf = None
         if candidatos_fish:
             candidatos_fish.sort(key=lambda c: (c[1], c[0]))
             topo_sf = candidatos_fish[0][1]
@@ -229,10 +215,26 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-    # 4. KILLER FISH: anim 3 (y = 96) - fiel a imagem_QJIJ2s
-    _desenhar_killer_fish(spr_rgb, 0, 96, SPR_KILLER_FISH_1)
-    _desenhar_killer_fish(spr_rgb, 24, 96, SPR_KILLER_FISH_2)
-    _desenhar_killer_fish(spr_rgb, 48, 96, SPR_KILLER_FISH_1)
+        # 4. KILLER FISH: anim 3 (y = 96) - extraido direto de enemies_orig.png (logo abaixo do SMALL FISH)
+        candidatos_killer = []
+        for c in caixas:
+            if c[0] < W * 0.55 and H * 0.14 <= c[1] <= H * 0.48:
+                if topo_sf is not None and c[1] <= topo_sf + 6:
+                    continue
+                rw = c[2] - c[0] + 1
+                rh = c[3] - c[1] + 1
+                verdes, amarelos, laranjas, vermelhos = _contar_cores_caixa(enem, c)
+                if 20 <= rw <= 55 and 14 <= rh <= 22 and verdes >= 80 and amarelos >= 6 and vermelhos >= 2 and laranjas < 25:
+                    candidatos_killer.append(c)
+
+        if candidatos_killer:
+            candidatos_killer.sort(key=lambda c: (c[1], c[0]))
+            topo_k = candidatos_killer[0][1]
+            killers = [c for c in candidatos_killer if abs(c[1] - topo_k) <= 4]
+            for i in range(2):
+                kf = killers[min(i, len(killers) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, kf, i if len(killers) == 1 else 0, i * 24, 96)
+            _colar_quadro_enemies(spr_rgb, enem, killers[0], 0, 48, 96)
 
     _desenhar_bolhas_merman(spr_rgb, 48, 64)
     _desenhar_onigiri(spr_rgb, 48, 0)
