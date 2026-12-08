@@ -48,7 +48,7 @@ void iniciarInimigos(void)
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
     const s16 configs[TOTAL_INIMIGOS][5] = {
-        // Montanha (11 Monster Birds alinhados com as 8 capturas)
+        // Montanha (11 Monster Birds fora da agua)
         { INIMIGO_PASSARO,      72,  256,   48,  144 },
         { INIMIGO_PASSARO,     152,  336,  112,  224 },
         { INIMIGO_PASSARO,      80,  552,   64,  112 },
@@ -56,10 +56,10 @@ void iniciarInimigos(void)
         { INIMIGO_PASSARO,      96,  720,   64,  160 },
         { INIMIGO_PASSARO,     112,  792,   64,  176 },
         { INIMIGO_PASSARO,     152,  864,   96,  208 },
-        { INIMIGO_PASSARO,     144,  936,   64,  224 },
-        { INIMIGO_PASSARO,     104, 1008,   48,  160 },
-        { INIMIGO_PASSARO,      48, 1112,   32,   96 },
-        { INIMIGO_PASSARO,      72, 1192,   32,  112 },
+        { INIMIGO_PASSARO,      48,  888,   24,   80 },
+        { INIMIGO_PASSARO,      80,  928,   32,  144 },
+        { INIMIGO_PASSARO,     144,  760,   80,  224 },
+        { INIMIGO_PASSARO,      96,  656,   48,  192 },
         // Lago (3 Small Fish + 2 Small Fish + Merman + Killer Fish)
         { INIMIGO_PEIXE,        64, 1120,   48,   96 },
         { INIMIGO_PEIXE,       240, 1088,  208,  272 },
