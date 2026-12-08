@@ -26,19 +26,16 @@ void iniciarInimigos(void)
 {
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
-    // { tipo, x, y, lim_min, lim_max }
-    // Passaros e Peixes patrulham no eixo X (lim_min..lim_max)
-    // Polvos patrulham no eixo Y (lim_min..lim_max)
     const s16 configs[TOTAL_INIMIGOS][5] = {
-        { INIMIGO_PASSARO,  140,  216,   56,  232 }, // Descida 1
-        { INIMIGO_PASSARO,  180,  360,   40,  240 }, // Descida 2
-        { INIMIGO_PASSARO,  100,  520,   48,  220 }, // Descida 3
-        { INIMIGO_PASSARO,  160,  744,   48,  248 }, // Descida 4
-        { INIMIGO_PEIXE,    460, 1088,  416,  528 }, // Lago peixe 1
-        { INIMIGO_POLVO,    568, 1072, 1024, 1144 }, // Lago polvo 1 (vertical)
-        { INIMIGO_PEIXE,    760, 1080,  720,  816 }, // Lago peixe 2
-        { INIMIGO_POLVO,    864, 1060, 1024, 1144 }, // Lago polvo 2 (vertical)
-        { INIMIGO_PEIXE,    980, 1088,  928, 1056 }  // Lago peixe 3
+        { INIMIGO_PASSARO,  140,  216,   56,  232 },
+        { INIMIGO_PASSARO,  180,  360,   40,  240 },
+        { INIMIGO_PASSARO,  100,  520,   48,  220 },
+        { INIMIGO_PASSARO,  160,  744,   48,  248 },
+        { INIMIGO_PEIXE,    460, 1088,  416,  528 },
+        { INIMIGO_POLVO,    568, 1072, 1024, 1144 },
+        { INIMIGO_PEIXE,    760, 1080,  720,  816 },
+        { INIMIGO_POLVO,    864, 1060, 1024, 1144 },
+        { INIMIGO_PEIXE,    980, 1088,  928, 1056 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
@@ -55,7 +52,6 @@ void iniciarInimigos(void)
         SPR_setFrame(inimigos[i].spr, 0);
     }
 
-    // Bolinho de arroz (Onigiri) na sala final a direita do lago
     bolinho_x = 1168;
     bolinho_y = 1136;
     bolinho_ativo = TRUE;
@@ -120,7 +116,8 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].x = inimigos[i].lim_max;
                 inimigos[i].dir = -1;
             }
-            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
+            // Sprites originais ja olham para a direita; espelha quando vai para a esquerda (dir < 0)
+            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
         }
 
         SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
@@ -177,4 +174,3 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 }
-
