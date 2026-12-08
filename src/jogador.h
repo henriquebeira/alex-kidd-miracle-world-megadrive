@@ -15,6 +15,7 @@ typedef struct {
     u16 timer_soco;
     u16 timer_invencivel;
     u16 timer_segurando_pulo;
+    u8 timer_entrada_agua;
     bool pulo_longo_ativado;
     u16 dinheiro;
 } EstadoJogador;
