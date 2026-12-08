@@ -48,8 +48,8 @@ void iniciarInimigos(void)
         { INIMIGO_PEIXE,    128, 1136,   96,  192 },
         { INIMIGO_PEIXE,    336, 1104,  288,  384 },
         { INIMIGO_PEIXE,    384, 1152,  320,  432 },
-        { INIMIGO_POLVO,    864, 1104, 1040, 1160 }, // Merman (Mini-Boss: 3 HP + disparo de bolhas)
-        { INIMIGO_PEIXE,   1024, 1056,  976, 1088 }
+        { INIMIGO_POLVO,    976, 1104, 1056, 1160 }, // Merman dentro da camara final (identico ao original)
+        { INIMIGO_PEIXE,   1088, 1056, 1056, 1136 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
@@ -151,7 +151,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             }
             SPR_setHFlip(inimigos[i].spr, FALSE);
 
-            // Disparo periodico de bolhas quando o Alex esta proximo da camara
             s16 dist_x = alex_x - inimigos[i].x;
             if (dist_x > -180 && dist_x < 180)
             {
@@ -224,7 +223,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
-    // Atualiza as bolhas disparadas pelo Merman
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         if (!bolhas[b].ativa) continue;
