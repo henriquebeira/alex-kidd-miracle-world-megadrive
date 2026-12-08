@@ -13,13 +13,11 @@ static const fix32 VEL_MAX_AGUA = FIX32(1.65);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
-// Blocos cheios (paredes e chao)
 static bool blocoEhParede(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9);
 }
 
-// Inclui rampas (10 e 11) para apoio vertical sem criar parede invisivel nos lados
 static bool blocoEhChaoOuTeto(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11);
@@ -96,7 +94,7 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
 
     if (jog->vel_x > FIX32(0))
     {
-        u16 bx_dir = (ax + 24) / 16;
+        u16 bx_dir = (ax + 22) / 16;
         if (bx_dir < MAPA_LARGURA)
         {
             bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_dir]));
@@ -108,14 +106,14 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
                 jog->y -= FIX32(1.0);
             else if (bateu_topo || bateu_base)
             {
-                jog->x = FIX32((bx_dir * 16) - 25);
+                jog->x = FIX32((bx_dir * 16) - 23);
                 jog->vel_x = FIX32(0);
             }
         }
     }
     else if (jog->vel_x < FIX32(0))
     {
-        u16 bx_esq = (ax + 6) / 16;
+        u16 bx_esq = (ax + 9) / 16;
         if (bx_esq < MAPA_LARGURA)
         {
             bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_esq]));
@@ -127,7 +125,7 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
                 jog->y -= FIX32(1.0);
             else if (bateu_topo || bateu_base)
             {
-                jog->x = FIX32(((bx_esq + 1) * 16) - 6);
+                jog->x = FIX32(((bx_esq + 1) * 16) - 9);
                 jog->vel_x = FIX32(0);
             }
         }
@@ -196,7 +194,7 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
-    u16 bx_pes_esq = (ax + 10) / 16;
+    u16 bx_pes_esq = (ax + 11) / 16;
     u16 bx_pes_dir = (ax + 20) / 16;
 
     if (jog->vel_y >= FIX32(0))
