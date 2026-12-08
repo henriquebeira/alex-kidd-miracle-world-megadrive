@@ -31,8 +31,8 @@ typedef struct {
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
 static Sprite* spr_bolinho = NULL;
-static s16 bolinho_x = 1168;
-static s16 bolinho_y = 1088;
+static s16 bolinho_x = 1180;
+static s16 bolinho_y = 1072;
 static bool bolinho_ativo = TRUE;
 static u16 anim_timer = 0;
 static u8 anim_frame = 0;
@@ -80,8 +80,8 @@ void iniciarInimigos(void)
         SPR_setFrame(bolhas[b].spr, 2);
     }
 
-    bolinho_x = 1168;
-    bolinho_y = 1088;
+    bolinho_x = 1180;
+    bolinho_y = 1072;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
