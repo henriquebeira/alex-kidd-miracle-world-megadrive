@@ -3,6 +3,22 @@
 
 #include <genesis.h>
 
+typedef struct {
+    fix32 x;
+    fix32 y;
+    fix32 vel_x;
+    fix32 vel_y;
+    bool no_chao;
+    bool olhando_esquerda;
+    bool na_agua;
+    bool fase_concluida;
+    u16 timer_soco;
+    u16 timer_invencivel;
+    u16 timer_segurando_pulo;
+    bool pulo_longo_ativado;
+    u16 dinheiro;
+} EstadoJogador;
+
 void iniciarJogador(void);
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y);
 void atualizarPosicaoVisualJogador(s16 camera_x, s16 camera_y);
