@@ -4,9 +4,12 @@
 #include "sfx_fm.h"
 
 static const fix32 GRAVIDADE = FIX32(0.28);
+static const fix32 GRAVIDADE_AGUA = FIX32(0.09);
 static const fix32 FORCA_PULO_CURTO = FIX32(-3.8);
 static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
+static const fix32 FORCA_NADO = FIX32(-2.1);
 static const fix32 VEL_MAX = FIX32(2.2);
+static const fix32 VEL_MAX_AGUA = FIX32(1.65);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
@@ -17,6 +20,8 @@ static bool blocoEhSolido(u8 id)
 
 static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 camera_x)
 {
+    fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
+
     if (jog->timer_soco > 0 && jog->no_chao && !jog->na_agua)
     {
         jog->vel_x = FIX32(0);
@@ -26,27 +31,28 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
         if (botoes & BUTTON_LEFT)
         {
             jog->vel_x -= ACELERACAO;
-            if (jog->vel_x < -VEL_MAX) jog->vel_x = -VEL_MAX;
+            if (jog->vel_x < -limite_vel_x) jog->vel_x = -limite_vel_x;
             jog->olhando_esquerda = TRUE;
             definirDirecaoSpriteJogador(TRUE);
         }
         else if (botoes & BUTTON_RIGHT)
         {
             jog->vel_x += ACELERACAO;
-            if (jog->vel_x > VEL_MAX) jog->vel_x = VEL_MAX;
+            if (jog->vel_x > limite_vel_x) jog->vel_x = limite_vel_x;
             jog->olhando_esquerda = FALSE;
             definirDirecaoSpriteJogador(FALSE);
         }
         else
         {
+            fix32 atrito_atual = jog->na_agua ? FIX32(0.10) : ATRITO;
             if (jog->vel_x > FIX32(0))
             {
-                jog->vel_x -= ATRITO;
+                jog->vel_x -= atrito_atual;
                 if (jog->vel_x < FIX32(0)) jog->vel_x = FIX32(0);
             }
             else if (jog->vel_x < FIX32(0))
             {
-                jog->vel_x += ATRITO;
+                jog->vel_x += atrito_atual;
                 if (jog->vel_x > FIX32(0)) jog->vel_x = FIX32(0);
             }
         }
@@ -62,7 +68,6 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
 
-    // Hitbox mais fina na agua (10px de altura: ay+20..ay+29) para entrar facil nas frestas
     s16 off_topo = jog->na_agua ? 20 : 8;
     s16 off_base = jog->na_agua ? 29 : 29;
     u16 by_topo = (ay + off_topo) / 16;
@@ -76,7 +81,6 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
             bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_dir]));
             bool bateu_base = (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_dir]));
 
-            // Auto-alinhamento nas quinas ao nadar
             if (jog->na_agua && bateu_topo && !bateu_base)
                 jog->y += FIX32(1.0);
             else if (jog->na_agua && bateu_base && !bateu_topo)
@@ -113,25 +117,12 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 {
     if (jog->na_agua)
     {
+        // Fisica original do Master System: afunda sempre, e cada toque no pulo da braçada para cima
         if (botoes_novos & (BUTTON_C | BUTTON_A))
         {
-            jog->vel_y = FIX32(-2.0);
+            jog->vel_y = FORCA_NADO;
+            jog->no_chao = FALSE;
             tocarSfxPuloCurto();
-        }
-        else if (botoes & BUTTON_UP)
-        {
-            jog->vel_y -= FIX32(0.18);
-            if (jog->vel_y < FIX32(-1.5)) jog->vel_y = FIX32(-1.5);
-        }
-        else if (botoes & BUTTON_DOWN)
-        {
-            jog->vel_y += FIX32(0.18);
-            if (jog->vel_y > FIX32(1.6)) jog->vel_y = FIX32(1.6);
-        }
-        else
-        {
-            // Amortecimento vertical na agua para facilitar alinhar em tuneis
-            jog->vel_y = fix32Mul(jog->vel_y, FIX32(0.85));
         }
     }
     else
@@ -164,8 +155,8 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     }
 
     jog->y += jog->vel_y;
-    jog->vel_y += jog->na_agua ? FIX32(0.03) : GRAVIDADE;
-    fix32 vel_queda_max = jog->na_agua ? FIX32(1.6) : FIX32(4.2);
+    jog->vel_y += jog->na_agua ? GRAVIDADE_AGUA : GRAVIDADE;
+    fix32 vel_queda_max = jog->na_agua ? FIX32(1.45) : FIX32(4.2);
     if (jog->vel_y > vel_queda_max) jog->vel_y = vel_queda_max;
 
     if (jog->y < FIX32(camera_y + 16))
