@@ -79,7 +79,10 @@ def preparar_sprites_alex():
         min_x, min_y, max_x, max_y = obj["box"]
         rw = max_x - min_x + 1
         rh = max_y - min_y + 1
-        off_x = 4 if alinhar_esquerda else max(0, (32 - rw) // 2)
+        if alinhar_esquerda and rw <= 26:
+            off_x = 4
+        else:
+            off_x = max(0, (32 - rw) // 2)
         off_y = max(0, 32 - rh)
         bpx = bloco.load()
         for ox, oy, rgb in obj["pixels"]:
@@ -102,7 +105,7 @@ def preparar_sprites_alex():
     q_nadando2  = montar_quadro_32x32(f5[1] if len(f5) > 1 else None)
     if len(f5) <= 1:
         q_nadando2 = q_nadando1.copy()
-    q_soco_nado = montar_quadro_32x32(f5[2] if len(f5) > 2 else None, alinhar_esquerda=True)
+    q_soco_nado = montar_quadro_32x32(f5[2] if len(f5) > 2 else None, alinhar_esquerda=False)
     if len(f5) <= 2:
         q_soco_nado = q_socando.copy()
 
