@@ -3,20 +3,22 @@ from collections import deque
 from PIL import Image, ImageDraw
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
+# Onigiri fiel ao sprite original (triangulo branco com faixa preta de alga na base)
 SPR_ONIGIRI = [
-    "........KKKK........",
-    ".......KWWWWK.......",
-    "......KWWWWWWK......",
-    ".....KWWWWWWWWK.....",
-    "....KWWWWWWWWWWK....",
-    "...KWWKKWWWWKKWWK...",
-    "..KWWWKKWWWWKKWWWK..",
-    ".KWWWWWWWWKKWWWWWWK.",
-    ".KWWWWWWEEEEEEWWWWK.",
-    "KWWWWWWWEEEEEEWWWWWK",
-    "KWWWWWWWEEEEEEWWWWWK",
-    "KWWWWWWWEEEEEEWWWWWK",
-    ".KKKKKKKKKKKKKKKKKK.",
+    ".......KK.......",
+    "......KWWK......",
+    ".....KWWWWK.....",
+    "....KWWWWWWK....",
+    "...KWWWWWWWWK...",
+    "..KWWWWWWWWWWK..",
+    ".KWWWKKKKKKWWWK.",
+    ".KWWKKKKKKKKWWK.",
+    "KWWWKKKKKKKKWWWK",
+    "KWWWKKKKKKKKWWWK",
+    "KWWWKKKKKKKKWWWK",
+    "KWWWKKKKKKKKWWWK",
+    ".KWWKKKKKKKKWWK.",
+    "..KKKKKKKKKKKK..",
 ]
 
 
@@ -102,12 +104,12 @@ def _desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
 
 
 def _desenhar_onigiri(spr_rgb, slot_x, slot_y):
-    mapa = {'K': PALETA_INIMIGOS[1], 'W': PALETA_INIMIGOS[5], 'E': PALETA_INIMIGOS[6]}
+    mapa = {'K': PALETA_INIMIGOS[1], 'W': PALETA_INIMIGOS[5]}
     dpx = spr_rgb.load()
     for y in range(32):
         for x in range(24):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
-    ox = slot_x + 2
+    ox = slot_x + 4
     oy = slot_y + 10
     for y, linha in enumerate(SPR_ONIGIRI):
         for x, ch in enumerate(linha):
