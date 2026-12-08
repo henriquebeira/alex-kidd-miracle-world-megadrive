@@ -13,7 +13,7 @@ static bool blocoEhQuebravel(u8 id)
 
 void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
 {
-    if ((botoes_novos & BUTTON_B) && jog->timer_soco == 0)
+    if ((botoes_novos & BUTTON_B) && jog->timer_soco == 0 && jog->timer_entrada_agua == 0)
     {
         jog->timer_soco = 18;
         if (jog->no_chao && !jog->na_agua) jog->vel_x = FIX32(0);
