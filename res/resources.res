@@ -1,9 +1,10 @@
 IMAGE img_title "title_screen.png" FAST
 TILESET ts_fase1 "tiles_fase1.png" FAST
+PALETTE pal_fase1 "tiles_fase1.png"
 SPRITE spr_alex "alex_sprite.png" 4 4 FAST 0
 SPRITE spr_inimigos "inimigos_sprite.png" 3 4 FAST 0
 XGM2 bgm_title "title_music.vgm"
-XGM2 bgm_main "main_theme.vgm"
+XGM2 musica_fase1 "main_theme.vgm"
 XGM2 bgm_water "underwater.vgm"
 WAV sfx_soco "sfx_soco.wav" PCM
 WAV sfx_quebrar "sfx_quebrar.wav" PCM
