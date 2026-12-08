@@ -160,8 +160,9 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
-    u16 bx_pes_esq = (ax + 8) / 16;
-    u16 bx_pes_dir = (ax + 22) / 16;
+    // Pes ligeiramente mais estreitos (ax + 10 e ax + 20) que a parede (ax + 6 e ax + 24)
+    u16 bx_pes_esq = (ax + 10) / 16;
+    u16 bx_pes_dir = (ax + 20) / 16;
 
     if (jog->vel_y >= FIX32(0))
     {
