@@ -1,8 +1,7 @@
 #include "inimigos.h"
-#include "mapa_fase1.h"
 #include "resources.h"
 
-#define TOTAL_INIMIGOS 12
+#define TOTAL_INIMIGOS 9
 
 typedef struct {
     Sprite* spr;
@@ -17,6 +16,8 @@ typedef struct {
 
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static Sprite* spr_bolinho = NULL;
+static s16 bolinho_x = 1168;
+static s16 bolinho_y = 1136;
 static bool bolinho_ativo = TRUE;
 static u16 anim_timer = 0;
 static u8 anim_frame = 0;
@@ -25,20 +26,16 @@ void iniciarInimigos(void)
 {
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
-    // Coordenadas (x*16, y*16) extraidas diretamente do mapa ASCII 1:1
-    const s16 configs[TOTAL_INIMIGOS][6] = {
-        { INIMIGO_PASSARO,  64, 128,  32, 160,  1 }, // P (x=4, y=8)
-        { INIMIGO_PASSARO,  96, 176,  32, 176, -1 }, // P (x=6, y=11)
-        { INIMIGO_PASSARO, 128, 208,  64, 208,  1 }, // P (x=8, y=13)
-        { INIMIGO_PASSARO, 176, 256,  96, 208, -1 }, // P (x=11, y=16)
-        { INIMIGO_PASSARO, 112, 336,  48, 192,  1 }, // P (x=7, y=21)
-        { INIMIGO_PASSARO, 144, 448,  64, 192, -1 }, // P (x=9, y=28)
-        { INIMIGO_PASSARO,  96, 512,  48, 176,  1 }, // P (x=6, y=32)
-        { INIMIGO_PASSARO,  64, 608,  32, 160, -1 }, // P (x=4, y=38)
-        { INIMIGO_PEIXE,   288, 800, 272, 320,  1 }, // > (x=18, y=50)
-        { INIMIGO_PEIXE,   432, 800, 384, 464, -1 }, // < (x=27, y=50)
-        { INIMIGO_PEIXE,   656, 752, 608, 704, -1 }, // < (x=41, y=47)
-        { INIMIGO_POLVO,   864, 816, 752, 848, -1 }  // M no tunel (x=54, y=51)
+    const s16 configs[TOTAL_INIMIGOS][5] = {
+        { INIMIGO_PASSARO,  136,  216,   64,  216 },
+        { INIMIGO_PASSARO,  160,  360,   48,  224 },
+        { INIMIGO_PASSARO,  128,  536,   96,  216 },
+        { INIMIGO_PASSARO,  120,  736,   48,  224 },
+        { INIMIGO_PEIXE,    128, 1136,   96,  192 },
+        { INIMIGO_PEIXE,    336, 1104,  288,  384 },
+        { INIMIGO_PEIXE,    384, 1152,  320,  432 },
+        { INIMIGO_POLVO,    864, 1104, 1040, 1160 },
+        { INIMIGO_PEIXE,   1024, 1056,  976, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
@@ -48,13 +45,15 @@ void iniciarInimigos(void)
         inimigos[i].y = configs[i][2];
         inimigos[i].lim_min = configs[i][3];
         inimigos[i].lim_max = configs[i][4];
-        inimigos[i].dir = (s8)configs[i][5];
+        inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
         inimigos[i].ativo = TRUE;
         inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
         SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
         SPR_setFrame(inimigos[i].spr, 0);
     }
 
+    bolinho_x = 1168;
+    bolinho_y = 1136;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
@@ -154,14 +153,14 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
 
     if (bolinho_ativo)
     {
-        s16 bx_tela = ONIGIRI_X - camera_x;
-        s16 by_tela = ONIGIRI_Y - camera_y;
+        s16 bx_tela = bolinho_x - camera_x;
+        s16 by_tela = bolinho_y - camera_y;
 
         if (bx_tela > -24 && bx_tela < 328 && by_tela > -24 && by_tela < 232)
         {
             SPR_setPosition(spr_bolinho, bx_tela, by_tela);
-            if (corpo_x2 >= ONIGIRI_X + 4 && corpo_x1 <= ONIGIRI_X + 20 &&
-                corpo_y2 >= ONIGIRI_Y + 4 && corpo_y1 <= ONIGIRI_Y + 20)
+            if (corpo_x2 >= bolinho_x + 4 && corpo_x1 <= bolinho_x + 20 &&
+                corpo_y2 >= bolinho_y + 4 && corpo_y1 <= bolinho_y + 20)
             {
                 bolinho_ativo = FALSE;
                 SPR_setPosition(spr_bolinho, -32, -32);
