@@ -7,18 +7,19 @@ CORES_INI = {
     'W': 5, 'E': 6, 'O': 7, 'P': 8
 }
 
+# Monster Bird completo com contorno fechado (olhando para a esquerda por padrao)
 SPR_PASSARO_1 = [
-    "..........KK............",
-    ".........KYYK...........",
-    "........KYYYYK..........",
-    ".......KYYYYYYK.........",
-    "....KKKKYYYYYYK.........",
-    "..KKGGGGKKYYYYK.........",
-    ".KGWWGGGGGGKKYK.........",
-    "KGGWRGGGGGGGGGGKK.......",
+    ".........KKKKKK.........",
+    ".......KKYYYYYYKK.......",
+    "......KYYYYYYYYYYK......",
+    ".....KYYYYYYYYYYYYK.....",
+    "....KKKYYYYYYYYYYYK.....",
+    "..KKGGGKKYYYYYYYYYK.....",
+    ".KGWWGGGGKKYYYYYYK......",
+    "KGGWRGGGGGGKKKKKK.......",
     "YYYYGGGGGGGGGGGGGKK.....",
-    ".YYYGGGGGGGGGGGGGGGKK...",
-    "..KKGGGGGGGGGGGGGGKK....",
+    "KYYYGGGGGGGGGGGGGGGKK...",
+    ".KKKGGGGGGGGGGGGGGKK....",
     "....KKKKGGGGGGGGKK......",
     "........KKKKKKKK........",
 ]
@@ -26,17 +27,17 @@ SPR_PASSARO_1 = [
 SPR_PASSARO_2 = [
     "....KKKK................",
     "..KKGGGGKK..............",
-    ".KGWWGGGGGGKK...........",
-    "KGGWRGGGGGGGGGGKK.......",
+    ".KGWWGGGGKK.............",
+    "KGGWRGGGGGGKKKKKK.......",
     "YYYYGGGGGGGGGGGGGKK.....",
-    ".YYYGGGGGGGGGGGGGGGKK...",
-    "..KKGGGGGGGGGGGGGGKK....",
-    "....KKKKYYYYYYKKKK......",
-    ".......KYYYYYYK.........",
-    "........KYYYYK..........",
-    ".........KYYK...........",
-    "..........KK............",
-    "........................",
+    "KYYYGGGGGGGGGGGGGGGKK...",
+    ".KKKGGGGGGGGGGGGGGKK....",
+    "....KKKKGGGGGGGGKK......",
+    "......KKYYYYYYYYKK......",
+    ".....KYYYYYYYYYYK.......",
+    "......KYYYYYYYYK........",
+    ".......KKYYYYKK.........",
+    ".........KKKK...........",
 ]
 
 SPR_ONIGIRI = [
@@ -56,7 +57,6 @@ SPR_ONIGIRI = [
     ".KKKKKKKKKKKKKKKKKKKK...",
 ]
 
-# Killer Fish fiel ao Master System (verde com barriga amarela e cauda articulada)
 SPR_PEIXE_1 = [
     ".........KKKK...........",
     ".......KKGGGGKK.........",
@@ -89,7 +89,6 @@ SPR_PEIXE_2 = [
     ".......KKYYYYKK.........",
 ]
 
-# Octopus fiel ao Master System (polvo vermelho com olhos brancos e tentaculos animados)
 SPR_POLVO_1 = [
     ".......KKKKKKKK.........",
     ".....KKRRRRRRRRKK.......",
@@ -140,22 +139,18 @@ def preparar_sprites_inimigos():
     spr_base = Image.new("P", (72, 72), 0)
     spr_base.putpalette(pal_flat)
 
-    # Linha 0: Passaro + Onigiri
     _colar_sprite_24x24(spr_base, 0, 0, SPR_PASSARO_1)
     _colar_sprite_24x24(spr_base, 24, 0, SPR_PASSARO_2)
     _colar_sprite_24x24(spr_base, 48, 0, SPR_ONIGIRI)
 
-    # Linha 1: Peixe-Assassino (Killer Fish)
     _colar_sprite_24x24(spr_base, 0, 24, SPR_PEIXE_1)
     _colar_sprite_24x24(spr_base, 24, 24, SPR_PEIXE_2)
     _colar_sprite_24x24(spr_base, 48, 24, SPR_PEIXE_1)
 
-    # Linha 2: Polvo (Octopus)
     _colar_sprite_24x24(spr_base, 0, 48, SPR_POLVO_1)
     _colar_sprite_24x24(spr_base, 24, 48, SPR_POLVO_2)
     _colar_sprite_24x24(spr_base, 48, 48, SPR_POLVO_1)
 
-    # Extrai apenas o Onigiri original de items_orig.png (que ja funcionou perfeitamente)
     if os.path.exists("res/items_orig.png"):
         spr_rgb = spr_base.convert("RGB")
         itens = Image.open("res/items_orig.png").convert("RGB")
