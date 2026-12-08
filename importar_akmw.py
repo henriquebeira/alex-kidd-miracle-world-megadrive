@@ -13,7 +13,7 @@ LEGENDA = {
 }
 
 MAPA_MOUNT_ETERNAL = [
-    # --- SECAO 1: Tela inicial (image_tAbiCS) - linhas 0..13 ---
+    # --- SECAO 1: Tela inicial (linhas 0..13) ---
     "...................." + "P" * 56,
     "....NN.............." + "P" * 56,
     "...............NN..." + "P" * 56,
@@ -29,7 +29,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPPPP/..QQ\\PPPPPPPP" + "P" * 56,
     "PPPPP/......\\PPPPPPP" + "P" * 56,
 
-    # --- SECAO 2: Plataformas interligadas e blocos estrela (image_d4TTHG / image_T-MfVF) - linhas 14..27 ---
+    # --- SECAO 2: Plataformas interligadas e blocos estrela (linhas 14..27) ---
     "PPPP/..GGGG..\\PPPPPP" + "P" * 56,
     "PPP/...\\PP/..NN\\PPPP" + "P" * 56,
     "PP/.............\\PPP" + "P" * 56,
@@ -45,7 +45,7 @@ MAPA_MOUNT_ETERNAL = [
     "P..Q.E.QQ.......\\PPP" + "P" * 56,
     "P..Q............E.\\P" + "P" * 56,
 
-    # --- SECAO 3: Gaiolas de blocos, caveira e sacos de dinheiro (image_gc012u / image_LnSJ6n) - linhas 28..41 ---
+    # --- SECAO 3: Gaiolas de blocos, caveira e sacos de dinheiro (linhas 28..41) ---
     "P..QE..EE..GGGGGG..P" + "P" * 56,
     "P..Q...E...\\PPPP/..P" + "P" * 56,
     "P..GGGGGG.......E..P" + "P" * 56,
@@ -61,7 +61,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPP/..D...........P" + "P" * 56,
     "PPP/..GGGGGTGGGG...P" + "P" * 56,
 
-    # --- SECAO 4: Descida para ilhas e colunas de dinheiro (image_BrFkgN / image_ZWIlu3) - linhas 42..55 ---
+    # --- SECAO 4: Descida para ilhas e colunas de dinheiro (linhas 42..55) ---
     "PP/...\\PPPPPPPP/..EP" + "P" * 56,
     "P/................EP" + "P" * 56,
     "P.QQE............GGP" + "P" * 56,
@@ -77,13 +77,13 @@ MAPA_MOUNT_ETERNAL = [
     "P.........E..\\PPPPPP" + "P" * 56,
     "P.GG..........\\PPPPP" + "P" * 56,
 
-    # --- SECAO 5: Tres ilhas e colunas finais antes do lago (image_ZWIlu3 / image_YN4fe7) - linhas 56..61 ---
-    "P.E....GGG...GGG..EP" + "P" * 56,
-    "P..D...\\P/...\\P/.GGP" + "P" * 56,
-    "P..D.GGG.GGG.GGG.\\PP" + "P" * 56,
-    "P....QD..QD..EQD..\\P" + "P" * 56,
-    "PGGGGQD..GGG.QQD..GP" + "P" * 56,
-    "PPPP/GGGG\\P/GGGGGGPP" + "P" * 56,
+    # --- SECAO 5: Duas ilhas com colunas e queda livre aberta para a agua (linhas 56..61) ---
+    "P....QD..GGG.EQD...P" + "P" * 56,
+    "PGGG.QD..\\P/.QQD.GGP" + "P" * 56,
+    "PPP/.GGGG...GGGG.\\PP" + "P" * 56,
+    "PP/..D....NN......\\P" + "P" * 56,
+    "P....D.........D...P" + "P" * 56,
+    "P..NN......D.......P" + "P" * 56,
 
     # --- SECAO 6..9: Lago Azul Completo (linhas 62..75) ---
     "PP~~~~~~~~~~~~~~~~~~PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
