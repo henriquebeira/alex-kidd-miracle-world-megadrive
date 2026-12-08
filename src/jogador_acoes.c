@@ -8,7 +8,7 @@ extern void atualizarBlocoNaVRAM(u16 bx, u16 by);
 
 static bool blocoEhQuebravel(u8 id)
 {
-    return (id == 3 || id == 6 || id == 9);
+    return (id == 3 || id == 6 || id == 9 || id == 13);
 }
 
 static bool tentarQuebrarBlocoNaPosicao(EstadoJogador* jog, s16 px, s16 py)
