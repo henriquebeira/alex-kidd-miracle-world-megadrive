@@ -97,9 +97,9 @@ def preparar_sprites_alex():
     q_passo2   = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
     q_passo3   = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
     q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
-    # f2[2] = agachado de perfil (logo apos o soco) | f2[3] = pulando
-    q_agachado = montar_quadro_32x32(f2[2] if len(f2) > 2 else (f2[0] if f2 else None))
-    q_pulando  = montar_quadro_32x32(f2[3] if len(f2) > 3 else (f2[2] if len(f2) > 2 else None))
+    # f2[2] = pulo | f2[3] = agachado de perfil
+    q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
+    q_agachado = montar_quadro_32x32(f2[3] if len(f2) > 3 else (f2[2] if len(f2) > 2 else None))
 
     if len(f5) >= 3:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
