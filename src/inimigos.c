@@ -3,6 +3,7 @@
 
 #define TOTAL_INIMIGOS 11
 #define MAX_BOLHAS 2
+#define INIMIGO_KILLER_FISH 3
 
 typedef struct {
     Sprite* spr;
@@ -41,21 +42,17 @@ void iniciarInimigos(void)
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
     const s16 configs[TOTAL_INIMIGOS][5] = {
-        // Montanha (4 passaros)
-        { INIMIGO_PASSARO,  136,  216,   64,  216 },
-        { INIMIGO_PASSARO,  160,  360,   48,  224 },
-        { INIMIGO_PASSARO,  128,  536,   96,  216 },
-        { INIMIGO_PASSARO,  120,  736,   48,  224 },
-        // Tela 1 da agua (3 Small Fish exatos da 1a foto)
-        { INIMIGO_PEIXE,     64, 1120,   48,   96 },
-        { INIMIGO_PEIXE,    240, 1088,  208,  272 },
-        { INIMIGO_PEIXE,    256, 1136,  224,  288 },
-        // Tela 2 da agua (2 Small Fish exatos da 2a foto)
-        { INIMIGO_PEIXE,    560, 1056,  512,  592 },
-        { INIMIGO_PEIXE,    528, 1136,  496,  592 },
-        // Tela 3 da agua (Merman no tunel em U + peixe grande antes da saida, exatos da 3a foto)
-        { INIMIGO_POLVO,    832, 1120, 1040, 1152 },
-        { INIMIGO_PEIXE,   1024, 1040,  960, 1088 }
+        { INIMIGO_PASSARO,      136,  216,   64,  216 },
+        { INIMIGO_PASSARO,      160,  360,   48,  224 },
+        { INIMIGO_PASSARO,      128,  536,   96,  216 },
+        { INIMIGO_PASSARO,      120,  736,   48,  224 },
+        { INIMIGO_PEIXE,         64, 1120,   48,   96 },
+        { INIMIGO_PEIXE,        240, 1088,  208,  272 },
+        { INIMIGO_PEIXE,        256, 1136,  224,  288 },
+        { INIMIGO_PEIXE,        560, 1056,  512,  592 },
+        { INIMIGO_PEIXE,        528, 1136,  496,  592 },
+        { INIMIGO_POLVO,        832, 1120, 1040, 1152 },
+        { INIMIGO_KILLER_FISH, 1024, 1040,  960, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
