@@ -40,6 +40,11 @@ s16 obterJogadorY(void)
     return fix32ToInt(jog.y);
 }
 
+bool obterJogadorNaAgua(void)
+{
+    return jog.na_agua;
+}
+
 void atualizarPosicaoVisualJogador(s16 camera_x, s16 camera_y)
 {
     atualizarPosicaoSpriteJogador(&jog, camera_x, camera_y);
