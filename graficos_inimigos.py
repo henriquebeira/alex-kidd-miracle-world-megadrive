@@ -1,173 +1,162 @@
 import os
+from collections import deque
 from PIL import Image
-from graficos_paletas import PALETA_INIMIGOS
-
-CORES_INI = {
-    '.': 0, 'K': 1, 'G': 2, 'Y': 3, 'R': 4,
-    'W': 5, 'E': 6, 'O': 7, 'P': 8
-}
-
-# 1. MONSTER BIRD (frame 1 - asa esticada para tras, fiel a imagem original)
-SPR_PASSARO_1 = [
-    "........................",
-    "........................",
-    ".KKKKK.........KKKKK....",
-    "KGGGGKKKK....KKGGGGYKK..",
-    ".KKGGGGGGKKKKGGGGGRRYK..",
-    "...KKGGGGGGGGGGGGGRRYWK.",
-    "....KGGGGGGGGGGGGGGKKWWK",
-    "....KGGWWGGGGGGGGGRRRKK.",
-    ".....KKWWGGGGGGGGRRRK...",
-    ".....KGGGGGGGGGGGRKK....",
-    "....KGGGGGGGGGGGKK......",
-    "...KGGKKGGGGGGKK........",
-    "....KK..KKYYKK..........",
-    ".........KYYKK..........",
-    "........KYYYYYK.........",
-    "........KKKKKKK.........",
-]
-
-# 1b. MONSTER BIRD (frame 2 - asa levantada para cima, fiel a imagem original)
-SPR_PASSARO_2 = [
-    "........................",
-    "....KKKKKK..............",
-    "..KKGGGGGGKK...KKKKK....",
-    ".KGGGGGGGGGGKKKGGGGYKK..",
-    "KGGGGKKKKGGGGGGGGGRRYK..",
-    "KGGGKKKKKGGGGGGGGGRRYWK.",
-    ".KKK.....KGGGGGGGGGKKWWK",
-    ".........KGGGGGGGGRRRKK.",
-    "........KGGGGGGGGRRRK...",
-    ".......KGGGGGGGGGRKK....",
-    "......KGGGGGGGGGKK......",
-    ".....KGGKKGGGGKK........",
-    "......KK..KKYYKK........",
-    "...........KYYKK........",
-    "..........KYYYYYK.......",
-    "..........KKKKKKK.......",
-]
-
-# 2. SMALL FISH (peixinho verde redondo da Fase 1 - olha para a esquerda)
-SPR_SMALL_FISH_1 = [
-    "........KKKKKK..........",
-    "......KKGGGGGGKK........",
-    ".....KGGGGGGGGGGK...KK..",
-    "....KGGGWWGGGGGGGK.KGGK.",
-    "...KGGGGWWGGGGGGGGKGGGK.",
-    "..KGGGGGGGGGGGGGGGKGGGK.",
-    ".KGGGGGGGGGGGGGGGGKGGGK.",
-    "KRRGGGGGGGGGGGGGGGKGGGK.",
-    "KRRGGGGGGGGGGGGGGGKGGGK.",
-    ".KKGGGGGGGGGGGGGGGKGGGK.",
-    "...KGGGGGGGGGGGGGGK.KGGK",
-    "....KKGGGGGGGGGGKK...KK.",
-    "......KKKKKKKKKK........",
-]
-
-SPR_SMALL_FISH_2 = [
-    "........KKKKKK..........",
-    "......KKGGGGGGKK........",
-    ".....KGGGGGGGGGGK.......",
-    "....KGGGWWGGGGGGGK..KK..",
-    "...KGGGGWWGGGGGGGGKKGGK.",
-    "..KGGGGGGGGGGGGGGGKGGGK.",
-    ".KGGGGGGGGGGGGGGGGKGGGK.",
-    "KRRGGGGGGGGGGGGGGGKGGGK.",
-    "KRRGGGGGGGGGGGGGGGKGGGK.",
-    ".KKGGGGGGGGGGGGGGGKGGGK.",
-    "...KGGGGGGGGGGGGGGKKGGK.",
-    "....KKGGGGGGGGGGKK..KK..",
-    "......KKKKKKKKKK........",
-]
-
-# 3. MERMAN (tritao verde com orelhas brancas, peito e pes amarelos)
-SPR_MERMAN_1 = [
-    ".......KKKKKKKK.........",
-    ".....KKGGGGGGGGKK.......",
-    "....KGGGGGGGGGGGGK......",
-    "..KKKGGWWGGGGWWGGKKK....",
-    ".KWWKGGWKGGGGWKGGKWWK...",
-    ".KWWKGGGGGGGGGGGGKWWK...",
-    "..KKKGGGGKKKKGGGGKKK....",
-    "....KKGKKYYYYKKGKK......",
-    "..KKGGGYYYYYYYYGGGKK....",
-    ".KGGGGKYYYYYYYYKGGGGK...",
-    "KGGGGK.KYYYYYYK.KGGGGK..",
-    "KGGKK..KYYYYYYK..KKGGK..",
-    ".KK....KGGKKGGK....KK...",
-    "......KGGG..GGGK........",
-    ".....KGGG....GGGK.......",
-    "....KYYY......YYYK......",
-    "....KKKK......KKKK......",
-]
-
-SPR_MERMAN_2 = [
-    ".......KKKKKKKK.........",
-    ".....KKGGGGGGGGKK.......",
-    "....KGGGGGGGGGGGGK......",
-    "..KKKGGWWGGGGWWGGKKK....",
-    ".KWWKGGWKGGGGWKGGKWWK...",
-    ".KWWKGGGGGGGGGGGGKWWK...",
-    "..KKKGGGGKKKKGGGGKKK....",
-    "....KKGKKYYYYKKGKK......",
-    ".KKKGGGYYYYYYYYGGGKKK...",
-    "KGGGGGKYYYYYYYYKGGGGGK..",
-    "KGGGKK.KYYYYYYK.KKGGGK..",
-    ".KK....KYYYYYYK....KK...",
-    ".......KGGKKGGK.........",
-    "......KGGG..GGGK........",
-    ".....KYYY....YYYK.......",
-    ".....KKKK....KKKK.......",
-]
-
-# 4. ONIGIRI (bolinho de arroz branco com alga verde escura)
-SPR_ONIGIRI = [
-    ".........KKKK...........",
-    "........KWWWWK..........",
-    ".......KWWWWWWK.........",
-    "......KWWWWWWWWK........",
-    ".....KWWWWWWWWWWK.......",
-    "....KWWWWWWWWWWWWK......",
-    "...KWWKKWWWWWWKKWWK.....",
-    "..KWWWKKWWWWWWKKWWWK....",
-    ".KWWWWWWWWKKWWWWWWWWK...",
-    ".KWWWWWWEEEEEEWWWWWWK...",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    ".KKKKKKKKKKKKKKKKKKKK...",
-]
+from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
 
-def _colar_sprite_24x24(img_p, slot_x, slot_y, linhas):
-    px = img_p.load()
-    off_y = max(0, (24 - len(linhas)) // 2)
-    for y, linha in enumerate(linhas):
-        for x, ch in enumerate(linha[:24]):
-            val = CORES_INI.get(ch, 0)
-            if val != 0:
-                px[slot_x + x, slot_y + off_y + y] = val
+def _extrair_caixas_enemies(img):
+    W, H = img.size
+    px = img.load()
+    bg_ext = px[0, 0]
+    vis = [[False] * W for _ in range(H)]
+    caixas = []
+
+    def eh_fundo_bege(c):
+        return abs(c[0] - bg_ext[0]) < 20 and abs(c[1] - bg_ext[1]) < 20 and abs(c[2] - bg_ext[2]) < 20
+
+    for y in range(H):
+        for x in range(W):
+            if not vis[y][x] and not eh_fundo_bege(px[x, y]):
+                fila = deque([(x, y)])
+                vis[y][x] = True
+                x0, x1, y0, y1 = x, x, y, y
+                while fila:
+                    cx, cy = fila.popleft()
+                    if cx < x0: x0 = cx
+                    if cx > x1: x1 = cx
+                    if cy < y0: y0 = cy
+                    if cy > y1: y1 = cy
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < W and 0 <= ny < H and not vis[ny][nx] and not eh_fundo_bege(px[nx, ny]):
+                                vis[ny][nx] = True
+                                fila.append((nx, ny))
+                rw = x1 - x0 + 1
+                rh = y1 - y0 + 1
+                if rw >= 15 and rh >= 15 and rw <= 65:
+                    caixas.append((x0, y0, x1, y1))
+    return caixas
+
+
+def _contar_cores_caixa(img, box):
+    x0, y0, x1, y1 = box
+    rec = img.crop((x0, y0, x1 + 1, y1 + 1))
+    pxs = list(rec.getdata())
+    verdes = sum(1 for r, g, b in pxs if g > r + 25 and g > b + 25)
+    amarelos = sum(1 for r, g, b in pxs if r > 180 and g > 180 and b < 90)
+    laranjas = sum(1 for r, g, b in pxs if r > 180 and 70 <= g <= 170 and b < 70)
+    return verdes, amarelos, laranjas
+
+
+def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
+    x0, y0, x1, y1 = box
+    recorte = img_src.crop((x0, y0, x1 + 1, y1 + 1))
+    rw, rh = recorte.size
+    if rw >= 30 and rh <= 28:
+        meio = rw // 2
+        recorte = recorte.crop((metade_idx * meio, 0, (metade_idx + 1) * meio, rh))
+        rw, rh = recorte.size
+
+    cor_caixa = recorte.getpixel((0, 0))
+    rpx = recorte.load()
+    ox = slot_x + max(0, (24 - rw) // 2)
+    oy = slot_y + max(0, (24 - rh) // 2)
+    dpx = spr_rgb.load()
+
+    for y in range(24):
+        for x in range(24):
+            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
+
+    for y in range(min(24, rh)):
+        for x in range(min(24, rw)):
+            r, g, b = rpx[x, y]
+            if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
+                continue
+            dpx[ox + x, oy + y] = (r, g, b)
 
 
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
-    pal_flat = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
-    spr_p = Image.new("P", (72, 72), 0)
-    spr_p.putpalette(pal_flat)
+    bg_rosa = PALETA_INIMIGOS[0]
+    spr_rgb = Image.new("RGB", (72, 72), bg_rosa)
 
-    # Linha 0 (anim 0): Monster Bird (frames 0, 1) + Onigiri (frame 2)
-    _colar_sprite_24x24(spr_p, 0, 0, SPR_PASSARO_1)
-    _colar_sprite_24x24(spr_p, 24, 0, SPR_PASSARO_2)
-    _colar_sprite_24x24(spr_p, 48, 0, SPR_ONIGIRI)
+    if os.path.exists("res/enemies_orig.png"):
+        enem = Image.open("res/enemies_orig.png").convert("RGB")
+        W, H = enem.size
+        caixas = _extrair_caixas_enemies(enem)
 
-    # Linha 1 (anim 1): Small Fish (frames 0, 1, 2)
-    _colar_sprite_24x24(spr_p, 0, 24, SPR_SMALL_FISH_1)
-    _colar_sprite_24x24(spr_p, 24, 24, SPR_SMALL_FISH_2)
-    _colar_sprite_24x24(spr_p, 48, 24, SPR_SMALL_FISH_1)
+        # 1. MONSTER BIRD: primeira fileira do topo (exatamente como estava antes)
+        birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
+        if birds:
+            topo_b = min(c[1] for c in birds)
+            birds = [c for c in birds if abs(c[1] - topo_b) <= 4]
+            for i in range(2):
+                b = birds[min(i, len(birds) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-    # Linha 2 (anim 2): Merman (frames 0, 1, 2)
-    _colar_sprite_24x24(spr_p, 0, 48, SPR_MERMAN_1)
-    _colar_sprite_24x24(spr_p, 24, 48, SPR_MERMAN_2)
-    _colar_sprite_24x24(spr_p, 48, 48, SPR_MERMAN_1)
+        # 2. SMALL FISH: caixa verde pequena (largura total <= 38px, altura <= 20px)
+        candidatos_fish = []
+        for c in caixas:
+            if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
+                rw = c[2] - c[0] + 1
+                rh = c[3] - c[1] + 1
+                verdes, _, laranjas = _contar_cores_caixa(enem, c)
+                if rw <= 38 and rh <= 20 and verdes >= 40 and laranjas < 20:
+                    candidatos_fish.append(c)
 
+        if candidatos_fish:
+            candidatos_fish.sort(key=lambda c: (c[1], c[0]))
+            topo_sf = candidatos_fish[0][1]
+            small_fishes = [c for c in candidatos_fish if abs(c[1] - topo_sf) <= 4]
+            for i in range(2):
+                sf = small_fishes[min(i, len(small_fishes) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 24)
+            _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 24)
+
+        # 3. MERMAN: mini-boss alto (altura >= 21px) com corpo verde e peito amarelo (sem pegar o Ox laranja)
+        candidatos_merman = []
+        for c in caixas:
+            if c[0] < W * 0.45 and c[1] > H * 0.50:
+                rh = c[3] - c[1] + 1
+                verdes, amarelos, laranjas = _contar_cores_caixa(enem, c)
+                if rh >= 21 and verdes >= 50 and amarelos >= 25 and laranjas < 30:
+                    candidatos_merman.append(c)
+
+        if candidatos_merman:
+            candidatos_merman.sort(key=lambda c: (c[1], c[0]))
+            topo_m = candidatos_merman[0][1]
+            mermen = [c for c in candidatos_merman if abs(c[1] - topo_m) <= 4]
+            for i in range(2):
+                mm = mermen[min(i, len(mermen) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 48)
+            _colar_quadro_enemies(spr_rgb, enem, mermen[0], 0, 48, 48)
+
+    # 4. ONIGIRI original extraido de items_orig.png
+    if os.path.exists("res/items_orig.png"):
+        itens = Image.open("res/items_orig.png").convert("RGB")
+        iw, ih = itens.size
+        bg_it = itens.getpixel((0, 0))
+        achou_onigiri = False
+        for y in range(int(ih * 0.72), int(ih * 0.86)):
+            if achou_onigiri:
+                break
+            for x in range(int(iw * 0.25), int(iw * 0.55)):
+                bloco = itens.crop((x, y, x + 16, y + 16))
+                pxs = list(bloco.getdata())
+                brancos = sum(1 for r, g, b in pxs if r > 230 and g > 230 and b > 230)
+                pretos = sum(1 for r, g, b in pxs if r < 30 and g < 30 and b < 30)
+                if 70 <= brancos <= 125 and 35 <= pretos <= 80:
+                    bpx = bloco.load()
+                    dpx = spr_rgb.load()
+                    for by in range(16):
+                        for bx in range(16):
+                            r, g, b = bpx[bx, by]
+                            if abs(r - bg_it[0]) < 15 and abs(g - bg_it[1]) < 15 and abs(b - bg_it[2]) < 15:
+                                continue
+                            dpx[48 + 4 + bx, 4 + by] = (r, g, b)
+                    achou_onigiri = True
+                    break
+
+    spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
