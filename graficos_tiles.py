@@ -159,7 +159,6 @@ TILE_ALGA_CORAL = [
     "AAKKKKKKKKKKKKAA",
 ]
 
-# Bloco de coral verde brilhante quebravel na agua (id 13 - identico a imagem_duAUZ1)
 TILE_CORAL_QUEBRAVEL = [
     "AAKKKKKKKKKKKKAA",
     "AKGGGGGGGGGGGGKA",
@@ -196,6 +195,26 @@ TILE_SUPERFICIE_AGUA = [
     "CAAAACCAACAAAAAC",
     "AAAAAAAAAAAAAAAA",
     "AAAAAAAAAAAAAAAA",
+]
+
+# Algas finas decorativas no fundo da agua (id 14 - atravessaveis pelo Alex)
+TILE_ALGA_FUNDO = [
+    "AAKAAKAAAAKAAKAA",
+    "AKGKAKGAAKAKGAKA",
+    "AKGKAKGAAKAKGAKA",
+    "AKLKAKLAAKAKLAKA",
+    "AAKAAKAAAAKAAKAA",
+    "AKGKAKGAAKAKGAKA",
+    "AKLKAKLAAKAKLAKA",
+    "AKGKAKGAAKAKGAKA",
+    "AAKAAKAAAAKAAKAA",
+    "AKLKAKLAAKAKLAKA",
+    "AKGKAKGAAKAKGAKA",
+    "AKGKAKGAAKAKGAKA",
+    "AAKAAKAAAAKAAKAA",
+    "AKGKAKGAAKAKGAKA",
+    "AKLKAKLAAKAKLAKA",
+    "AAKAAKAAAAKAAKAA",
 ]
 
 TILE_CAVEIRA = [
@@ -240,8 +259,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    # 14 blocos verticais (16x224): ids 0..13
-    tiles_base = Image.new("P", (16, 224), 0)
+    # 15 blocos verticais (16x240): ids 0..14
+    tiles_base = Image.new("P", (16, 240), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -267,9 +286,14 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 80, TILE_SACO_DINHEIRO)
     _desenhar_grade_16x16(tiles_base, 96, TILE_PEDRA_QUEBRAVEL)
 
+    # Bloco 7 (112..127): Agua azul com pontinhos sutis em diagonal (identico ao original)
     for y in range(112, 128):
         for x in range(16):
             px[x, y] = 11
+    px[2, 114] = 10
+    px[10, 118] = 10
+    px[5, 123] = 10
+    px[13, 126] = 10
 
     _desenhar_grade_16x16(tiles_base, 128, TILE_ALGA_CORAL)
     _desenhar_grade_16x16(tiles_base, 144, TILE_CAVEIRA)
@@ -277,6 +301,7 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 176, TILE_RAMPA_ESQ)
     _desenhar_grade_16x16(tiles_base, 192, TILE_SUPERFICIE_AGUA)
     _desenhar_grade_16x16(tiles_base, 208, TILE_CORAL_QUEBRAVEL)
+    _desenhar_grade_16x16(tiles_base, 224, TILE_ALGA_FUNDO)
 
     tiles_rgb = tiles_base.convert("RGB")
 
