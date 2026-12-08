@@ -1,120 +1,163 @@
 import os
-from collections import deque
 from PIL import Image
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
-def _extrair_blocos_grade_enemies(img):
-    W, H = img.size
-    px = img.load()
-    bg_ext = px[0, 0]
-    vis = [[False] * W for _ in range(H)]
-    caixas = []
+CORES_INI = {
+    '.': 0, 'K': 1, 'G': 2, 'Y': 3, 'R': 4,
+    'W': 5, 'E': 6, 'O': 7, 'P': 8
+}
 
-    def eh_fundo_bege(c):
-        return abs(c[0] - bg_ext[0]) < 20 and abs(c[1] - bg_ext[1]) < 20 and abs(c[2] - bg_ext[2]) < 20
+SPR_PASSARO_1 = [
+    "..........KK............",
+    ".........KYYK...........",
+    "........KYYYYK..........",
+    ".......KYYYYYYK.........",
+    "....KKKKYYYYYYK.........",
+    "..KKGGGGKKYYYYK.........",
+    ".KGWWGGGGGGKKYK.........",
+    "KGGWRGGGGGGGGGGKK.......",
+    "YYYYGGGGGGGGGGGGGKK.....",
+    ".YYYGGGGGGGGGGGGGGGKK...",
+    "..KKGGGGGGGGGGGGGGKK....",
+    "....KKKKGGGGGGGGKK......",
+    "........KKKKKKKK........",
+]
 
-    for y in range(H):
-        for x in range(W):
-            if not vis[y][x] and not eh_fundo_bege(px[x, y]):
-                fila = deque([(x, y)])
-                vis[y][x] = True
-                x0, x1, y0, y1 = x, x, y, y
-                while fila:
-                    cx, cy = fila.popleft()
-                    if cx < x0: x0 = cx
-                    if cx > x1: x1 = cx
-                    if cy < y0: y0 = cy
-                    if cy > y1: y1 = cy
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            nx, ny = cx + dx, cy + dy
-                            if 0 <= nx < W and 0 <= ny < H and not vis[ny][nx] and not eh_fundo_bege(px[nx, ny]):
-                                vis[ny][nx] = True
-                                fila.append((nx, ny))
-                if (x1 - x0 + 1) >= 15 and (y1 - y0 + 1) >= 15 and (x1 - x0 + 1) <= 60:
-                    caixas.append((x0, y0, x1, y1))
-    return caixas
+SPR_PASSARO_2 = [
+    "....KKKK................",
+    "..KKGGGGKK..............",
+    ".KGWWGGGGGGKK...........",
+    "KGGWRGGGGGGGGGGKK.......",
+    "YYYYGGGGGGGGGGGGGKK.....",
+    ".YYYGGGGGGGGGGGGGGGKK...",
+    "..KKGGGGGGGGGGGGGGKK....",
+    "....KKKKYYYYYYKKKK......",
+    ".......KYYYYYYK.........",
+    "........KYYYYK..........",
+    ".........KYYK...........",
+    "..........KK............",
+    "........................",
+]
 
-def _colar_sprite_limpo(destino_rgb, img_src, box, slot_x, slot_y):
-    x0, y0, x1, y1 = box
-    recorte = img_src.crop((x0, y0, x1 + 1, y1 + 1))
-    rw, rh = recorte.size
-    if rw >= 30 and rh <= 26:
-        recorte = recorte.crop((0, 0, rw // 2, rh))
-        rw, rh = recorte.size
+SPR_ONIGIRI = [
+    ".........KKKK...........",
+    "........KWWWWK..........",
+    ".......KWWWWWWK.........",
+    "......KWWWWWWWWK........",
+    ".....KWWWWWWWWWWK.......",
+    "....KWWWWWWWWWWWWK......",
+    "...KWWKKWWWWWWKKWWK.....",
+    "..KWWWKKWWWWWWKKWWWK....",
+    ".KWWWWWWWWKKWWWWWWWWK...",
+    ".KWWWWWWEEEEEEWWWWWWK...",
+    "KWWWWWWWEEEEEEWWWWWWWK..",
+    "KWWWWWWWEEEEEEWWWWWWWK..",
+    "KWWWWWWWEEEEEEWWWWWWWK..",
+    ".KKKKKKKKKKKKKKKKKKKK...",
+]
 
-    cor_caixa = recorte.getpixel((0, 0))
-    rpx = recorte.load()
-    ox = slot_x + max(0, (24 - rw) // 2)
-    oy = slot_y + max(0, (24 - rh) // 2)
-    dpx = destino_rgb.load()
+# Killer Fish fiel ao Master System (verde com barriga amarela e cauda articulada)
+SPR_PEIXE_1 = [
+    ".........KKKK...........",
+    ".......KKGGGGKK.........",
+    ".....KKGGGGGGGGGK...KK..",
+    "...KKGGGGGGGGGGGOK.KGGK.",
+    "..KGGGWWGGGGGGGGGGKGGGK.",
+    ".KGGGWKKGGGGGGGGGGKGGGK.",
+    "KGGGGGWWGGGGGGGGGGKGGGK.",
+    "KGGGGGGGGGGGGGGGGGKGGGK.",
+    ".KKKYYYYYYYYYYYYYYKGGGK.",
+    "...KKKYYYYYYYYYYYYKGGGK.",
+    "..KWWWYYYYYYYYYYYYK.KGGK",
+    "...KKKKKKKKKKKKKKK...KK.",
+    ".......KKYYYYKK.........",
+]
 
-    for y in range(min(24, rh)):
-        for x in range(min(24, rw)):
-            r, g, b = rpx[x, y]
-            if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
-                continue
-            dpx[ox + x, oy + y] = (r, g, b)
+SPR_PEIXE_2 = [
+    ".........KKKK...........",
+    ".......KKGGGGKK.........",
+    ".....KKGGGGGGGGGK.......",
+    "...KKGGGGGGGGGGGOK..KK..",
+    "..KGGGWWGGGGGGGGGGKKGGK.",
+    ".KGGGWKKGGGGGGGGGGKGGGK.",
+    "KGGGGGWWGGGGGGGGGGKGGGK.",
+    "KGGGGGGGGGGGGGGGGGKGGGK.",
+    ".KKKYYYYYYYYYYYYYYKGGGK.",
+    "...KKKYYYYYYYYYYYYKKGGK.",
+    "..KWWWYYYYYYYYYYYYK.KK..",
+    "...KKKKKKKKKKKKKKK......",
+    ".......KKYYYYKK.........",
+]
 
-def _filtrar_mesma_linha(lista_caixas):
-    if not lista_caixas:
-        return []
-    topo_y = min(c[1] for c in lista_caixas)
-    mesma_linha = [c for c in lista_caixas if abs(c[1] - topo_y) <= 4]
-    return sorted(mesma_linha, key=lambda c: c[0])
+# Octopus fiel ao Master System (polvo vermelho com olhos brancos e tentaculos animados)
+SPR_POLVO_1 = [
+    ".......KKKKKKKK.........",
+    ".....KKRRRRRRRRKK.......",
+    "....KRRPPRRRRRRRRK......",
+    "...KRRPPRRRRRRRRRRK.....",
+    "...KRRRRRRRRRRRRRRK.....",
+    "...KRRWWKRRRRWWKRRK.....",
+    "...KRRWWKRRRRWWKRRK.....",
+    "...KRRRRRRRRRRRRRRK.....",
+    "....KRRRRRRRRRRRRK......",
+    ".....KKKKKKKKKKKK.......",
+    "....KRRK.KRRK.KRRK......",
+    "...KRRK..KRRK..KRRK.....",
+    "..KRRK...KRRK...KRRK....",
+    "..KKK....KKK....KKK.....",
+]
+
+SPR_POLVO_2 = [
+    ".......KKKKKKKK.........",
+    ".....KKRRRRRRRRKK.......",
+    "....KRRPPRRRRRRRRK......",
+    "...KRRPPRRRRRRRRRRK.....",
+    "...KRRRRRRRRRRRRRRK.....",
+    "...KRRWWKRRRRWWKRRK.....",
+    "...KRRWWKRRRRWWKRRK.....",
+    "...KRRRRRRRRRRRRRRK.....",
+    "....KRRRRRRRRRRRRK......",
+    ".....KKKKKKKKKKKK.......",
+    ".....KRRK.KRRK.KRRK.....",
+    ".....KRRK.KRRK.KRRK.....",
+    "......KRRKKRRKKRRK......",
+    ".......KKKKKKKKKK.......",
+]
+
+
+def _colar_sprite_24x24(img_p, slot_x, slot_y, linhas):
+    px = img_p.load()
+    off_y = max(0, (24 - len(linhas)) // 2)
+    for y, linha in enumerate(linhas):
+        for x, ch in enumerate(linha[:24]):
+            val = CORES_INI.get(ch, 0)
+            if val != 0:
+                px[slot_x + x, slot_y + off_y + y] = val
+
 
 def preparar_sprites_inimigos():
-    bg_rosa = PALETA_INIMIGOS[0]
-    spr_rgb = Image.new("RGB", (72, 72), bg_rosa)
+    pal_flat = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
+    spr_base = Image.new("P", (72, 72), 0)
+    spr_base.putpalette(pal_flat)
 
-    if os.path.exists("res/enemies_orig.png"):
-        enem = Image.open("res/enemies_orig.png").convert("RGB")
-        W, H = enem.size
-        caixas = _extrair_blocos_grade_enemies(enem)
+    # Linha 0: Passaro + Onigiri
+    _colar_sprite_24x24(spr_base, 0, 0, SPR_PASSARO_1)
+    _colar_sprite_24x24(spr_base, 24, 0, SPR_PASSARO_2)
+    _colar_sprite_24x24(spr_base, 48, 0, SPR_ONIGIRI)
 
-        # 1. MONSTER BIRD (apenas a primeira fileira do topo, sem pegar o Monster Frog abaixo)
-        birds = _filtrar_mesma_linha([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5])
-        if birds:
-            b0 = birds[0]
-            bw = b0[2] - b0[0] + 1
-            if bw >= 30:
-                mid = b0[0] + bw // 2
-                _colar_sprite_limpo(spr_rgb, enem, (b0[0], b0[1], mid - 1, b0[3]), 0, 0)
-                _colar_sprite_limpo(spr_rgb, enem, (mid, b0[1], b0[2], b0[3]), 24, 0)
-            else:
-                _colar_sprite_limpo(spr_rgb, enem, birds[0], 0, 0)
-                _colar_sprite_limpo(spr_rgb, enem, birds[min(1, len(birds) - 1)], 24, 0)
+    # Linha 1: Peixe-Assassino (Killer Fish)
+    _colar_sprite_24x24(spr_base, 0, 24, SPR_PEIXE_1)
+    _colar_sprite_24x24(spr_base, 24, 24, SPR_PEIXE_2)
+    _colar_sprite_24x24(spr_base, 48, 24, SPR_PEIXE_1)
 
-        # 2. KILLER FISH (apenas a fileira do peixe verde)
-        fishes = _filtrar_mesma_linha([c for c in caixas if H * 0.34 <= c[1] <= H * 0.44 and c[0] < W * 0.5])
-        if fishes:
-            f0 = fishes[0]
-            fw = f0[2] - f0[0] + 1
-            if fw >= 30:
-                mid = f0[0] + fw // 2
-                _colar_sprite_limpo(spr_rgb, enem, (f0[0], f0[1], mid - 1, f0[3]), 0, 24)
-                _colar_sprite_limpo(spr_rgb, enem, (mid, f0[1], f0[2], f0[3]), 24, 24)
-                _colar_sprite_limpo(spr_rgb, enem, (f0[0], f0[1], mid - 1, f0[3]), 48, 24)
-            else:
-                for i in range(3):
-                    _colar_sprite_limpo(spr_rgb, enem, fishes[min(i, len(fishes) - 1)], i * 24, 24)
+    # Linha 2: Polvo (Octopus)
+    _colar_sprite_24x24(spr_base, 0, 48, SPR_POLVO_1)
+    _colar_sprite_24x24(spr_base, 24, 48, SPR_POLVO_2)
+    _colar_sprite_24x24(spr_base, 48, 48, SPR_POLVO_1)
 
-        # 3. OCTOPUS (apenas a fileira do polvo vermelho na base)
-        octos = _filtrar_mesma_linha([c for c in caixas if c[1] > H * 0.85 and c[0] < W * 0.45])
-        if octos:
-            o0 = octos[0]
-            ow = o0[2] - o0[0] + 1
-            if ow >= 30:
-                mid = o0[0] + ow // 2
-                _colar_sprite_limpo(spr_rgb, enem, (o0[0], o0[1], mid - 1, o0[3]), 0, 48)
-                _colar_sprite_limpo(spr_rgb, enem, (mid, o0[1], o0[2], o0[3]), 24, 48)
-                _colar_sprite_limpo(spr_rgb, enem, (o0[0], o0[1], mid - 1, o0[3]), 48, 48)
-            else:
-                for i in range(3):
-                    _colar_sprite_limpo(spr_rgb, enem, octos[min(i, len(octos) - 1)], i * 24, 48)
-
-    # 4. ONIGIRI original extraido de items_orig.png
+    # Extrai apenas o Onigiri original de items_orig.png (que ja funcionou perfeitamente)
     if os.path.exists("res/items_orig.png"):
+        spr_rgb = spr_base.convert("RGB")
         itens = Image.open("res/items_orig.png").convert("RGB")
         iw, ih = itens.size
         bg_it = itens.getpixel((0, 0))
@@ -138,6 +181,7 @@ def preparar_sprites_inimigos():
                             dpx[48 + 4 + bx, 4 + by] = (r, g, b)
                     achou_onigiri = True
                     break
-
-    spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
-    spr_p.save("res/inimigos_sprite.png")
+        spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
+        spr_p.save("res/inimigos_sprite.png")
+    else:
+        spr_base.save("res/inimigos_sprite.png")
