@@ -56,18 +56,8 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     u16 bx_atual = (ax + 15) / 16;
     u16 by_atual = (ay + 22) / 16;
 
-    bool estava_na_agua = jog.na_agua;
     jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
                    (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
-
-    // Troca segura para a musica subaquatica ao entrar na agua
-    if (jog.na_agua && !estava_na_agua)
-    {
-        SYS_doVBlankProcess();
-        XGM2_play(musica_agua);
-        XGM2_setPSGVolume(75);
-        XGM2_setFMVolume(100);
-    }
 
     processarSocoJogador(&jog, botoes_novos);
     atualizarFisicaJogador(&jog, botoes, botoes_novos, camera_x, camera_y);
