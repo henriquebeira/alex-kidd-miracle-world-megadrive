@@ -20,39 +20,43 @@ SPR_ONIGIRI = [
     "..KKKKKKKKKKKK..",
 ]
 
-# Killer Fish (olha para a direita por padrao, boca vermelha dentuca e olho amarelo)
+# Killer Fish (pixel a pixel identico ao original da imagem_QJIJ2s: barbatana dorsal, olho reto, queixo projetado e barriga reta)
 SPR_KILLER_FISH_1 = [
     ".........KKKKKK.........",
     ".......KKGGGGGGKK.......",
-    "..KK..KGGGGGGGGGGK......",
-    ".KGGKKGGGGGGGGGGGGK.....",
-    ".KGGGKGGGGGGGYYGGGGK....",
-    ".KGGGKGGGGGGYKKYGGGGK...",
-    "..KGGKGGGGGGYKKYGGGGK...",
-    "..KGGKGGGGGGGYYGGGGGGK..",
-    ".KGGGKGGGGGGGGGGGGGGGK..",
-    ".KGGGKGGGGGGGRRRRRRRRK..",
-    "..KK..KGGGGGRWRWRWRWRK..",
-    "......KGGGGGRRRRRRRRRK..",
-    ".......KKGGGGGGGGGGKK...",
-    ".........KKKKKKKKKK.....",
+    "......KGGKGGGGGGGK......",
+    ".KK..KGGGKGGGGGGGGK.....",
+    "KGGK.KGGGKGGGGGGGGGK....",
+    "KGGGK.KKGGGGKKKKKKGGK...",
+    ".KGGGK.KGGGGYYYYYKGGGK..",
+    "..KGGKKGGGGGYKKKYKGGGGK.",
+    "..KGGGGGGGGGYKKKYKGGGGK.",
+    ".KGGGKGGGGGGYYYYYKGGGGGK",
+    "KGGGK.KGGGGGGGGGGGGGGGGK",
+    "KGGK..KGGGGGRRRRRRRRRRK.",
+    ".KK...KGGGGGRWRWRWRWRRK.",
+    "......KGGGGGRRRRRRRRRKK.",
+    ".......KGGGGGGGGGGGGGKK.",
+    "........KKKKKKKKKKKKKK..",
 ]
 
 SPR_KILLER_FISH_2 = [
     ".........KKKKKK.........",
     ".......KKGGGGGGKK.......",
-    "......KGGGGGGGGGGK......",
-    "...KKKGGGGGGGGGGGGK.....",
-    "..KGGKGGGGGGGYYGGGGK....",
-    "..KGGKGGGGGGYKKYGGGGK...",
-    ".KGGGKGGGGGGYKKYGGGGK...",
-    ".KGGGKGGGGGGGYYGGGGGGK..",
-    "..KGGKGGGGGGGGGGGGGGGK..",
-    "..KGGKGGGGGGGRRRRRRRRK..",
-    "...KK.KGGGGGRWRWRWRWRK..",
-    "......KGGGGGRRRRRRRRRK..",
-    ".......KKGGGGGGGGGGKK...",
-    ".........KKKKKKKKKK.....",
+    "......KGGKGGGGGGGK......",
+    ".....KGGGKGGGGGGGGK.....",
+    "..KK.KGGGKGGGGGGGGGK....",
+    ".KGGK.KKGGGGKKKKKKGGK...",
+    ".KGGGK.KGGGGYYYYYKGGGK..",
+    "..KGGKKGGGGGYKKKYKGGGGK.",
+    "..KGGGGGGGGGYKKKYKGGGGK.",
+    ".KGGGKGGGGGGYYYYYKGGGGGK",
+    ".KGGK.KGGGGGGGGGGGGGGGGK",
+    "..KK..KGGGGGRRRRRRRRRRK.",
+    "......KGGGGGRWRWRWRWRRK.",
+    "......KGGGGGRRRRRRRRRKK.",
+    ".......KGGGGGGGGGGGGGKK.",
+    "........KKKKKKKKKKKKKK..",
 ]
 
 
@@ -163,7 +167,7 @@ def _desenhar_killer_fish(spr_rgb, slot_x, slot_y, linhas):
     for y in range(32):
         for x in range(24):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
-    oy = slot_y + 9
+    oy = slot_y + 8
     for y, linha in enumerate(linhas):
         for x, ch in enumerate(linha[:24]):
             if ch in mapa:
@@ -225,7 +229,7 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-    # 4. KILLER FISH: anim 3 (y = 96) desenhado diretamente para nunca falhar
+    # 4. KILLER FISH: anim 3 (y = 96) - fiel a imagem_QJIJ2s
     _desenhar_killer_fish(spr_rgb, 0, 96, SPR_KILLER_FISH_1)
     _desenhar_killer_fish(spr_rgb, 24, 96, SPR_KILLER_FISH_2)
     _desenhar_killer_fish(spr_rgb, 48, 96, SPR_KILLER_FISH_1)
