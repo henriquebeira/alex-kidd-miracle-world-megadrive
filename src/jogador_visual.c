@@ -24,15 +24,13 @@ void iniciarVisualJogador(const EstadoJogador* jog)
 {
     anim_timer = 0;
     anim_passo = 0;
-    anim_atual = 255;
+    anim_atual = 0;
 
     atualizarHUDJogador(jog);
 
     PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
     alex = SPR_addSprite(&spr_alex, fix32ToInt(jog->x), fix32ToInt(jog->y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
-    SPR_setAutoAnimation(alex, FALSE);
     SPR_setAnimAndFrame(alex, 0, 0);
-    anim_atual = 0;
 }
 
 void atualizarPosicaoSpriteJogador(const EstadoJogador* jog, s16 camera_x, s16 camera_y)
