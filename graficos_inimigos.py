@@ -7,38 +7,38 @@ CORES_INI = {
     'W': 5, 'E': 6, 'O': 7, 'P': 8
 }
 
-# 1. MONSTER BIRD (asa levantada - fiel ao sprite original do Master System)
+# 1. MONSTER BIRD (asa levantada - corpo verde-oliva, bico vermelho aberto, olho branco/vermelho)
 SPR_PASSARO_1 = [
-    ".........KKKKKK.........",
-    ".......KKYYYYYYKK.......",
-    "......KYYYYYYYYYYK......",
-    ".....KYYYYYYYYYYYYK.....",
-    "....KKKYYYYYYYYYYYK.....",
-    "..KKGGGKKYYYYYYYYYK.....",
-    ".KGWWGGGGKKYYYYYYK......",
-    "KGGWRGGGGGGKKKKKK.......",
-    "YYYYGGGGGGGGGGGGGKK.....",
-    "KRRRGGGGGGGGGGGGGGGKK...",
-    ".KKKGGGGGGGGGGGGGGKK....",
-    "....KKKKGGGGGGGGKK......",
-    "........KKKKKKKK........",
+    "...........KKKK.........",
+    "..........KYYYYK........",
+    ".........KYYYYYYK.......",
+    "....KKKK.KYYYYYYK.......",
+    "..KKGGGGKKYYYYYYK.......",
+    ".KGWWGGGGKKYYYYK........",
+    "KGGWRGGGGGGKKKK.........",
+    "KRRGGGGGGGGGGGGKK.......",
+    ".KKGGGGGGGGGGGGGGKK.....",
+    "KRRKGGGGGGGGGGGGGGGKK...",
+    ".KK.KKKKGGGGGGGGGGKK....",
+    "........KKKKKKKKKK......",
+    "........................",
 ]
 
 # 1b. MONSTER BIRD (asa abaixada)
 SPR_PASSARO_2 = [
+    "........................",
     "....KKKK................",
     "..KKGGGGKK..............",
-    ".KGWWGGGGKK.............",
-    "KGGWRGGGGGGKKKKKK.......",
-    "YYYYGGGGGGGGGGGGGKK.....",
-    "KRRRGGGGGGGGGGGGGGGKK...",
-    ".KKKGGGGGGGGGGGGGGKK....",
-    "....KKKKGGGGGGGGKK......",
-    "......KKYYYYYYYYKK......",
-    ".....KYYYYYYYYYYK.......",
-    "......KYYYYYYYYK........",
-    ".......KKYYYYKK.........",
-    ".........KKKK...........",
+    ".KGWWGGGGGGKKKK.........",
+    "KGGWRGGGGGGGGGGKK.......",
+    "KRRGGGGGGGGGGGGGGKK.....",
+    ".KKGGGGGGGGGGGGGGGGKK...",
+    "KRRKGGGGGGKKKKGGGGKK....",
+    ".KK.KKKKKKYYYYKKKK......",
+    ".........KYYYYYYK.......",
+    "..........KYYYYK........",
+    "...........KKKK.........",
+    "........................",
 ]
 
 # 2. SMALL FISH (peixinho verde redondo da Fase 1)
