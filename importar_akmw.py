@@ -29,7 +29,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPP/..GGGGG.PPPPPPP" + "P" * 56,
     "PPP/...\\PPP/.\\PPPPPP" + "P" * 56,
 
-    # --- SECAO 2: Plataformas em zigue-zague e blocos ? (linhas 14..27) ---
+    # --- SECAO 2: Plataformas em zigue-zague com 3 blocos de altura livre (linhas 14..27) ---
     "PP/..............E.P" + "P" * 56,
     "P/.......NN......Q.P" + "P" * 56,
     "P..E.........GGGGGGP" + "P" * 56,
@@ -55,9 +55,9 @@ MAPA_MOUNT_ETERNAL = [
     "PPPPP/.............P" + "P" * 56,
     "PPP/....GGGG.....E.P" + "P" * 56,
     "PP/.....\\PP/.....E.P" + "P" * 56,
-    "P.............GGGGGP" + "P" * 56,
-    "P..QE........\\PPPPPP" + "P" * 56,
-    "PGGGG..............P" + "P" * 56,
+    "P..................P" + "P" * 56,
+    "P..QE.........GGGGGP" + "P" * 56,
+    "PGGGG........\\PPPPPP" + "P" * 56,
     "PPPP/....NN........P" + "P" * 56,
     "PPP/..........QEEEQP" + "P" * 56,
 
