@@ -117,12 +117,8 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].dir = -1;
             }
 
-            // Monster Bird original olha para a direita (espelha quando dir < 0)
-            // Small Fish original olha para a esquerda (espelha quando dir > 0)
-            if (inimigos[i].tipo == INIMIGO_PASSARO)
-                SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
-            else
-                SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
+            // Tanto Monster Bird quanto Small Fish originais olham para a direita (espelha quando dir < 0)
+            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
         }
 
         SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
