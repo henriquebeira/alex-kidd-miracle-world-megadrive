@@ -79,8 +79,8 @@ def preparar_sprites_alex():
         min_x, min_y, max_x, max_y = obj["box"]
         rw = max_x - min_x + 1
         rh = max_y - min_y + 1
-        if alinhar_esquerda and rw <= 26:
-            off_x = 4
+        if alinhar_esquerda:
+            off_x = 0 if rw >= 30 else 2
         else:
             off_x = max(0, (32 - rw) // 2)
         off_y = max(0, min(32 - rh, (32 - rh) + delta_y))
@@ -97,18 +97,17 @@ def preparar_sprites_alex():
     q_passo2   = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
     q_passo3   = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
     q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
-    # f2[2] = pulo | f2[3] = agachado de perfil
     q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_agachado = montar_quadro_32x32(f2[3] if len(f2) > 3 else (f2[2] if len(f2) > 2 else None))
 
     if len(f5) >= 3:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
         q_nadando2  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
-        q_soco_nado = montar_quadro_32x32(f5[2], alinhar_esquerda=False, delta_y=0)
+        q_soco_nado = montar_quadro_32x32(f5[2], alinhar_esquerda=True, delta_y=0)
     elif len(f5) == 2:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
         q_nadando2  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=-1)
-        q_soco_nado = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
+        q_soco_nado = montar_quadro_32x32(f5[1], alinhar_esquerda=True, delta_y=0)
     elif len(f5) == 1:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
         q_nadando2  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=-1)
@@ -117,15 +116,6 @@ def preparar_sprites_alex():
         q_nadando1  = q_pulando.copy()
         q_nadando2  = q_pulando.copy()
         q_soco_nado = q_socando.copy()
-
-    spx = q_soco_nado.load()
-    punho_cols = [x for x in range(20, 32) if any(not eh_fundo(spx[x, y]) for y in range(32))]
-    if punho_cols and max(punho_cols) <= 29:
-        for x in range(29, 19, -1):
-            for y in range(32):
-                spx[x + 2, y] = spx[x, y]
-                if x <= 21:
-                    spx[x, y] = cor_fundo
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
