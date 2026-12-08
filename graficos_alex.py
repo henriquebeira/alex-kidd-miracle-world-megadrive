@@ -103,28 +103,35 @@ def preparar_sprites_alex():
     q_nadando1 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
     q_nadando2 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
 
-    # Monta o quadro de soco na agua: corpo de nado deslocado a esquerda + punho do soco a direita
+    # Monta o quadro de soco na agua alinhando o punho na altura do ombro/peito (base y=31)
     q_soco_nado = Image.new("RGB", (32, 32), cor_fundo)
     if obj_nado:
         min_x, min_y, max_x, max_y = obj_nado["box"]
-        rw = max_x - min_x + 1
         rh = max_y - min_y + 1
         off_y = max(0, 32 - rh)
         bpx = q_soco_nado.load()
         for ox, oy, rgb in obj_nado["pixels"]:
             tx = 1 + (ox - min_x)
             ty = off_y + (oy - min_y)
-            if 0 <= tx < 25 and 0 <= ty < 32:
+            if 0 <= tx < 22 and 0 <= ty < 32:
                 bpx[tx, ty] = rgb
-        # Copia o punho gigante do sprite de soco (ultimos 9 pixels da direita de q_socando)
+
+        # Extrai os pixels do punho na direita de q_socando e alinha na base (y=31)
         spx = q_socando.load()
-        for py in range(12, 30):
-            for px_i in range(18, 28):
+        punho_pixels = []
+        for py in range(32):
+            for px_i in range(19, 32):
                 if not eh_fundo(spx[px_i, py]):
-                    tx = px_i + 4
-                    ty = py + 2
-                    if 0 <= tx < 32 and 0 <= ty < 32:
-                        bpx[tx, ty] = spx[px_i, py]
+                    punho_pixels.append((px_i, py, spx[px_i, py]))
+
+        if punho_pixels:
+            p_min_x = min(p[0] for p in punho_pixels)
+            p_max_y = max(p[1] for p in punho_pixels)
+            for px_i, py, rgb in punho_pixels:
+                tx = 21 + (px_i - p_min_x)
+                ty = 31 - (p_max_y - py)
+                if 0 <= tx < 32 and 0 <= ty < 32:
+                    bpx[tx, ty] = rgb
     else:
         q_soco_nado = q_socando.copy()
 
