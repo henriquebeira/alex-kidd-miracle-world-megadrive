@@ -22,7 +22,21 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
 {
     fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
 
-    if (jog->timer_soco > 0 && jog->no_chao && !jog->na_agua)
+    if (jog->agachado)
+    {
+        jog->vel_x = FIX32(0);
+        if (botoes & BUTTON_LEFT)
+        {
+            jog->olhando_esquerda = TRUE;
+            definirDirecaoSpriteJogador(TRUE);
+        }
+        else if (botoes & BUTTON_RIGHT)
+        {
+            jog->olhando_esquerda = FALSE;
+            definirDirecaoSpriteJogador(FALSE);
+        }
+    }
+    else if (jog->timer_soco > 0 && jog->no_chao && !jog->na_agua)
     {
         jog->vel_x = FIX32(0);
     }
@@ -68,8 +82,8 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
 
-    s16 off_topo = jog->na_agua ? 20 : 8;
-    s16 off_base = jog->na_agua ? 29 : 29;
+    s16 off_topo = (jog->na_agua || jog->agachado) ? 20 : 8;
+    s16 off_base = 29;
     u16 by_topo = (ay + off_topo) / 16;
     u16 by_base = (ay + off_base) / 16;
 
@@ -117,7 +131,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 {
     if (jog->na_agua)
     {
-        // Fisica original do Master System: afunda sempre, e cada toque no pulo da braçada para cima
         if (botoes_novos & (BUTTON_C | BUTTON_A))
         {
             jog->vel_y = FORCA_NADO;
@@ -131,6 +144,7 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
         {
             jog->vel_y = FORCA_PULO_CURTO;
             jog->no_chao = FALSE;
+            jog->agachado = FALSE;
             jog->timer_segurando_pulo = 1;
             jog->pulo_longo_ativado = FALSE;
             tocarSfxPuloCurto();
@@ -213,3 +227,4 @@ void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s1
     atualizarMovimentoHorizontal(jog, botoes, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
+
