@@ -33,7 +33,7 @@ def preparar_sprites_alex():
             abs(rgb[2] - cor_fundo[2]) < 45
         )
 
-    limite_y = min(145, H)
+    limite_y = min(155, H)
     visitado = [[False] * W for _ in range(limite_y)]
     objetos = []
 
@@ -70,9 +70,9 @@ def preparar_sprites_alex():
 
     f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
-    # Fileira 5 da sheet original (y ~ 112..142):
-    # f5[0] (esquerda) = soco na agua | f5[1] (meio) = nadando 1 | f5[2] (direita) = nadando 2
-    f5 = sorted([o for o in objetos if 112 <= o["cy"] < 142], key=lambda o: o["box"][0])
+    # Fileira de nado (abaixo das maos do Janken, y ~ 115..148):
+    # f5[0] = nadando 1 | f5[1] = nadando 2 | f5[2] = socando na agua (direita, mais largo)
+    f5 = sorted([o for o in objetos if 114 <= o["cy"] < 148], key=lambda o: o["box"][0])
 
     def montar_quadro_32x32(obj, alinhar_esquerda=False, delta_y=0):
         bloco = Image.new("RGB", (32, 32), cor_fundo)
@@ -101,15 +101,15 @@ def preparar_sprites_alex():
     q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    # Mapeamento fiel da fileira 5:
+    # Mapeamento exato da fileira de nado:
     if len(f5) >= 3:
-        q_soco_nado = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
-        q_nadando1  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
-        q_nadando2  = montar_quadro_32x32(f5[2], alinhar_esquerda=False, delta_y=0)
+        q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
+        q_nadando2  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
+        q_soco_nado = montar_quadro_32x32(f5[2], alinhar_esquerda=False, delta_y=0)
     elif len(f5) == 2:
-        q_soco_nado = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
-        q_nadando1  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
-        q_nadando2  = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=-1)
+        q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
+        q_nadando2  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=-1)
+        q_soco_nado = montar_quadro_32x32(f5[1], alinhar_esquerda=False, delta_y=0)
     elif len(f5) == 1:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
         q_nadando2  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=-1)
