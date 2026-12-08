@@ -15,7 +15,7 @@ print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
 # D = 5: Saco de Dinheiro (coletavel)
 # Q = 6: Pedra Quebravel
 # A = 7: Agua (natacao)
-# C = 8: Coral / Parede Subaquatica (solido)
+# C = 8: Coral / Alga Subaquatica (solido)
 # T = 9: Bloco Armadilha / Caveira (quebravel -> paralisa/dano)
 LEGENDA = {
     '.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4,
@@ -23,7 +23,7 @@ LEGENDA = {
 }
 
 MAPA_MOUNT_ETERNAL = [
-    # --- TELA 1: Topo do Monte Eterno (linhas 0..13) ---
+    # --- SECAO 1: START e bloco ? (Ring) a direita (linhas 0..13) ---
     "...................." + "P" * 56,
     "...................." + "P" * 56,
     "...NN..........NN..." + "P" * 56,
@@ -39,7 +39,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPP...GGGGG.PPPPPPP" + "P" * 56,
     "PPP.....PPP...PPPPPP" + "P" * 56,
 
-    # --- TELA 2: Plataformas alternadas e blocos ? (linhas 14..27) ---
+    # --- SECAO 2: Plataformas em zigue-zague e blocos ? (linhas 14..27) ---
     "PP...............E.P" + "P" * 56,
     "P........NN......Q.P" + "P" * 56,
     "P..E.........GGGGGGP" + "P" * 56,
@@ -55,9 +55,9 @@ MAPA_MOUNT_ETERNAL = [
     "PGGGGGG...PP.......P" + "P" * 56,
     "PPPPPP.......GGGGGGP" + "P" * 56,
 
-    # --- TELA 3: Armadilha a esquerda e descida central (linhas 28..41) ---
+    # --- SECAO 3: Ghost (?) e Trap na parede esquerda (linhas 28..41) ---
     "PPPP.....NN....PPPPP" + "P" * 56,
-    "PP...............E.P" + "P" * 56,
+    "PP.........T.....E.P" + "P" * 56,
     "P.T.QQQQ.........E.P" + "P" * 56,
     "P.Q.E..Q...........P" + "P" * 56,
     "P.Q.E..Q......GGGGGP" + "P" * 56,
@@ -71,7 +71,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPP.....NN........P" + "P" * 56,
     "PPP...........QEEEQP" + "P" * 56,
 
-    # --- TELA 4: Ilhas flutuantes e colunas de dinheiro (linhas 42..55) ---
+    # --- SECAO 4: Ilhas flutuantes e colunas de dinheiro/pedras (linhas 42..55) ---
     "PP............Q...QP" + "P" * 56,
     "P........GGGGGG....P" + "P" * 56,
     "P.........PPPP.....P" + "P" * 56,
@@ -87,7 +87,7 @@ MAPA_MOUNT_ETERNAL = [
     "PP...QD..P...QQD..PP" + "P" * 56,
     "PPGGGGGG....GGGGGGPP" + "P" * 56,
 
-    # --- TELA 5: Base da montanha antes do lago (linhas 56..61) ---
+    # --- SECAO 5: Base da montanha antes do lago (linhas 56..61) ---
     "PPPPPPP........PPPPP" + "P" * 56,
     "PPPPP....NN......PPP" + "P" * 56,
     "PPP................P" + "P" * 56,
@@ -95,7 +95,7 @@ MAPA_MOUNT_ETERNAL = [
     "PP................PP" + "P" * 56,
     "PP................PP" + "P" * 56,
 
-    # --- TELA 6..9: Lago Azul Horizontal aberto e sem deadlocks (linhas 62..75) ---
+    # --- SECAO 6..9: Lago Azul Horizontal (Trap, algas, GOAL e 1-Up) (linhas 62..75) ---
     "PPAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
     "PPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP",
     "PPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP",
