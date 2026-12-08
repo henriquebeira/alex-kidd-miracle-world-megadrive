@@ -146,6 +146,7 @@ def preparar_sprites_inimigos():
                 if rw <= 38 and rh <= 20 and verdes >= 45 and laranjas < 20 and vermelhos <= 4:
                     candidatos_fish.append(c)
 
+        topo_sf = None
         if candidatos_fish:
             candidatos_fish.sort(key=lambda c: (c[1], c[0]))
             topo_sf = candidatos_fish[0][1]
@@ -172,14 +173,14 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-        # 4. KILLER FISH: anim 3 (y = 96) - peixe verde dentuco com olho amarelo e boca vermelha
+        # 4. KILLER FISH: anim 3 (y = 96) - fileira logo abaixo do SMALL FISH (verde com boca vermelha)
         candidatos_killer = []
         for c in caixas:
-            if c[0] < W * 0.50 and H * 0.25 <= c[1] <= H * 0.55:
-                rw = c[2] - c[0] + 1
-                rh = c[3] - c[1] + 1
+            if c[0] < W * 0.55 and H * 0.12 <= c[1] <= H * 0.45:
+                if topo_sf is not None and c[1] <= topo_sf + 6:
+                    continue
                 verdes, amarelos, laranjas, vermelhos = _contar_cores_caixa(enem, c)
-                if 18 <= rh <= 26 and verdes >= 55 and amarelos >= 8 and vermelhos >= 3 and laranjas < 25:
+                if verdes >= 45 and vermelhos >= 2 and laranjas < 30:
                     candidatos_killer.append(c)
 
         if candidatos_killer:
