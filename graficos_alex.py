@@ -72,7 +72,7 @@ def preparar_sprites_alex():
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
     f5 = sorted([o for o in objetos if 112 <= o["cy"] < 140], key=lambda o: o["box"][0])
 
-    def montar_quadro_32x32(obj, alinhar_esquerda=False):
+    def montar_quadro_32x32(obj, alinhar_esquerda=False, delta_y=0):
         bloco = Image.new("RGB", (32, 32), cor_fundo)
         if not obj:
             return bloco
@@ -83,7 +83,7 @@ def preparar_sprites_alex():
             off_x = 4
         else:
             off_x = max(0, (32 - rw) // 2)
-        off_y = max(0, 32 - rh)
+        off_y = max(0, min(32 - rh, (32 - rh) + delta_y))
         bpx = bloco.load()
         for ox, oy, rgb in obj["pixels"]:
             tx = off_x + (ox - min_x)
@@ -99,15 +99,13 @@ def preparar_sprites_alex():
     q_pulando   = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_socando   = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    q_nadando1  = montar_quadro_32x32(f5[0] if len(f5) > 0 else None)
-    if len(f5) == 0:
-        q_nadando1 = q_pulando.copy()
-    q_nadando2  = montar_quadro_32x32(f5[1] if len(f5) > 1 else None)
-    if len(f5) <= 1:
-        q_nadando2 = q_nadando1.copy()
-    q_soco_nado = montar_quadro_32x32(f5[2] if len(f5) > 2 else None, alinhar_esquerda=False)
-    if len(f5) <= 2:
-        q_soco_nado = q_socando.copy()
+    # Na fileira 5: f5[0] = nadando normal | f5[1] = socando na agua
+    obj_nado = f5[0] if len(f5) > 0 else (f2[2] if len(f2) > 2 else None)
+    obj_soco_nado = f5[1] if len(f5) > 1 else (f2[1] if len(f2) > 1 else None)
+
+    q_nadando1  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
+    q_nadando2  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
+    q_soco_nado = montar_quadro_32x32(obj_soco_nado, alinhar_esquerda=False, delta_y=0)
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
