@@ -7,13 +7,14 @@ CORES_ASCII = {
     'Y': 7, 'O': 8, 'W': 9, 'C': 10, 'A': 11, 'R': 12, 'E': 13, 'V': 14
 }
 
+# Grama fofa + seixos arredondados originais do Master System
 TILE_GRAMA = [
     "KKKKKKKKKKKKKKKK",
     "GLLGGLLGGLLGGLLG",
     "LLGGLLGGLLGGLLGG",
-    "LGGLLGGLLGGLLGGL",
-    "GGLLGGLLGGLLGGLL",
-    "KKKKKKKKKKKKKKKK",
+    "GLLGGLLGGLLGGLLG",
+    "KGGKKGGKKGGKKGGK",
+    ".KK..KK..KK..KK.",
     "MBBBMMKMMMMMBBMM",
     "MBBMMMKMMMMMBBMM",
     "MMMMMKSMMMMMMMKS",
@@ -26,6 +27,7 @@ TILE_GRAMA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
+# Seixos arredondados organicos (sem tijolos retos)
 TILE_TERRA = [
     "MBBBMMKMMMMMBBMM",
     "MBBMMMKMMMMMBBMM",
@@ -45,44 +47,44 @@ TILE_TERRA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
-# Rampa inclinada para direita: rocha embaixo-esquerda, ceu em cima-direita (\)
+# Rampa de teto/fundo esquerdo (\): rocha em cima-direita, ceu azul embaixo-esquerda
 TILE_RAMPA_DIR = [
-    "MBBBMMK.........",
-    "MBBMMMKK........",
-    "MMMMMKSKK.......",
-    "SSSKKKSSKK......",
-    "KKKKMBBBMKK.....",
-    "MMMKMBBMMMKK....",
-    "MMMKMMMMMMKK....",
-    "SSSKSMMMMMMKK...",
-    "KKKKSSSKKKKMKK..",
-    "MBBBMMKMMMMMMKK.",
-    "MBBMMMKMMMMMMMKK",
-    "MMMMMKSMMMMMMMKS",
-    "SSSKKKSSMMMMKKKS",
-    "KKKKMBBBMMKKMMMM",
-    "MMMKMBBMMMKKMBBM",
     "KKKKKKKKKKKKKKKK",
+    "KMBBBMMKMMMMMBBM",
+    ".KMBBMMMKMMMMMBB",
+    "..KMMMMMKSMMMMMM",
+    "...KSSSKKKSSMMMM",
+    "....KKKKMBBBMMKK",
+    ".....KMMKMBBMMMK",
+    "......KMMKMMMMMM",
+    ".......KSSKSMMMM",
+    "........KKKKSSSK",
+    ".........KMBBBMM",
+    "..........KMBBMM",
+    "...........KMMMM",
+    "............KSSS",
+    ".............KKK",
+    "................",
 ]
 
-# Rampa inclinada para esquerda: rocha embaixo-direita, ceu em cima-esquerda (/)
+# Rampa de teto/fundo direito (/): rocha em cima-esquerda, ceu azul embaixo-direita
 TILE_RAMPA_ESQ = [
-    ".........KMMMMBB",
-    "........KKMMMMBB",
-    ".......KKSKMMMMM",
-    "......KKSSKKKSSS",
-    ".....KKMBBBMKKKK",
-    "....KKMMMBBMKMMM",
-    "....KKMMMMMMKMMM",
-    "...KKMMMMMMSKSSS",
-    "..KKMKKKKSSSKKKK",
-    ".KKMMMMMMKMMBBBM",
-    "KKMMMMMMMKMMBBBM",
-    "SKMMMMMMMSKMMMMM",
-    "SKKKMMMMSSKKKSSS",
-    "MMMMKKMMBBBMKKKK",
-    "MBBMKKMMMBBMKMMM",
     "KKKKKKKKKKKKKKKK",
+    "MBBBMMKMMMMMBBMK",
+    "MBBMMMKMMMMMBBK.",
+    "MMMMMKSMMMMMMK..",
+    "SSSKKKSSMMMMK...",
+    "KKKKMBBBMMKK....",
+    "MMMKMBBMMMK.....",
+    "MMMKMMMMMK......",
+    "SSSKSMMMK.......",
+    "KKKKSSSK........",
+    "MBBBMMK.........",
+    "MBBMMK..........",
+    "MMMMK...........",
+    "SSSK............",
+    "KKK.............",
+    "................",
 ]
 
 TILE_INTERROGACAO = [
