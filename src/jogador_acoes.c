@@ -87,8 +87,9 @@ void verificarColetaItensJogador(EstadoJogador* jog)
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
 
-    u16 bx_ini = (ax + 6) / 16;
-    u16 bx_fim = (ax + 25) / 16;
+    // Tronco do Alex (10..21): alcança sacos encostados na parede ao andar, mas nao pega no mesmo frame do soco
+    u16 bx_ini = (ax + 10) / 16;
+    u16 bx_fim = (ax + 21) / 16;
     u16 by_ini = (ay + (jog->agachado ? 18 : 10)) / 16;
     u16 by_fim = (ay + 30) / 16;
 
