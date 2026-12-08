@@ -134,9 +134,16 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     if (camera_y > max_cam_y) camera_y = max_cam_y;
     if (camera_y < 0) camera_y = 0;
 
-    // Camera horizontal: acompanha o Alex no trecho aquatico para a direita
-    s16 alvo_cam_x = jog_x - 128;
-    if (alvo_cam_x > camera_x) camera_x = alvo_cam_x;
+    // Camera horizontal: trava em 0 na descida (linhas < 61) e libera no lago horizontal
+    if (jog_y < 976)
+    {
+        camera_x = 0;
+    }
+    else
+    {
+        s16 alvo_cam_x = jog_x - 144;
+        if (alvo_cam_x > camera_x) camera_x = alvo_cam_x;
+    }
 
     s16 max_cam_x = (MAPA_LARGURA * 16) - 320;
     if (camera_x > max_cam_x) camera_x = max_cam_x;
