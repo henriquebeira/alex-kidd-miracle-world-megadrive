@@ -1,125 +1,120 @@
 import os
+import glob
 
 os.makedirs("src", exist_ok=True)
 
-MAPA_ASCII_BRUTO = [
-    "....@........*..",
-    "====........====",
-    "#.*...=====....#",
-    "#.*....###.....#",
-    "#.*.......======",
-    "#...*.......###.",
-    "#..===..........",
-    "#...#........*..",
-    "#...P.......===#",
-    "#....=====...#.#",
-    "#*....###.....*#",
-    "#===..P......**#",
-    "###........====#",
-    "##..**..P...###.",
-    "##..*...........",
-    "##..*?==.......*",
-    "##..*..#...P...*",
-    "##..***#......==",
-    "##............##",
-    "##====........##",
-    "##.??.........##",
-    "##.....P....*.##",
-    "##=====....===##",
-    "##.###......#.##",
-    "##............##",
-    "##...=====S=..##",
-    "##....#####...##",
-    "##............##",
-    "##**.....P...###",
-    "##*.........====",
-    "##............##",
-    "##*.....$.....##",
-    "##*....P.....***",
-    "##===========###",
-    "####.........###",
-    "#.......*.....##",
-    "#.....=====...##",
-    "#......###....##",
-    "#==.P.......*.##",
-    "###........===##",
-    "#.$.........#.##",
-    "#.$..===......##",
-    "#.P...#....===##",
-    "#...........#.##",
-    "#...===.===.==.................................................O",
-    "#...$.$..=..*...................=======.....O.......OOOOO.....OO",
-    "#...===.===.*...................OOOOOOO.....O......O.....G....OO",
-    "#===.#...#..*...=====............OOOOO*..<..OO.....O.....G....OO",
-    "###...P.....*...OOOOO.....O.................O......O.....G..P.GF",
-    "#..$............!OOOO.....OO....G======.....O......O.....G...GG*",
-    "#..*............*O>OO.....O<O...#######.....OO.....!.....G...O.*",
-    "#..$............OOO.O.....OO....#######..<..O......O..M..G.OOO?.",
-    "#...............OO..O.....G.>..#######.....O......G.....G.OGG.O.",
-    "#...........$...OO..G.......**..#######.....O......G.....OOOG*OO",
-    "#..$............================================================",
-    "#===============################################################",
+arquivos_akmw = glob.glob("akmw_orig/src/**/*", recursive=True)
+print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
+
+LEGENDA = {
+    '.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4,
+    'D': 5, 'Q': 6, 'A': 7, 'C': 8, 'T': 9,
+    '\\': 10, '/': 11, '~': 12
+}
+
+MAPA_MOUNT_ETERNAL = [
+    # --- SECAO 1: START e bloco ? (Ring) a direita (linhas 0..13) ---
+    "...................." + "P" * 56,
+    "...................." + "P" * 56,
+    "...NN..........NN..." + "P" * 56,
+    "...........NN......." + "P" * 56,
+    "................E..." + "P" * 56,
+    "GGGGGG........GGGGGG" + "P" * 56,
+    "PPPPEP........PPPPPP" + "P" * 56,
+    "PPPPEP.GGGGGG.PPPPPP" + "P" * 56,
+    "PPPPQP.\\PPPP/.PPPPPP" + "P" * 56,
+    "PPPGGGG.\\PP/..PPPPPP" + "P" * 56,
+    "PPPPPP/...Q.....PPPP" + "P" * 56,
+    "PPPPP/....Q..GGGGGGP" + "P" * 56,
+    "PPPP/..GGGGG.PPPPPPP" + "P" * 56,
+    "PPP/...\\PPP/.\\PPPPPP" + "P" * 56,
+
+    # --- SECAO 2: Plataformas em zigue-zague com 3 blocos de altura livre (linhas 14..27) ---
+    "PP/..............E.P" + "P" * 56,
+    "P/.......NN......Q.P" + "P" * 56,
+    "P..E.........GGGGGGP" + "P" * 56,
+    "P..QQ........\\PPPPPP" + "P" * 56,
+    "PGGGGGG.........E..P" + "P" * 56,
+    "PPPPPP/..GGGG......P" + "P" * 56,
+    "PPPP/....\\PP/......P" + "P" * 56,
+    "PP/............EE..P" + "P" * 56,
+    "P....QQ......GGGGGGP" + "P" * 56,
+    "P....EQ......\\PPPPPP" + "P" * 56,
+    "P....QQ............P" + "P" * 56,
+    "P....EE..GGGG....E.P" + "P" * 56,
+    "PGGGGGG..\\PP/....Q.P" + "P" * 56,
+    "PPPPPP/......GGGGGGP" + "P" * 56,
+
+    # --- SECAO 3: Ghost (?) apoiado na plataforma e Trap na parede esquerda (linhas 28..41) ---
+    "PPPP/....NN..\\PPPPPP" + "P" * 56,
+    "PP/................P" + "P" * 56,
+    "P.T.QQQQ...........P" + "P" * 56,
+    "P.Q.E..Q......T....P" + "P" * 56,
+    "P.Q.E..Q......GGGGGP" + "P" * 56,
+    "PGGGGG.......\\PPPPPP" + "P" * 56,
+    "PPPPP/.............P" + "P" * 56,
+    "PPP/....GGGG.....E.P" + "P" * 56,
+    "PP/.....\\PP/.....E.P" + "P" * 56,
+    "P..................P" + "P" * 56,
+    "P..QE.........GGGGGP" + "P" * 56,
+    "PGGGG........\\PPPPPP" + "P" * 56,
+    "PPPP/....NN........P" + "P" * 56,
+    "PPP/..........QEEEQP" + "P" * 56,
+
+    # --- SECAO 4: Ilhas flutuantes e colunas de dinheiro/pedras (linhas 42..55) ---
+    "PP/...........Q...QP" + "P" * 56,
+    "P........GGGGGG....P" + "P" * 56,
+    "P........\\PPPP/....P" + "P" * 56,
+    "P..E............E..P" + "P" * 56,
+    "P..................P" + "P" * 56,
+    "P...GGG..GGG..GGG..P" + "P" * 56,
+    "P...\\P/..\\P/..\\P/..P" + "P" * 56,
+    "P..................P" + "P" * 56,
+    "PGGG..GGG..GGG..GGGP" + "P" * 56,
+    "PPP/..\\P/..\\P/.\\PPP" + "P" * 56,
+    "PP/..QD......EQD.\\PP" + "P" * 56,
+    "PP...QD.GGG..EQD...P" + "P" * 56,
+    "PP...QD.\\P/..QQD...P" + "P" * 56,
+    "PPGGGGGG....GGGGGGPP" + "P" * 56,
+
+    # --- SECAO 5: Base da montanha antes do lago (linhas 56..61) ---
+    "PPPPPPP/.......PPPPP" + "P" * 56,
+    "PPPPP/...NN......PPP" + "P" * 56,
+    "PPP/...............P" + "P" * 56,
+    "PP/..D........D...\\P" + "P" * 56,
+    "PP................PP" + "P" * 56,
+    "PP................PP" + "P" * 56,
+
+    # --- SECAO 6..9: Lago Azul Horizontal (linhas 62..75) ---
+    "PP~~~~~~~~~~~~~~~~~~PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+    "PPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP",
+    "PPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP",
+    "PPAAACCCCCCAAAAAAAAAAAAAAACCCCCCCCAAAAAAACAAACAAAAAAAAAACCCCCAAAAAAAACCCAAAP",
+    "PPAAACAAAACAAAAAACCCAAAAAAACCCCCACAAAAAAACAAACAAAAAAAAAACAAACAAAAAAAACAAEAAP",
+    "PPATACAAAACAAAAAAACAAAAAAAAACCCCACAAAAAAACAAACAAAAAAAAAACAAACAAAAAAAACAAEAAP",
+    "PPQEACAAAACAAAAAACCCAAAAAAAAAACCACAAAAAAACAAACAAAAAAAAAACAAACAAAAAAAACAAAAAP",
+    "PPAAACAAAAAAAAAAAAACAAAAAAAAAAACACAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAAAAAAAAAAP",
+    "PPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACAAAAAAAACCCAAAP",
+    "PPAAACAAAAAAAAAAAAACAAAAAAGGGGGGGAAAAAAAACAAACAAAAATAAAACAAACAAAAAAAACACAAAP",
+    "PPAAACAAAAACAAAAAAACAAAAAAPPPPPPPAAAAAAAACAAACAAAAQQAAAACAAACAAAAAAAACACAAAP",
+    "PPAAACAAAAACAAAEEAACAAAAAAPPPPPPPAAAAAAAACAAACAAAAQQAAAACCCCCAAACCCCACACAAAP",
+    "PPGGGGGGGGGGGGGGGGGGGGGGGGPPPPPPPGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGP",
+    "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
 ]
 
-LARGURA = 64
-ALTURA = len(MAPA_ASCII_BRUTO)
-LINHA_AGUA = 44
+LARGURA = 76
+MAPA_MOUNT_ETERNAL = [linha[:75] + "P" for linha in MAPA_MOUNT_ETERNAL]
+ALTURA = len(MAPA_MOUNT_ETERNAL)
 
-# Preenche a parede direita das linhas 0..43 ate completar 64 colunas
-MAPA_NORMALIZADO = []
-for y, linha in enumerate(MAPA_ASCII_BRUTO):
-    if len(linha) < LARGURA:
-        linha = linha + ("#" * (LARGURA - len(linha)))
-    MAPA_NORMALIZADO.append(linha[:LARGURA])
+for idx, linha in enumerate(MAPA_MOUNT_ETERNAL):
+    assert len(linha) == LARGURA, f"Linha {idx} tem tamanho {len(linha)}, esperado {LARGURA}"
 
-# Converte cada simbolo ASCII para o ID de tile do motor:
-# 0=Ceu, 1=Grama, 2=Terra, 3=Estrela/?, 5=Dinheiro, 6=Quebravel, 7=Agua, 8=Coral, 9=Caveira
-MAPA_NUMERICO = []
-inimigos_detectados = []
-spawn_x, spawn_y = 64, 0
-onigiri_x, onigiri_y = 1008, 768
-
-for y, linha in enumerate(MAPA_NORMALIZADO):
-    row = []
-    na_zona_agua = (y >= LINHA_AGUA)
-    for x, ch in enumerate(linha):
-        vazio = 7 if (na_zona_agua and x >= 15) else 0
-        if ch == '@':
-            spawn_x, spawn_y = x * 16, y * 16
-            row.append(vazio)
-        elif ch == '#':
-            row.append(2)
-        elif ch == '=':
-            row.append(1)
-        elif ch == 'O':
-            row.append(8)
-        elif ch == 'G':
-            row.append(6)
-        elif ch in ('*', '?'):
-            row.append(3)
-        elif ch == '!':
-            row.append(9)
-        elif ch == '$':
-            row.append(5)
-        elif ch == 'F':
-            onigiri_x, onigiri_y = x * 16, y * 16
-            row.append(vazio)
-        elif ch in ('P', 'S', '<', '>', 'M'):
-            inimigos_detectados.append((ch, x, y))
-            row.append(vazio)
-        else:
-            row.append(vazio)
-    MAPA_NUMERICO.append(row)
+MAPA_NUMERICO = [[LEGENDA[ch] for ch in linha] for linha in MAPA_MOUNT_ETERNAL]
 
 with open("src/mapa_fase1.h", "w") as fh:
     fh.write("#ifndef MAPA_FASE1_H\n#define MAPA_FASE1_H\n\n#include <genesis.h>\n\n")
     fh.write(f"#define MAPA_LARGURA {LARGURA}\n")
-    fh.write(f"#define MAPA_ALTURA  {ALTURA}\n")
-    fh.write(f"#define LINHA_INICIO_AGUA {LINHA_AGUA}\n")
-    fh.write(f"#define SPAWN_ALEX_X {spawn_x}\n")
-    fh.write(f"#define SPAWN_ALEX_Y {spawn_y}\n")
-    fh.write(f"#define ONIGIRI_X    {onigiri_x}\n")
-    fh.write(f"#define ONIGIRI_Y    {onigiri_y}\n\n")
+    fh.write(f"#define MAPA_ALTURA  {ALTURA}\n\n")
     fh.write("extern u8 mapa_fase1[MAPA_ALTURA][MAPA_LARGURA];\n")
     fh.write("void resetarMapaFase1(void);\n\n#endif\n")
 
@@ -135,4 +130,4 @@ with open("src/mapa_fase1.c", "w") as fc:
     fc.write("        for (u16 x = 0; x < MAPA_LARGURA; x++)\n")
     fc.write("            mapa_fase1[y][x] = MAPA_INICIAL[y][x];\n}\n")
 
-print(f"Mapa 1:1 gerado: {LARGURA}x{ALTURA} blocos | Inimigos: {len(inimigos_detectados)} | Onigiri: ({onigiri_x}, {onigiri_y})")
+print(f"Mapa completo gerado: {LARGURA}x{ALTURA} blocos!")
