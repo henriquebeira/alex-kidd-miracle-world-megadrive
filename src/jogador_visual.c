@@ -4,6 +4,7 @@
 static Sprite* alex = NULL;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
+static u8 anim_atual = 255;
 static char texto_hud[32];
 
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
@@ -23,12 +24,14 @@ void iniciarVisualJogador(const EstadoJogador* jog)
 {
     anim_timer = 0;
     anim_passo = 0;
+    anim_atual = 0;
 
     atualizarHUDJogador(jog);
 
     PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
     alex = SPR_addSprite(&spr_alex, fix32ToInt(jog->x), fix32ToInt(jog->y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
-    SPR_setAnimAndFrame(alex, 0, 0);
+    SPR_setAnim(alex, 0);
+    SPR_setFrame(alex, 0);
 }
 
 void atualizarPosicaoSpriteJogador(const EstadoJogador* jog, s16 camera_x, s16 camera_y)
@@ -45,7 +48,12 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
 {
     if (jog->fase_concluida)
     {
-        SPR_setAnimAndFrame(alex, 0, 0);
+        if (anim_atual != 0)
+        {
+            anim_atual = 0;
+            SPR_setAnim(alex, 0);
+        }
+        SPR_setFrame(alex, 0);
         return;
     }
 
@@ -61,10 +69,20 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
 
     if (jog->na_agua)
     {
+        if (anim_atual != 1)
+        {
+            anim_atual = 1;
+            anim_timer = 0;
+            anim_passo = 0;
+            SPR_setAnim(alex, 1);
+            SPR_setFrame(alex, 0);
+            return;
+        }
+
         if (jog->timer_soco > 0)
         {
             jog->timer_soco--;
-            SPR_setAnimAndFrame(alex, 1, 2);
+            SPR_setFrame(alex, 2);
         }
         else
         {
@@ -74,23 +92,36 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
                 anim_timer = 0;
                 anim_passo ^= 1;
             }
-            SPR_setAnimAndFrame(alex, 1, anim_passo);
+            SPR_setFrame(alex, anim_passo);
         }
         return;
+    }
+
+    if (anim_atual != 0)
+    {
+        anim_atual = 0;
+        anim_timer = 0;
+        anim_passo = 0;
+        SPR_setAnim(alex, 0);
     }
 
     if (jog->timer_soco > 0)
     {
         jog->timer_soco--;
-        SPR_setAnimAndFrame(alex, 0, 5);
+        SPR_setFrame(alex, 5);
     }
     else if (jog->agachado)
     {
-        SPR_setAnimAndFrame(alex, 1, 3);
+        if (anim_atual != 1)
+        {
+            anim_atual = 1;
+            SPR_setAnim(alex, 1);
+        }
+        SPR_setFrame(alex, 3);
     }
     else if (!jog->no_chao)
     {
-        SPR_setAnimAndFrame(alex, 0, 4);
+        SPR_setFrame(alex, 4);
     }
     else if (jog->vel_x != FIX32(0))
     {
@@ -100,13 +131,12 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
             anim_timer = 0;
             anim_passo = (anim_passo + 1) & 3;
         }
-        SPR_setAnimAndFrame(alex, 0, CICLO_CORRIDA[anim_passo]);
+        SPR_setFrame(alex, CICLO_CORRIDA[anim_passo]);
     }
     else
     {
         anim_timer = 0;
         anim_passo = 0;
-        SPR_setAnimAndFrame(alex, 0, 0);
+        SPR_setFrame(alex, 0);
     }
 }
-
