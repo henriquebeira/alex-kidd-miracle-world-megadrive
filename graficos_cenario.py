@@ -23,11 +23,13 @@ PALETA_INIMIGOS = [
     (255, 0, 255),    # 0: Transparente
     (0, 0, 0),        # 1: Preto contorno
     (170, 170, 0),    # 2: Verde-oliva passaro
-    (255, 255, 85),   # 3: Amarelo bico/barriga
-    (255, 0, 0),      # 4: Vermelho olho
-    (255, 255, 255),  # 5: Branco bolinho de arroz (Onigiri)
+    (255, 255, 85),   # 3: Amarelo bico / barriga / peixe
+    (255, 0, 0),      # 4: Vermelho olho / polvo
+    (255, 255, 255),  # 5: Branco bolinho de arroz (Onigiri) / brilho
     (85, 85, 85),     # 6: Alga nori escura
-] + [(0, 0, 0)] * 9
+    (255, 170, 0),    # 7: Laranja peixe-assassino
+    (255, 85, 170),   # 8: Rosa sombra polvo
+] + [(0, 0, 0)] * 7
 
 def preparar_tiles_fase1():
     pal_f1 = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
@@ -101,26 +103,50 @@ def preparar_tiles_fase1():
 
 def preparar_sprites_inimigos():
     pal_ini = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
-    spr_ini = Image.new("P", (72, 24), 0)
+    spr_ini = Image.new("P", (72, 72), 0)
     spr_ini.putpalette(pal_ini)
     di = ImageDraw.Draw(spr_ini)
 
-    # Frame 0: Passaro asa para cima
+    # --- LINHA 0 (y = 0..23): Passaro (frames 0, 1) + Onigiri (frame 2) ---
     di.ellipse([5, 7, 19, 17], fill=2, outline=1)
     di.polygon([(2, 11), (6, 9), (6, 14)], fill=3, outline=1)
     di.point((8, 10), fill=4)
     di.polygon([(10, 8), (15, 2), (18, 9)], fill=3, outline=1)
     di.line([18, 12, 22, 10], fill=1)
 
-    # Frame 1: Passaro asa para baixo
     di.ellipse([29, 7, 43, 17], fill=2, outline=1)
     di.polygon([(26, 11), (30, 9), (30, 14)], fill=3, outline=1)
     di.point((32, 10), fill=4)
     di.polygon([(34, 13), (38, 21), (42, 13)], fill=3, outline=1)
     di.line([42, 12, 46, 14], fill=1)
 
-    # Frame 2: Bolinho de arroz (Onigiri)
     di.polygon([(60, 4), (50, 21), (70, 21)], fill=5, outline=1)
     di.rectangle([56, 15, 64, 21], fill=6, outline=1)
 
+    # --- LINHA 1 (y = 24..47): Peixe-Assassino (frames 0, 1, 2) ---
+    for col, cauda_dx in enumerate([0, -2, 0]):
+        ox = col * 24
+        di.ellipse([ox + 3, 30, ox + 17, 41], fill=7, outline=1)
+        di.polygon([(ox + 16, 35), (ox + 22, 29 + cauda_dx), (ox + 22, 41 - cauda_dx)], fill=3, outline=1)
+        di.polygon([(ox + 9, 30), (ox + 13, 26), (ox + 14, 30)], fill=3, outline=1)
+        di.point((ox + 6, 33), fill=5)
+        di.point((ox + 6, 34), fill=1)
+        di.line([ox + 3, 37, ox + 8, 37], fill=1)
+
+    # --- LINHA 2 (y = 48..71): Polvo (frames 0, 1, 2) ---
+    for col, spread in enumerate([0, 2, 0]):
+        ox = col * 24
+        di.ellipse([ox + 5, 50, ox + 18, 62], fill=4, outline=1)
+        di.ellipse([ox + 7, 52, ox + 11, 55], fill=8)
+        di.rectangle([ox + 8, 56, ox + 10, 58], fill=5)
+        di.rectangle([ox + 13, 56, ox + 15, 58], fill=5)
+        di.point((ox + 9, 57), fill=1)
+        di.point((ox + 14, 57), fill=1)
+        # Tentaculos
+        di.line([ox + 7, 61, ox + 5 - spread, 68], fill=4, width=2)
+        di.line([ox + 10, 62, ox + 10, 69], fill=4, width=2)
+        di.line([ox + 13, 62, ox + 13, 69], fill=4, width=2)
+        di.line([ox + 16, 61, ox + 18 + spread, 68], fill=4, width=2)
+
     spr_ini.save("res/inimigos_sprite.png")
+
