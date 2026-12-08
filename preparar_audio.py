@@ -1,6 +1,7 @@
 import os
 import glob
 import gzip
+import shutil
 import wave
 import struct
 
@@ -14,6 +15,17 @@ for caminho_vgm in glob.glob("res/*.vgm"):
             dados_descomprimidos = fg.read()
         with open(caminho_vgm, "wb") as fout:
             fout.write(dados_descomprimidos)
+
+def garantir_vgm_valido(destino, fallback):
+    valido = False
+    if os.path.exists(destino) and os.path.getsize(destino) >= 64:
+        with open(destino, "rb") as f:
+            if f.read(4) == b"Vgm ":
+                valido = True
+    if not valido and os.path.exists(fallback):
+        shutil.copyfile(fallback, destino)
+
+garantir_vgm_valido("res/underwater.vgm", "res/main_theme.vgm")
 
 TAXA_XGM2 = 13300
 
