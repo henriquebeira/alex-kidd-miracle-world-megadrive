@@ -7,41 +7,47 @@ CORES_INI = {
     'W': 5, 'E': 6, 'O': 7, 'P': 8
 }
 
-# 1. MONSTER BIRD (asa levantada - corpo verde-oliva, bico vermelho aberto, olho branco/vermelho)
+# 1. MONSTER BIRD (frame 1 - asa esticada para tras, fiel a imagem original)
 SPR_PASSARO_1 = [
-    "...........KKKK.........",
-    "..........KYYYYK........",
-    ".........KYYYYYYK.......",
-    "....KKKK.KYYYYYYK.......",
-    "..KKGGGGKKYYYYYYK.......",
-    ".KGWWGGGGKKYYYYK........",
-    "KGGWRGGGGGGKKKK.........",
-    "KRRGGGGGGGGGGGGKK.......",
-    ".KKGGGGGGGGGGGGGGKK.....",
-    "KRRKGGGGGGGGGGGGGGGKK...",
-    ".KK.KKKKGGGGGGGGGGKK....",
-    "........KKKKKKKKKK......",
     "........................",
+    "........................",
+    ".KKKKK.........KKKKK....",
+    "KGGGGKKKK....KKGGGGYKK..",
+    ".KKGGGGGGKKKKGGGGGRRYK..",
+    "...KKGGGGGGGGGGGGGRRYWK.",
+    "....KGGGGGGGGGGGGGGKKWWK",
+    "....KGGWWGGGGGGGGGRRRKK.",
+    ".....KKWWGGGGGGGGRRRK...",
+    ".....KGGGGGGGGGGGRKK....",
+    "....KGGGGGGGGGGGKK......",
+    "...KGGKKGGGGGGKK........",
+    "....KK..KKYYKK..........",
+    ".........KYYKK..........",
+    "........KYYYYYK.........",
+    "........KKKKKKK.........",
 ]
 
-# 1b. MONSTER BIRD (asa abaixada)
+# 1b. MONSTER BIRD (frame 2 - asa levantada para cima, fiel a imagem original)
 SPR_PASSARO_2 = [
     "........................",
-    "....KKKK................",
-    "..KKGGGGKK..............",
-    ".KGWWGGGGGGKKKK.........",
-    "KGGWRGGGGGGGGGGKK.......",
-    "KRRGGGGGGGGGGGGGGKK.....",
-    ".KKGGGGGGGGGGGGGGGGKK...",
-    "KRRKGGGGGGKKKKGGGGKK....",
-    ".KK.KKKKKKYYYYKKKK......",
-    ".........KYYYYYYK.......",
-    "..........KYYYYK........",
-    "...........KKKK.........",
-    "........................",
+    "....KKKKKK..............",
+    "..KKGGGGGGKK...KKKKK....",
+    ".KGGGGGGGGGGKKKGGGGYKK..",
+    "KGGGGKKKKGGGGGGGGGRRYK..",
+    "KGGGKKKKKGGGGGGGGGRRYWK.",
+    ".KKK.....KGGGGGGGGGKKWWK",
+    ".........KGGGGGGGGRRRKK.",
+    "........KGGGGGGGGRRRK...",
+    ".......KGGGGGGGGGRKK....",
+    "......KGGGGGGGGGKK......",
+    ".....KGGKKGGGGKK........",
+    "......KK..KKYYKK........",
+    "...........KYYKK........",
+    "..........KYYYYYK.......",
+    "..........KKKKKKK.......",
 ]
 
-# 2. SMALL FISH (peixinho verde redondo da Fase 1)
+# 2. SMALL FISH (peixinho verde redondo da Fase 1 - olha para a esquerda)
 SPR_SMALL_FISH_1 = [
     "........KKKKKK..........",
     "......KKGGGGGGKK........",
