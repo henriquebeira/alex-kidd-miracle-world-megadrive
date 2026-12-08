@@ -1,3 +1,4 @@
+import os
 from PIL import Image
 from graficos_paletas import PALETA_INIMIGOS
 
@@ -6,7 +7,7 @@ CORES_INI = {
     'W': 5, 'E': 6, 'O': 7, 'P': 8
 }
 
-# 1. MONSTER BIRD (passaro verde com bico e asas amarelas - olha para a esquerda)
+# 1. MONSTER BIRD (asa levantada - fiel ao sprite original do Master System)
 SPR_PASSARO_1 = [
     ".........KKKKKK.........",
     ".......KKYYYYYYKK.......",
@@ -17,19 +18,20 @@ SPR_PASSARO_1 = [
     ".KGWWGGGGKKYYYYYYK......",
     "KGGWRGGGGGGKKKKKK.......",
     "YYYYGGGGGGGGGGGGGKK.....",
-    "KYYYGGGGGGGGGGGGGGGKK...",
+    "KRRRGGGGGGGGGGGGGGGKK...",
     ".KKKGGGGGGGGGGGGGGKK....",
     "....KKKKGGGGGGGGKK......",
     "........KKKKKKKK........",
 ]
 
+# 1b. MONSTER BIRD (asa abaixada)
 SPR_PASSARO_2 = [
     "....KKKK................",
     "..KKGGGGKK..............",
     ".KGWWGGGGKK.............",
     "KGGWRGGGGGGKKKKKK.......",
     "YYYYGGGGGGGGGGGGGKK.....",
-    "KYYYGGGGGGGGGGGGGGGKK...",
+    "KRRRGGGGGGGGGGGGGGGKK...",
     ".KKKGGGGGGGGGGGGGGKK....",
     "....KKKKGGGGGGGGKK......",
     "......KKYYYYYYYYKK......",
@@ -39,7 +41,7 @@ SPR_PASSARO_2 = [
     ".........KKKK...........",
 ]
 
-# 2. SMALL FISH (peixinho verde redondo da Fase 1 - olha para a esquerda)
+# 2. SMALL FISH (peixinho verde redondo da Fase 1)
 SPR_SMALL_FISH_1 = [
     "........KKKKKK..........",
     "......KKGGGGGGKK........",
@@ -142,6 +144,7 @@ def _colar_sprite_24x24(img_p, slot_x, slot_y, linhas):
 
 
 def preparar_sprites_inimigos():
+    os.makedirs("res", exist_ok=True)
     pal_flat = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
     spr_p = Image.new("P", (72, 72), 0)
     spr_p.putpalette(pal_flat)
