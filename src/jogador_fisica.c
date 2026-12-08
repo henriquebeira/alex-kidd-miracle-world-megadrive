@@ -215,14 +215,27 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     }
     else
     {
-        s16 off_cabeca = jog->na_agua ? 19 : 6;
+        s16 off_cabeca = jog->na_agua ? 19 : 7;
         u16 by_cabeca = (ay + off_cabeca) / 16;
-        if (by_cabeca < MAPA_ALTURA &&
-           ((bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_esq])) ||
-            (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_dir]))))
+        if (by_cabeca < MAPA_ALTURA)
         {
-            jog->y = FIX32(((by_cabeca + 1) * 16) - off_cabeca);
-            jog->vel_y = FIX32(0);
+            bool bateu_esq = (bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_esq]));
+            bool bateu_dir = (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_dir]));
+
+            // Corner-nudge: se apenas um lado da cabeca raspar na quina do teto, desliza para o lado livre
+            if (bateu_esq && !bateu_dir && (botoes & BUTTON_RIGHT))
+            {
+                jog->x += FIX32(1.5);
+            }
+            else if (bateu_dir && !bateu_esq && (botoes & BUTTON_LEFT))
+            {
+                jog->x -= FIX32(1.5);
+            }
+            else if (bateu_esq || bateu_dir)
+            {
+                jog->y = FIX32(((by_cabeca + 1) * 16) - off_cabeca);
+                jog->vel_y = FIX32(0);
+            }
         }
     }
 }
