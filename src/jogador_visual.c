@@ -59,6 +59,28 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
         SPR_setVisibility(alex, VISIBLE);
     }
 
+    // Animacao especifica de natacao quando esta na agua
+    if (jog->na_agua)
+    {
+        if (jog->timer_soco > 0)
+        {
+            jog->timer_soco--;
+            SPR_setFrame(alex, 8);
+        }
+        else
+        {
+            anim_timer++;
+            if (anim_timer >= 10)
+            {
+                anim_timer = 0;
+                anim_passo ^= 1;
+            }
+            SPR_setFrame(alex, 6 + anim_passo);
+        }
+        return;
+    }
+
+    // Animacao em terra
     if (jog->timer_soco > 0)
     {
         jog->timer_soco--;
