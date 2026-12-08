@@ -87,13 +87,13 @@ void iniciarInimigos(void)
 
 static void dispararBolhasMerman(s16 mx, s16 my)
 {
-    // Como no video original, o Merman solta bolhas que sobem verticalmente ate a superficie
+    // Como no video original, o Merman dispara duas bolhas em V para cima (esquerda e direita)
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         bolhas[b].ativa = TRUE;
-        bolhas[b].x = mx + (b == 0 ? -2 : 6);
-        bolhas[b].y = my - (b == 0 ? 4 : 14);
-        bolhas[b].vx = 0;
+        bolhas[b].x = mx + (b == 0 ? 0 : 8);
+        bolhas[b].y = my - 4;
+        bolhas[b].vx = (b == 0) ? -1 : 1;
         bolhas[b].vy = -1;
     }
 }
@@ -223,11 +223,12 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
-    // Bolhas do Merman sobem verticalmente ate a superficie da agua (y = 992)
+    // Bolhas do Merman sobem em V (diagonal para cima-esquerda e cima-direita) ate a superficie
     for (u8 b = 0; b < MAX_BOLHAS; b++)
     {
         if (!bolhas[b].ativa) continue;
 
+        bolhas[b].x += bolhas[b].vx;
         bolhas[b].y += bolhas[b].vy;
 
         if (bolhas[b].y <= 992)
