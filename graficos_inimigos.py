@@ -3,6 +3,22 @@ from collections import deque
 from PIL import Image, ImageDraw
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
+SPR_ONIGIRI = [
+    "........KKKK........",
+    ".......KWWWWK.......",
+    "......KWWWWWWK......",
+    ".....KWWWWWWWWK.....",
+    "....KWWWWWWWWWWK....",
+    "...KWWKKWWWWKKWWK...",
+    "..KWWWKKWWWWKKWWWK..",
+    ".KWWWWWWWWKKWWWWWWK.",
+    ".KWWWWWWEEEEEEWWWWK.",
+    "KWWWWWWWEEEEEEWWWWWK",
+    "KWWWWWWWEEEEEEWWWWWK",
+    "KWWWWWWWEEEEEEWWWWWK",
+    ".KKKKKKKKKKKKKKKKKK.",
+]
+
 
 def _extrair_caixas_enemies(img):
     W, H = img.size
@@ -67,7 +83,6 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
         for x in range(24):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
 
-    # Cola em escala 1:1 (24x32) sem redimensionar para manter a altura real do Merman
     ox = slot_x + max(0, (24 - rw) // 2)
     oy = slot_y + max(0, (32 - rh) // 2)
 
@@ -86,10 +101,23 @@ def _desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=PALETA_INIMIGOS[5], outline=PALETA_INIMIGOS[1])
 
 
+def _desenhar_onigiri(spr_rgb, slot_x, slot_y):
+    mapa = {'K': PALETA_INIMIGOS[1], 'W': PALETA_INIMIGOS[5], 'E': PALETA_INIMIGOS[6]}
+    dpx = spr_rgb.load()
+    for y in range(32):
+        for x in range(24):
+            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
+    ox = slot_x + 2
+    oy = slot_y + 10
+    for y, linha in enumerate(SPR_ONIGIRI):
+        for x, ch in enumerate(linha):
+            if ch in mapa:
+                dpx[ox + x, oy + y] = mapa[ch]
+
+
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
     bg_rosa = PALETA_INIMIGOS[0]
-    # 3 colunas x 3 linhas de 24x32 = 72x96 pixels
     spr_rgb = Image.new("RGB", (72, 96), bg_rosa)
 
     if os.path.exists("res/enemies_orig.png"):
@@ -125,7 +153,7 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 32)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 32)
 
-        # 3. MERMAN: linha 2 (y = 64) - altura 1:1 original (32px)
+        # 3. MERMAN: linha 2 (y = 64)
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
@@ -142,34 +170,8 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-    # Frame 2 da linha 2 (anim 2, frame 2): Bolhas disparadas pelo Merman
     _desenhar_bolhas_merman(spr_rgb, 48, 64)
-
-    # 4. ONIGIRI original extraido de items_orig.png (anim 0, frame 2)
-    if os.path.exists("res/items_orig.png"):
-        itens = Image.open("res/items_orig.png").convert("RGB")
-        iw, ih = itens.size
-        bg_it = itens.getpixel((0, 0))
-        achou_onigiri = False
-        for y in range(int(ih * 0.72), int(ih * 0.86)):
-            if achou_onigiri:
-                break
-            for x in range(int(iw * 0.25), int(iw * 0.55)):
-                bloco = itens.crop((x, y, x + 16, y + 16))
-                pxs = list(bloco.getdata())
-                brancos = sum(1 for r, g, b in pxs if r > 230 and g > 230 and b > 230)
-                pretos = sum(1 for r, g, b in pxs if r < 30 and g < 30 and b < 30)
-                if 70 <= brancos <= 125 and 35 <= pretos <= 80:
-                    bpx = bloco.load()
-                    dpx = spr_rgb.load()
-                    for by in range(16):
-                        for bx in range(16):
-                            r, g, b = bpx[bx, by]
-                            if abs(r - bg_it[0]) < 15 and abs(g - bg_it[1]) < 15 and abs(b - bg_it[2]) < 15:
-                                continue
-                            dpx[48 + 4 + bx, 8 + by] = (r, g, b)
-                    achou_onigiri = True
-                    break
+    _desenhar_onigiri(spr_rgb, 48, 0)
 
     spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
