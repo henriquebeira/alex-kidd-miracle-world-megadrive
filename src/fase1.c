@@ -12,6 +12,7 @@ static s16 ultima_col_esq = -1;
 static s16 ultima_col_dir = -1;
 static s16 ultima_lin_topo = -1;
 static s16 ultima_lin_base = -1;
+static bool musica_agua_tocando = FALSE;
 
 void atualizarBlocoNaVRAM(u16 bx, u16 by)
 {
@@ -80,6 +81,7 @@ static void atualizarStreamMapa(void)
 void iniciarFase1(u16 tile_base)
 {
     ind_tiles = tile_base;
+    musica_agua_tocando = FALSE;
 
     XGM2_stop();
     PSG_reset();
@@ -122,6 +124,18 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
     atualizarSfxFM();
     atualizarJogador(botoes, botoes_novos, camera_x, camera_y);
+
+    bool na_agua_agora = obterJogadorNaAgua();
+    if (na_agua_agora && !musica_agua_tocando)
+    {
+        musica_agua_tocando = TRUE;
+        XGM2_play(bgm_water);
+    }
+    else if (!na_agua_agora && musica_agua_tocando)
+    {
+        musica_agua_tocando = FALSE;
+        XGM2_play(musica_fase1);
+    }
 
     s16 jog_x = obterJogadorX();
     s16 jog_y = obterJogadorY();
