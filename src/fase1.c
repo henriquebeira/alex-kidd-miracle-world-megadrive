@@ -78,6 +78,15 @@ static void atualizarStreamMapa(void)
     ultima_lin_base = lin_base;
 }
 
+static void trocarMusicaFase(const u8* faixa)
+{
+    XGM2_stop();
+    PSG_reset();
+    XGM2_play(faixa);
+    XGM2_setPSGVolume(75);
+    XGM2_setFMVolume(100);
+}
+
 void iniciarFase1(u16 tile_base)
 {
     ind_tiles = tile_base;
@@ -129,12 +138,12 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     if (na_agua_agora && !musica_agua_tocando)
     {
         musica_agua_tocando = TRUE;
-        XGM2_play(bgm_water);
+        trocarMusicaFase(bgm_water);
     }
     else if (!na_agua_agora && musica_agua_tocando)
     {
         musica_agua_tocando = FALSE;
-        XGM2_play(musica_fase1);
+        trocarMusicaFase(musica_fase1);
     }
 
     s16 jog_x = obterJogadorX();
