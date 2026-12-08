@@ -1,7 +1,7 @@
 #include "inimigos.h"
 #include "resources.h"
 
-#define TOTAL_INIMIGOS 11
+#define TOTAL_INIMIGOS 18
 #define MAX_BOLHAS 2
 #define INIMIGO_KILLER_FISH 3
 
@@ -30,7 +30,6 @@ typedef struct {
     bool ativa;
 } BolhaMerman;
 
-// Onda senoidal suave (amplitude +/- 8 pixels) para o nado do Killer Fish
 static const s8 ONDA_SENO[16] = {
     0, 3, 6, 7, 8, 7, 6, 3, 0, -3, -6, -7, -8, -7, -6, -3
 };
@@ -49,17 +48,26 @@ void iniciarInimigos(void)
     PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
 
     const s16 configs[TOTAL_INIMIGOS][5] = {
-        { INIMIGO_PASSARO,      136,  216,   64,  216 },
-        { INIMIGO_PASSARO,      160,  360,   48,  224 },
-        { INIMIGO_PASSARO,      128,  536,   96,  216 },
-        { INIMIGO_PASSARO,      120,  736,   48,  224 },
-        { INIMIGO_PEIXE,         64, 1120,   48,   96 },
-        { INIMIGO_PEIXE,        240, 1088,  208,  272 },
-        { INIMIGO_PEIXE,        256, 1136,  224,  288 },
-        { INIMIGO_PEIXE,        560, 1056,  512,  592 },
-        { INIMIGO_PEIXE,        528, 1136,  496,  592 },
-        { INIMIGO_POLVO,        832, 1120, 1040, 1152 },
-        { INIMIGO_KILLER_FISH, 1024, 1040,  960, 1088 }
+        // Montanha (11 Monster Birds alinhados com as 8 capturas)
+        { INIMIGO_PASSARO,      72,  256,   48,  144 },
+        { INIMIGO_PASSARO,     152,  336,  112,  224 },
+        { INIMIGO_PASSARO,      80,  552,   64,  112 },
+        { INIMIGO_PASSARO,     112,  600,   64,  176 },
+        { INIMIGO_PASSARO,      96,  720,   64,  160 },
+        { INIMIGO_PASSARO,     112,  792,   64,  176 },
+        { INIMIGO_PASSARO,     152,  864,   96,  208 },
+        { INIMIGO_PASSARO,     144,  936,   64,  224 },
+        { INIMIGO_PASSARO,     104, 1008,   48,  160 },
+        { INIMIGO_PASSARO,      48, 1112,   32,   96 },
+        { INIMIGO_PASSARO,      72, 1192,   32,  112 },
+        // Lago (3 Small Fish + 2 Small Fish + Merman + Killer Fish)
+        { INIMIGO_PEIXE,        64, 1120,   48,   96 },
+        { INIMIGO_PEIXE,       240, 1088,  208,  272 },
+        { INIMIGO_PEIXE,       256, 1136,  224,  288 },
+        { INIMIGO_PEIXE,       560, 1056,  512,  592 },
+        { INIMIGO_PEIXE,       528, 1136,  496,  592 },
+        { INIMIGO_POLVO,       832, 1120, 1040, 1152 },
+        { INIMIGO_KILLER_FISH,1024, 1040,  960, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
@@ -190,7 +198,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].dir = -1;
             }
 
-            // Movimento senoidal suave no eixo Y para o Killer Fish
             if (inimigos[i].tipo == INIMIGO_KILLER_FISH)
             {
                 if ((anim_timer & 3) == 0)
