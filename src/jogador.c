@@ -18,6 +18,7 @@ void iniciarJogador(void)
     jog.no_chao = FALSE;
     jog.olhando_esquerda = FALSE;
     jog.na_agua = FALSE;
+    jog.agachado = FALSE;
     jog.fase_concluida = FALSE;
     jog.timer_soco = 0;
     jog.timer_invencivel = 0;
@@ -71,6 +72,8 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
         jog.timer_entrada_agua--;
     }
 
+    jog.agachado = (!jog.na_agua && jog.no_chao && (botoes & BUTTON_DOWN));
+
     processarSocoJogador(&jog, botoes_novos);
     atualizarFisicaJogador(&jog, botoes, botoes_novos, camera_x, camera_y);
     verificarColetaItensJogador(&jog);
@@ -78,8 +81,11 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     ax = fix32ToInt(jog.x);
     ay = fix32ToInt(jog.y);
 
+    // Se estiver agachado, desloca a hitbox do corpo 10px para baixo para desviar de inimigos altos
+    s16 ay_colisao = jog.agachado ? (ay + 10) : ay;
+
     bool acertou_inimigo = FALSE, levou_dano = FALSE, pegou_bolinho = FALSE;
-    atualizarInimigos(camera_x, camera_y, ax, ay, (jog.timer_soco > 0), jog.olhando_esquerda,
+    atualizarInimigos(camera_x, camera_y, ax, ay_colisao, (jog.timer_soco > 0), jog.olhando_esquerda,
                       &acertou_inimigo, &levou_dano, &pegou_bolinho);
 
     if (acertou_inimigo)
@@ -105,3 +111,4 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 
     atualizarAnimacaoJogador(&jog);
 }
+
