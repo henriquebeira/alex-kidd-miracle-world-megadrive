@@ -80,22 +80,14 @@ def preparar_sprites_alex():
         rw = max_x - min_x + 1
         rh = max_y - min_y + 1
 
-        # Se o sprite exceder 32px de largura (ex.: 33px), ajusta para caber inteiro sem cortar a ponta
+        # Mantem escala 1:1 sem distorcer o rosto; se rw > 32, desloca pela esquerda
         if rw > 32:
-            temp = Image.new("RGB", (rw, 32), cor_fundo)
-            off_y = max(0, min(32 - rh, (32 - rh) + delta_y))
-            tpx = temp.load()
-            for ox, oy, rgb in obj["pixels"]:
-                tx = ox - min_x
-                ty = off_y + (oy - min_y)
-                if 0 <= tx < rw and 0 <= ty < 32:
-                    tpx[tx, ty] = rgb
-            return temp.resize((32, 32), Image.NEAREST)
-
-        if alinhar_esquerda:
+            off_x = -(rw - 32)
+        elif alinhar_esquerda:
             off_x = 0 if rw >= 30 else 2
         else:
             off_x = max(0, (32 - rw) // 2)
+
         off_y = max(0, min(32 - rh, (32 - rh) + delta_y))
         bpx = bloco.load()
         for ox, oy, rgb in obj["pixels"]:
