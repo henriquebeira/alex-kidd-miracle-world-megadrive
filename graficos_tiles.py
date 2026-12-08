@@ -64,6 +64,25 @@ TILE_INTERROGACAO = [
     "KKKKKKKKKKKKKKKK",
 ]
 
+TILE_SACO_DINHEIRO = [
+    "................",
+    ".....KKKKKK.....",
+    "....KYYYYYYK....",
+    ".....KKKKKK.....",
+    "....KYYYYYYK....",
+    "...KYYYYYYYYK...",
+    "..KYYWYYYYYYOK..",
+    ".KYYWYYYYYYYYOK.",
+    ".KYYYYVYYVYYYOK.",
+    ".KYYYYYYYYYYYOK.",
+    ".KYYYYVYYVYYYOK.",
+    "..KYYYYYYYYOOK..",
+    "...KKOOOOOOKK...",
+    ".....KKKKKK.....",
+    "................",
+    "................",
+]
+
 TILE_PEDRA_QUEBRAVEL = [
     "....KKKKKKKK....",
     "..KKBBBBBBBBKK..",
@@ -129,17 +148,6 @@ def _desenhar_grade_16x16(img_p, y_offset, linhas):
             px[x, y_offset + y] = CORES_ASCII.get(ch, 0)
 
 
-def _limpar_fundo_transparente(bloco_rgb, cor_substituta):
-    bg = bloco_rgb.getpixel((0, 0))
-    px = bloco_rgb.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b = px[x, y]
-            if abs(r - bg[0]) < 20 and abs(g - bg[1]) < 20 and abs(b - bg[2]) < 20:
-                px[x, y] = cor_substituta
-    return bloco_rgb
-
-
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
     tiles_base = Image.new("P", (16, 160), 0)
@@ -165,25 +173,7 @@ def preparar_tiles_fase1():
         for x, ch in enumerate(linha):
             px[x, 67 + y] = CORES_ASCII.get(ch, 0)
 
-    saco = [
-        ".....KKKKKK.....",
-        "....KYYYYYYK....",
-        ".....KKKKKK.....",
-        "....KYYYYYYK....",
-        "...KYYYYYYYYK...",
-        "..KYYWYYYYYYOK..",
-        ".KYYWYYYYYYYYOK.",
-        ".KYYYYVYYVYYYOK.",
-        ".KYYYYYYYYYYYOK.",
-        ".KYYYYVYYVYYYOK.",
-        "..KYYYYYYYYOOK..",
-        "...KKOOOOOOKK...",
-        ".....KKKKKK.....",
-    ]
-    for y, linha in enumerate(saco):
-        for x, ch in enumerate(linha):
-            px[x, 82 + y] = CORES_ASCII.get(ch, 0)
-
+    _desenhar_grade_16x16(tiles_base, 80, TILE_SACO_DINHEIRO)
     _desenhar_grade_16x16(tiles_base, 96, TILE_PEDRA_QUEBRAVEL)
 
     for y in range(112, 128):
@@ -197,7 +187,7 @@ def preparar_tiles_fase1():
 
     tiles_rgb = tiles_base.convert("RGB")
 
-    # Extrai o bloco ? original e o bloco caveira original da coluna PRIZE/MAGIC (sem texto perto)
+    # Extrai o bloco ? original e o bloco caveira original da coluna PRIZE/MAGIC de tiles_orig.png
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
@@ -222,24 +212,5 @@ def preparar_tiles_fase1():
                     tiles_rgb.paste(bloco, (0, 144))
                     achou_caveira = True
 
-    # Extrai o Saco de Dinheiro ($) original da barra de itens em items_orig.png
-    if os.path.exists("res/items_orig.png"):
-        itens = Image.open("res/items_orig.png").convert("RGB")
-        iw, ih = itens.size
-        for y in range(int(ih * 0.72), int(ih * 0.86)):
-            achou_saco = False
-            for x in range(int(iw * 0.10), int(iw * 0.45)):
-                bloco = itens.crop((x, y, x + 16, y + 16))
-                pxs = list(bloco.getdata())
-                brancos = sum(1 for r, g, b in pxs if r > 230 and g > 230 and b > 230)
-                pretos = sum(1 for r, g, b in pxs if r < 30 and g < 30 and b < 30)
-                if 55 <= brancos <= 115 and 35 <= pretos <= 85:
-                    tiles_rgb.paste(_limpar_fundo_transparente(bloco.copy(), PALETA_FASE1[0]), (0, 80))
-                    achou_saco = True
-                    break
-            if achou_saco:
-                break
-
     tiles_p = mapear_para_paleta(tiles_rgb, PALETA_FASE1, indice_transparente=None)
     tiles_p.save("res/tiles_fase1.png")
-
