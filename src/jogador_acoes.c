@@ -21,7 +21,7 @@ static bool tentarQuebrarBlocoNaPosicao(EstadoJogador* jog, s16 px, s16 py)
     if (!blocoEhQuebravel(mapa_fase1[by][bx])) return FALSE;
 
     u8 tipo_antigo = mapa_fase1[by][bx];
-    u8 bloco_vazio = (by >= LINHA_INICIO_AGUA && bx >= 15) ? 7 : 0;
+    u8 bloco_vazio = (by >= 62) ? 7 : 0;
 
     if (tipo_antigo == 3)
     {
@@ -101,7 +101,7 @@ void verificarColetaItensJogador(EstadoJogador* jog)
         {
             if (mapa_fase1[by][bx] == 5)
             {
-                mapa_fase1[by][bx] = (by >= LINHA_INICIO_AGUA && bx >= 15) ? 7 : 0;
+                mapa_fase1[by][bx] = (by >= 62) ? 7 : 0;
                 atualizarBlocoNaVRAM(bx, by);
                 jog->dinheiro += 20;
                 atualizarHUDJogador(jog);
