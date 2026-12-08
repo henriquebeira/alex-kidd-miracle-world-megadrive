@@ -31,11 +31,11 @@ void iniciarInimigos(void)
         { INIMIGO_PASSARO,  160,  360,   48,  224 },
         { INIMIGO_PASSARO,  128,  536,   96,  216 },
         { INIMIGO_PASSARO,  120,  736,   48,  224 },
-        { INIMIGO_PEIXE,    448, 1088,  416,  528 },
-        { INIMIGO_POLVO,    568, 1072, 1024, 1144 },
-        { INIMIGO_PEIXE,    760, 1080,  720,  816 },
-        { INIMIGO_POLVO,    864, 1060, 1024, 1144 },
-        { INIMIGO_PEIXE,    980, 1088,  928, 1056 }
+        { INIMIGO_PEIXE,    128, 1136,   96,  192 },
+        { INIMIGO_PEIXE,    336, 1104,  288,  384 },
+        { INIMIGO_PEIXE,    384, 1152,  320,  432 },
+        { INIMIGO_POLVO,    864, 1104, 1040, 1160 },
+        { INIMIGO_PEIXE,   1024, 1056,  976, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
