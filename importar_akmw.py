@@ -29,7 +29,7 @@ MAPA_MOUNT_ETERNAL = [
     "PPPP/..GGGGG.PPPPPPP" + "P" * 56,
     "PPP/...\\PPP/.\\PPPPPP" + "P" * 56,
 
-    # --- SECAO 2: Plataformas em zigue-zague e blocos ? (linhas 14..27) ---
+    # --- SECAO 2: Plataformas em zigue-zague com 3 blocos de altura livre (linhas 14..27) ---
     "PP/..............E.P" + "P" * 56,
     "P/.......NN......Q.P" + "P" * 56,
     "P..E.........GGGGGGP" + "P" * 56,
@@ -78,9 +78,9 @@ MAPA_MOUNT_ETERNAL = [
     "PPGGGGGG....GGGGGGPP" + "P" * 56,
 
     # --- SECAO 5: Base da montanha antes do lago (linhas 56..61) ---
-    "PPPPPPP/......\\PPPPP" + "P" * 56,
-    "PPPPP/...NN..\\...PPP" + "P" * 56,
-    "PPP/........\\......P" + "P" * 56,
+    "PPPPPPP/.......PPPPP" + "P" * 56,
+    "PPPPP/...NN......PPP" + "P" * 56,
+    "PPP/...............P" + "P" * 56,
     "PP/..D........D...\\P" + "P" * 56,
     "PP................PP" + "P" * 56,
     "PP................PP" + "P" * 56,
