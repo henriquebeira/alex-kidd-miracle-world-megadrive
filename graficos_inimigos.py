@@ -46,7 +46,8 @@ def _contar_cores_caixa(img, box):
     verdes = sum(1 for r, g, b in pxs if g > r + 25 and g > b + 25)
     amarelos = sum(1 for r, g, b in pxs if r > 180 and g > 180 and b < 90)
     laranjas = sum(1 for r, g, b in pxs if r > 180 and 70 <= g <= 170 and b < 70)
-    return verdes, amarelos, laranjas
+    vermelhos = sum(1 for r, g, b in pxs if r > 190 and g < 60 and b < 60)
+    return verdes, amarelos, laranjas, vermelhos
 
 
 def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
@@ -86,7 +87,7 @@ def preparar_sprites_inimigos():
         W, H = enem.size
         caixas = _extrair_caixas_enemies(enem)
 
-        # 1. MONSTER BIRD: primeira fileira do topo (exatamente como estava antes)
+        # 1. MONSTER BIRD: primeira fileira do topo
         birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
         if birds:
             topo_b = min(c[1] for c in birds)
@@ -95,14 +96,14 @@ def preparar_sprites_inimigos():
                 b = birds[min(i, len(birds) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-        # 2. SMALL FISH: caixa verde pequena (largura total <= 38px, altura <= 20px)
+        # 2. SMALL FISH: peixe verde sem boca vermelha (vermelhos <= 4)
         candidatos_fish = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
                 rw = c[2] - c[0] + 1
                 rh = c[3] - c[1] + 1
-                verdes, _, laranjas = _contar_cores_caixa(enem, c)
-                if rw <= 38 and rh <= 20 and verdes >= 40 and laranjas < 20:
+                verdes, _, laranjas, vermelhos = _contar_cores_caixa(enem, c)
+                if rw <= 38 and rh <= 20 and verdes >= 45 and laranjas < 20 and vermelhos <= 4:
                     candidatos_fish.append(c)
 
         if candidatos_fish:
@@ -114,12 +115,12 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 24)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 24)
 
-        # 3. MERMAN: mini-boss alto (altura >= 21px) com corpo verde e peito amarelo (sem pegar o Ox laranja)
+        # 3. MERMAN: mini-boss verde com peito amarelo
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
                 rh = c[3] - c[1] + 1
-                verdes, amarelos, laranjas = _contar_cores_caixa(enem, c)
+                verdes, amarelos, laranjas, _ = _contar_cores_caixa(enem, c)
                 if rh >= 21 and verdes >= 50 and amarelos >= 25 and laranjas < 30:
                     candidatos_merman.append(c)
 
