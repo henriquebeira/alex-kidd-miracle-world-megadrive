@@ -21,7 +21,7 @@ static bool tentarQuebrarBlocoNaPosicao(EstadoJogador* jog, s16 px, s16 py)
     if (!blocoEhQuebravel(mapa_fase1[by][bx])) return FALSE;
 
     u8 tipo_antigo = mapa_fase1[by][bx];
-    u8 bloco_vazio = (by >= 62) ? 7 : 0;
+    u8 bloco_vazio = (by >= LINHA_INICIO_AGUA && bx >= 15) ? 7 : 0;
 
     if (tipo_antigo == 3)
     {
@@ -87,7 +87,6 @@ void verificarColetaItensJogador(EstadoJogador* jog)
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
 
-    // Tronco do Alex (10..21): alcança sacos encostados na parede ao andar, mas nao pega no mesmo frame do soco
     u16 bx_ini = (ax + 10) / 16;
     u16 bx_fim = (ax + 21) / 16;
     u16 by_ini = (ay + (jog->agachado ? 18 : 10)) / 16;
@@ -102,7 +101,7 @@ void verificarColetaItensJogador(EstadoJogador* jog)
         {
             if (mapa_fase1[by][bx] == 5)
             {
-                mapa_fase1[by][bx] = (by >= 62) ? 7 : 0;
+                mapa_fase1[by][bx] = (by >= LINHA_INICIO_AGUA && bx >= 15) ? 7 : 0;
                 atualizarBlocoNaVRAM(bx, by);
                 jog->dinheiro += 20;
                 atualizarHUDJogador(jog);
