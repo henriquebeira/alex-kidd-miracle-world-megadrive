@@ -6,19 +6,6 @@ os.makedirs("src", exist_ok=True)
 arquivos_akmw = glob.glob("akmw_orig/src/**/*", recursive=True)
 print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
 
-# Legenda de blocos (16x16 px cada):
-# . = 0: Ceu / Vazio
-# G = 1: Grama (solido)
-# P = 2: Pedra / Terra (solido)
-# E = 3: Bloco Estrela / ? (quebravel -> vira dinheiro)
-# N = 4: Nuvem (fundo)
-# D = 5: Saco de Dinheiro (coletavel)
-# Q = 6: Pedra Quebravel
-# A = 7: Agua (natacao)
-# C = 8: Coral / Alga Subaquatica (solido)
-# T = 9: Bloco Armadilha / Caveira (quebravel -> paralisa/dano)
-# \ = 10: Rampa inclinada direita (solido)
-# / = 11: Rampa inclinada esquerda (solido)
 LEGENDA = {
     '.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4,
     'D': 5, 'Q': 6, 'A': 7, 'C': 8, 'T': 9,
@@ -35,9 +22,9 @@ MAPA_MOUNT_ETERNAL = [
     "GGGGGG........GGGGGG" + "P" * 56,
     "PPPPEP........PPPPPP" + "P" * 56,
     "PPPPEP.GGGGGG.PPPPPP" + "P" * 56,
-    "PPPPQP.\\PPPP/.PPPPPP" + "P" * 56,
+    "PPPPQP..PPPP..PPPPPP" + "P" * 56,
     "PPPGGGG.\\PP/..PPPPPP" + "P" * 56,
-    "PPPPPP\\...Q..../PPPP" + "P" * 56,
+    "PPPPPP\\...Q.....PPPP" + "P" * 56,
     "PPPPP\\....Q..GGGGGGP" + "P" * 56,
     "PPPP\\..GGGGG.PPPPPPP" + "P" * 56,
     "PPP\\...\\PPP/./PPPPPP" + "P" * 56,
@@ -47,22 +34,22 @@ MAPA_MOUNT_ETERNAL = [
     "P\\.......NN......Q.P" + "P" * 56,
     "P..E.........GGGGGGP" + "P" * 56,
     "P..QQ......../PPPPPP" + "P" * 56,
-    "PGGGGGG......../E..P" + "P" * 56,
-    "PPPPPP\\..GGGG..../.P" + "P" * 56,
-    "PPPP\\....\\PP/..../.P" + "P" * 56,
+    "PGGGGGG.........E..P" + "P" * 56,
+    "PPPPPP\\..GGGG......P" + "P" * 56,
+    "PPPP\\....\\PP/......P" + "P" * 56,
     "PP\\............EE..P" + "P" * 56,
     "P....QQ......GGGGGGP" + "P" * 56,
     "P....EQ....../PPPPPP" + "P" * 56,
     "P....QQ...../......P" + "P" * 56,
     "P....EE..GGGG....E.P" + "P" * 56,
-    "PGGGGGG..\\PP/..../.P" + "P" * 56,
+    "PGGGGGG..\\PP/......P" + "P" * 56,
     "PPPPPP\\......GGGGGGP" + "P" * 56,
 
     # --- SECAO 3: Ghost (?) e Trap na parede esquerda (linhas 28..41) ---
     "PPPP\\....NN../PPPPPP" + "P" * 56,
     "PP\\........T.....E.P" + "P" * 56,
     "P.T.QQQQ.........E.P" + "P" * 56,
-    "P.Q.E..Q........../P" + "P" * 56,
+    "P.Q.E..Q...........P" + "P" * 56,
     "P.Q.E..Q......GGGGGP" + "P" * 56,
     "PGGGGG......./PPPPPP" + "P" * 56,
     "PPPPP\\....../......P" + "P" * 56,
