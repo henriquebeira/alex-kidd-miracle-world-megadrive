@@ -11,7 +11,6 @@ static const fix32 FORCA_PULO_CURTO = FIX32(-3.8);
 static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
 static const fix32 VEL_MAX = FIX32(2.2);
 static const fix32 VEL_MAX_AGUA = FIX32(1.55);
-static const fix32 IMPULSO_NADO_X = FIX32(2.35);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
@@ -25,7 +24,7 @@ static bool blocoEhChaoOuTeto(u8 id)
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11);
 }
 
-static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_x)
+static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 camera_x)
 {
     fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
 
@@ -49,13 +48,7 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, u16 bot
     }
     else
     {
-        // Impulso horizontal rapido ao apertar C/A dentro da agua (igual ao Master System)
-        if (jog->na_agua && (botoes_novos & (BUTTON_C | BUTTON_A)))
-        {
-            jog->vel_x = jog->olhando_esquerda ? -IMPULSO_NADO_X : IMPULSO_NADO_X;
-            tocarSfxPuloCurto();
-        }
-        else if (botoes & BUTTON_LEFT)
+        if (botoes & BUTTON_LEFT)
         {
             jog->vel_x -= ACELERACAO;
             if (jog->vel_x < -limite_vel_x) jog->vel_x = -limite_vel_x;
@@ -148,26 +141,22 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
         if (botoes & BUTTON_DOWN)
         {
-            // Segura para baixo para mergulhar
             jog->vel_y += FIX32(0.16);
             if (jog->vel_y > VEL_MERGULHO) jog->vel_y = VEL_MERGULHO;
         }
         else if (botoes & BUTTON_UP)
         {
-            // Segura para cima para subir mais rapido
             jog->vel_y -= FIX32(0.16);
             if (jog->vel_y < VEL_SUBIDA_AGUA) jog->vel_y = VEL_SUBIDA_AGUA;
         }
         else
         {
-            // Sem apertar cima/baixo, o Alex boia suavemente para a superficie
             jog->vel_y += FLUTUACAO_AGUA;
             if (jog->vel_y < FIX32(-0.75)) jog->vel_y = FIX32(-0.75);
         }
 
         jog->y += jog->vel_y;
 
-        // Limite da superficie da agua (linha 62 = y 992 -> mantem o corpo boiando na superficie)
         s16 superficie_y = (62 * 16) - 10;
         if (jog->y < FIX32(superficie_y))
         {
@@ -272,6 +261,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
 void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 {
-    atualizarMovimentoHorizontal(jog, botoes, botoes_novos, camera_x);
+    atualizarMovimentoHorizontal(jog, botoes, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
