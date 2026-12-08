@@ -1,87 +1,196 @@
-import os
-from PIL import Image, ImageDraw
+from PIL import Image
 from graficos_paletas import PALETA_FASE1, mapear_para_paleta
+
+# Mapa de cores por caractere para sprites 16x16 pixel-perfect:
+# . = 0 (ceu)     K = 1 (preto)      G = 2 (verde escuro)  L = 3 (verde claro)
+# M = 4 (marrom)  S = 5 (marrom esc) B = 6 (bege claro)    Y = 7 (amarelo)
+# O = 8 (laranja) W = 9 (branco)     C = 10 (azul claro)   A = 11 (agua)
+# R = 12 (roxo)   E = 13 (musgo esc) V = 14 (vermelho)
+CORES_ASCII = {
+    '.': 0, 'K': 1, 'G': 2, 'L': 3, 'M': 4, 'S': 5, 'B': 6,
+    'Y': 7, 'O': 8, 'W': 9, 'C': 10, 'A': 11, 'R': 12, 'E': 13, 'V': 14
+}
+
+TILE_GRAMA = [
+    "KKKKKKKKKKKKKKKK",
+    "GLLGGLLGGLLGGLLG",
+    "LLGGLLGGLLGGLLGG",
+    "LGGLLGGLLGGLLGGL",
+    "GGLLGGLLGGLLGGLL",
+    "GLLGGLLGGLLGGLLG",
+    "KKKKKKKKKKKKKKKK",
+    "MMMMSSMMMMSSMMMM",
+    "MMMBBMMMMBBMMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "SSMMMMSSMMMMSSMM",
+    "MMMMMMMBBMMMMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "MMBBMMMMMMBBMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "SSMMMMSSMMMMSSMM",
+]
+
+TILE_TERRA = [
+    "KMMMMMMKMMMMMMMK",
+    "MBBBBBMKMBBBBBMK",
+    "MBMMMMMKMBMMMMMK",
+    "MBMMMMMKMBMMMMMK",
+    "MMMMSSSKMMMMSSSK",
+    "KKKKKKKKKKKKKKKK",
+    "MMMKKMMMMMMKKMMM",
+    "MBBMKMBBBBBMKMBB",
+    "MBMMKMBMMMMMKMBM",
+    "MMMMKMMMMSSSKMMM",
+    "KKKKKKKKKKKKKKKK",
+    "MMMMMMKMMMMMMKMM",
+    "MBBBBBKMBBBBBKMB",
+    "MBMMMMKMBMMMMKMB",
+    "MMMMSSKMMMMSSKMM",
+    "KKKKKKKKKKKKKKKK",
+]
+
+TILE_INTERROGACAO = [
+    "KKKKKKKKKKKKKKKK",
+    "KYYYYYYYYYYYYYYO",
+    "KYWWWWWWWWWWWWYO",
+    "KYWYYKKKKKYYYYYO",
+    "KYWYKKAAAKKYYYYO",
+    "KYWYKAAYAAKYYYYO",
+    "KYWYKKYYAAKYYYYO",
+    "KYWYYYYKAAKYYYYO",
+    "KYWYYYKKAAKYYYYO",
+    "KYWYYYKAAKYYYYYO",
+    "KYWYYYKKKKYYYYYO",
+    "KYWYYYYYYYYYYYYO",
+    "KYWYYYKKKKYYYYYO",
+    "KYWYYYKAAKYYYYYO",
+    "KYOOOOOKKOOOOOOO",
+    "KKKKKKKKKKKKKKKK",
+]
+
+TILE_PEDRA_QUEBRAVEL = [
+    "....KKKKKKKK....",
+    "..KKBBBBBBBBKK..",
+    ".KBBWWWWWWWWBBK.",
+    "KBWWBBBBBBBBMMBK",
+    "KBWBBBBBBBBMMMMK",
+    "KBBBBBBBBMMMMMMK",
+    "KBBBBBBBMMMMMMMK",
+    "KBBBBBBMMMMMMMMK",
+    "KBBBBMMMMMMMMSSK",
+    "KBBBMMMMMMMMSSSK",
+    "KBBMMMMMMMMSSSSK",
+    "KBMMMMMMMMSSSSSK",
+    ".KMMMMMMMSSSSSK.",
+    "..KKSSSSSSSKKK..",
+    "....KKKKKKKK....",
+    "................",
+]
+
+TILE_ALGA_CORAL = [
+    "AAKKAAKKKKAAKKAA",
+    "AKLLKKLLLLKKLLKA",
+    "KLLLLGLLLLGLLLLK",
+    "KLGLLGLLLLGLLGLK",
+    "KLGLLGGLLGGLLGLK",
+    "KKGGLLGGGGLLGGKK",
+    "AKKGGGGGGGGGGKKA",
+    "KLLGGGGGGGGGGLLK",
+    "KLGGLGGGGGGLLGLK",
+    "KLGGLLGGGGLLGGLK",
+    "KKGGLLGGGGLLGGKK",
+    "AKKGGGGGGGGGGKKA",
+    "KLLGGEEEEEEGGLLK",
+    "KLGGGEEEEEEGGGLK",
+    "AKGGGGEEEEGGGGKA",
+    "AAKKKKKKKKKKKKAA",
+]
+
+TILE_CAVEIRA = [
+    "KKKKKKKKKKKKKKKK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRKKKKKKKKKRRRK",
+    "KRKWWWWWWWWWKRKK",
+    "KRKWWWWWWWWWKRKK",
+    "KRKWKKWWWKKWKRKK",
+    "KRKWKKWWWKKWKRKK",
+    "KRKWWWWKWWWWKRKK",
+    "KRRKWWWWWWWKRKKK",
+    "KRRRKWWKWWKRKKKK",
+    "KRRRRKKKKKRRKKKK",
+    "KRRRRKWWWKRKKKKK",
+    "KRRRRKKKKKRRRRKK",
+    "KRRRRRRRRRRRRRKK",
+    "KKKKKKKKKKKKKKKK",
+    "KKKKKKKKKKKKKKKK",
+]
+
+
+def _desenhar_grade_16x16(img_p, y_offset, linhas):
+    px = img_p.load()
+    for y, linha in enumerate(linhas):
+        for x, ch in enumerate(linha[:16]):
+            px[x, y_offset + y] = CORES_ASCII.get(ch, 0)
 
 
 def preparar_tiles_fase1():
-    tiles_rgb = Image.new("RGB", (16, 160), PALETA_FASE1[0])
-    d = ImageDraw.Draw(tiles_rgb)
+    pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
+    tiles_p = Image.new("P", (16, 160), 0)
+    tiles_p.putpalette(pal_flat)
+    px = tiles_p.load()
 
-    # Bloco 1 (16..31): Grama diagonal + terra
-    d.rectangle([0, 16, 15, 31], fill=PALETA_FASE1[4])
-    d.rectangle([0, 16, 15, 22], fill=PALETA_FASE1[2])
-    for x in range(0, 16, 4):
-        d.line([x, 17, x + 2, 21], fill=PALETA_FASE1[3])
-    d.line([0, 16, 15, 16], fill=PALETA_FASE1[1])
-    d.line([0, 23, 15, 23], fill=PALETA_FASE1[1])
-    for bx, by in [(2, 25), (9, 26), (5, 29), (12, 29)]:
-        d.rectangle([bx, by, bx + 2, by + 1], fill=PALETA_FASE1[5])
-
-    # Bloco 2 (32..47): Pedra / Terra organica
-    d.rectangle([0, 32, 15, 47], fill=PALETA_FASE1[5])
-    for rx0, ry0, rx1, ry1 in [(1, 33, 7, 39), (9, 33, 14, 39), (1, 41, 5, 46), (7, 41, 14, 46)]:
-        d.rectangle([rx0, ry0, rx1, ry1], fill=PALETA_FASE1[4], outline=PALETA_FASE1[1])
-        d.line([rx0 + 1, ry0 + 1, rx1 - 1, ry0 + 1], fill=PALETA_FASE1[6])
-
-    # Bloco 3 (48..63): Bloco ? amarelo com interrogacao azul
-    d.rectangle([0, 48, 15, 63], fill=PALETA_FASE1[7], outline=PALETA_FASE1[1])
-    d.line([1, 49, 14, 49], fill=PALETA_FASE1[9])
-    d.line([1, 62, 14, 62], fill=PALETA_FASE1[8])
-    for qx, qy in [(6, 51), (7, 51), (8, 51), (9, 52), (9, 53), (8, 54), (7, 55), (7, 56), (7, 59), (7, 60)]:
-        d.point((qx, qy), fill=PALETA_FASE1[0])
+    # Bloco 0 (0..15): Ceu azul (ja preenchido com 0)
+    _desenhar_grade_16x16(tiles_p, 16, TILE_GRAMA)
+    _desenhar_grade_16x16(tiles_p, 32, TILE_TERRA)
+    _desenhar_grade_16x16(tiles_p, 48, TILE_INTERROGACAO)
 
     # Bloco 4 (64..79): Nuvem
-    d.ellipse([2, 68, 9, 75], fill=PALETA_FASE1[9])
-    d.ellipse([6, 66, 13, 75], fill=PALETA_FASE1[9])
-    d.ellipse([1, 70, 14, 77], fill=PALETA_FASE1[9])
-    d.line([2, 77, 13, 77], fill=PALETA_FASE1[10])
+    nuvem = [
+        "................",
+        ".....KKKK.......",
+        "...KKWWWWKK.....",
+        "..KWWWWWWWWKK...",
+        ".KWWWWWWWWWWWK..",
+        "KWWWWWWWWWWWWWK.",
+        "KWWWWWWWWWWWWWWK",
+        "KCCCCCCCCCCCCWWK",
+        ".KKKKKKKKKKKKKK.",
+    ]
+    for y, linha in enumerate(nuvem):
+        for x, ch in enumerate(linha):
+            px[x, 67 + y] = CORES_ASCII.get(ch, 0)
 
     # Bloco 5 (80..95): Saco de Dinheiro
-    d.ellipse([3, 84, 12, 94], fill=PALETA_FASE1[7], outline=PALETA_FASE1[1])
-    d.polygon([(5, 81), (10, 81), (8, 84), (7, 84)], fill=PALETA_FASE1[8], outline=PALETA_FASE1[1])
-    d.line([7, 87, 8, 91], fill=PALETA_FASE1[14])
+    saco = [
+        ".....KKKKKK.....",
+        "....KYYYYYYK....",
+        ".....KKKKKK.....",
+        "....KYYYYYYK....",
+        "...KYYYYYYYYK...",
+        "..KYYWYYYYYYOK..",
+        ".KYYWYYYYYYYYOK.",
+        ".KYYYYVYYVYYYOK.",
+        ".KYYYYYYYYYYYOK.",
+        ".KYYYYVYYVYYYOK.",
+        "..KYYYYYYYYOOK..",
+        "...KKOOOOOOKK...",
+        ".....KKKKKK.....",
+    ]
+    for y, linha in enumerate(saco):
+        for x, ch in enumerate(linha):
+            px[x, 82 + y] = CORES_ASCII.get(ch, 0)
 
-    # Bloco 6 (96..111): Pedra Quebravel
-    d.rounded_rectangle([1, 97, 14, 110], radius=4, fill=PALETA_FASE1[6], outline=PALETA_FASE1[1])
-    d.arc([3, 99, 12, 108], start=180, end=270, fill=PALETA_FASE1[9])
-    d.arc([3, 99, 12, 108], start=0, end=90, fill=PALETA_FASE1[4])
+    _desenhar_grade_16x16(tiles_p, 96, TILE_PEDRA_QUEBRAVEL)
 
-    # Bloco 7 (112..127): Agua
-    d.rectangle([0, 112, 15, 127], fill=PALETA_FASE1[11])
-    d.point((3, 115), fill=PALETA_FASE1[9])
-    d.point((11, 120), fill=PALETA_FASE1[9])
-    d.point((6, 124), fill=PALETA_FASE1[9])
+    # Bloco 7 (112..127): Agua com bolhinhas sutis
+    for y in range(112, 128):
+        for x in range(16):
+            px[x, y] = 11
+    px[3, 115] = 9
+    px[11, 121] = 9
 
-    # Bloco 8 (128..143): Alga / Coral Subaquatico
-    d.rectangle([0, 128, 15, 143], fill=PALETA_FASE1[13], outline=PALETA_FASE1[1])
-    for ax, ay in [(2, 130), (9, 130), (5, 134), (2, 138), (9, 138)]:
-        d.ellipse([ax, ay, ax + 4, ay + 3], fill=PALETA_FASE1[2], outline=PALETA_FASE1[3])
+    _desenhar_grade_16x16(tiles_p, 128, TILE_ALGA_CORAL)
+    _desenhar_grade_16x16(tiles_p, 144, TILE_CAVEIRA)
 
-    # Bloco 9 (144..159): Bloco Caveira
-    d.rectangle([0, 144, 15, 159], fill=PALETA_FASE1[12], outline=PALETA_FASE1[1])
-    d.ellipse([4, 146, 11, 153], fill=PALETA_FASE1[9], outline=PALETA_FASE1[1])
-    d.rectangle([5, 153, 10, 157], fill=PALETA_FASE1[9], outline=PALETA_FASE1[1])
-    d.point((6, 149), fill=PALETA_FASE1[1])
-    d.point((9, 149), fill=PALETA_FASE1[1])
-
-    if os.path.exists("res/tiles_orig.png"):
-        folha = Image.open("res/tiles_orig.png").convert("RGB")
-        fw, fh = folha.size
-        achou_interrogacao = False
-        for y in range(0, fh - 15):
-            if achou_interrogacao:
-                break
-            for x in range(0, fw - 15):
-                amarelos = sum(
-                    1 for dy in range(16) for dx in range(16)
-                    if folha.getpixel((x + dx, y + dy))[0] > 210
-                    and folha.getpixel((x + dx, y + dy))[1] > 200
-                    and folha.getpixel((x + dx, y + dy))[2] < 80
-                )
-                if 130 <= amarelos <= 210:
-                    tiles_rgb.paste(folha.crop((x, y, x + 16, y + 16)), (0, 48))
-                    achou_interrogacao = True
-                    break
-
-    tiles_p = mapear_para_paleta(tiles_rgb, PALETA_FASE1, indice_transparente=None)
     tiles_p.save("res/tiles_fase1.png")
+
