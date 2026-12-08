@@ -16,12 +16,12 @@ static const fix32 ATRITO = FIX32(0.18);
 
 static bool blocoEhParede(u8 id)
 {
-    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9);
+    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 13);
 }
 
 static bool blocoEhChaoOuTeto(u8 id)
 {
-    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11);
+    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11 || id == 13);
 }
 
 static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 camera_x)
