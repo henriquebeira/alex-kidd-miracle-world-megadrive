@@ -92,12 +92,13 @@ def preparar_sprites_alex():
                 bpx[tx, ty] = rgb
         return bloco
 
-    q_parado  = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
-    q_passo1  = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
-    q_passo2  = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
-    q_passo3  = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
-    q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
-    q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
+    q_parado   = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
+    q_passo1   = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
+    q_passo2   = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
+    q_passo3   = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
+    q_agachado = montar_quadro_32x32(f2[0] if len(f2) > 0 else (f1[0] if f1 else None))
+    q_socando  = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
+    q_pulando  = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
 
     if len(f5) >= 3:
         q_nadando1  = montar_quadro_32x32(f5[0], alinhar_esquerda=False, delta_y=0)
@@ -128,7 +129,8 @@ def preparar_sprites_alex():
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
-    linha1 = [q_nadando1, q_nadando2, q_soco_nado, q_nadando1, q_nadando2, q_nadando1]
+    # Linha 1: frames 0..2 = nado | frame 3 = agachado
+    linha1 = [q_nadando1, q_nadando2, q_soco_nado, q_agachado, q_nadando1, q_nadando2]
 
     for i, q in enumerate(linha0):
         tira_rgb.paste(q, (i * 32, 0))
@@ -153,3 +155,4 @@ def preparar_sprites_alex():
                     qpx[x, y] = idx_fundo
 
     tira_quant.save("res/alex_sprite.png")
+
