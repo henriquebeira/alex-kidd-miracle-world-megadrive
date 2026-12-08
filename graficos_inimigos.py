@@ -6,7 +6,6 @@ from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 def _extrair_blocos_grade_enemies(img):
     W, H = img.size
     px = img.load()
-    # Na folha enemies_orig.png, cada sprite tem uma caixa cinza escura (~95,95,95) sobre fundo bege (~165,160,130)
     bg_ext = px[0, 0]
     vis = [[False] * W for _ in range(H)]
     caixas = []
@@ -32,7 +31,6 @@ def _extrair_blocos_grade_enemies(img):
                             if 0 <= nx < W and 0 <= ny < H and not vis[ny][nx] and not eh_fundo_bege(px[nx, ny]):
                                 vis[ny][nx] = True
                                 fila.append((nx, ny))
-                # Ignora letras de texto pequenas (< 14px) e pega os blocos de sprite (16x16, 16x24, 24x24)
                 if (x1 - x0 + 1) >= 15 and (y1 - y0 + 1) >= 15 and (x1 - x0 + 1) <= 60:
                     caixas.append((x0, y0, x1, y1))
     return caixas
@@ -41,7 +39,6 @@ def _colar_sprite_limpo(destino_rgb, img_src, box, slot_x, slot_y):
     x0, y0, x1, y1 = box
     recorte = img_src.crop((x0, y0, x1 + 1, y1 + 1))
     rw, rh = recorte.size
-    # Se duas frames estiverem coladas na mesma caixa cinza (ex: 32x16), corta a primeira metade
     if rw >= 30 and rh <= 26:
         recorte = recorte.crop((0, 0, rw // 2, rh))
         rw, rh = recorte.size
@@ -55,10 +52,16 @@ def _colar_sprite_limpo(destino_rgb, img_src, box, slot_x, slot_y):
     for y in range(min(24, rh)):
         for x in range(min(24, rw)):
             r, g, b = rpx[x, y]
-            # Remove a caixa cinza interna (~95,95,95) tornando-a transparente (PALETA_INIMIGOS[0])
             if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
                 continue
             dpx[ox + x, oy + y] = (r, g, b)
+
+def _filtrar_mesma_linha(lista_caixas):
+    if not lista_caixas:
+        return []
+    topo_y = min(c[1] for c in lista_caixas)
+    mesma_linha = [c for c in lista_caixas if abs(c[1] - topo_y) <= 4]
+    return sorted(mesma_linha, key=lambda c: c[0])
 
 def preparar_sprites_inimigos():
     bg_rosa = PALETA_INIMIGOS[0]
@@ -69,8 +72,8 @@ def preparar_sprites_inimigos():
         W, H = enem.size
         caixas = _extrair_blocos_grade_enemies(enem)
 
-        # 1. MONSTER BIRD (topo da folha, y < 8% de H)
-        birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
+        # 1. MONSTER BIRD (apenas a primeira fileira do topo, sem pegar o Monster Frog abaixo)
+        birds = _filtrar_mesma_linha([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5])
         if birds:
             b0 = birds[0]
             bw = b0[2] - b0[0] + 1
@@ -82,8 +85,8 @@ def preparar_sprites_inimigos():
                 _colar_sprite_limpo(spr_rgb, enem, birds[0], 0, 0)
                 _colar_sprite_limpo(spr_rgb, enem, birds[min(1, len(birds) - 1)], 24, 0)
 
-        # 2. KILLER FISH (peixe verde na faixa y ~ 35%..45% de H)
-        fishes = sorted([c for c in caixas if H * 0.34 <= c[1] <= H * 0.44 and c[0] < W * 0.5], key=lambda c: c[0])
+        # 2. KILLER FISH (apenas a fileira do peixe verde)
+        fishes = _filtrar_mesma_linha([c for c in caixas if H * 0.34 <= c[1] <= H * 0.44 and c[0] < W * 0.5])
         if fishes:
             f0 = fishes[0]
             fw = f0[2] - f0[0] + 1
@@ -96,8 +99,8 @@ def preparar_sprites_inimigos():
                 for i in range(3):
                     _colar_sprite_limpo(spr_rgb, enem, fishes[min(i, len(fishes) - 1)], i * 24, 24)
 
-        # 3. OCTOPUS (polvo vermelho na base, y > 85% de H)
-        octos = sorted([c for c in caixas if c[1] > H * 0.85 and c[0] < W * 0.45], key=lambda c: c[0])
+        # 3. OCTOPUS (apenas a fileira do polvo vermelho na base)
+        octos = _filtrar_mesma_linha([c for c in caixas if c[1] > H * 0.85 and c[0] < W * 0.45])
         if octos:
             o0 = octos[0]
             ow = o0[2] - o0[0] + 1
@@ -110,7 +113,7 @@ def preparar_sprites_inimigos():
                 for i in range(3):
                     _colar_sprite_limpo(spr_rgb, enem, octos[min(i, len(octos) - 1)], i * 24, 48)
 
-    # 4. ONIGIRI original extraido de items_orig.png (icone JA na barra inferior de itens)
+    # 4. ONIGIRI original extraido de items_orig.png
     if os.path.exists("res/items_orig.png"):
         itens = Image.open("res/items_orig.png").convert("RGB")
         iw, ih = itens.size
@@ -124,7 +127,6 @@ def preparar_sprites_inimigos():
                 pxs = list(bloco.getdata())
                 brancos = sum(1 for r, g, b in pxs if r > 230 and g > 230 and b > 230)
                 pretos = sum(1 for r, g, b in pxs if r < 30 and g < 30 and b < 30)
-                # O Onigiri tem formato triangular branco com alga preta na base
                 if 70 <= brancos <= 125 and 35 <= pretos <= 80:
                     bpx = bloco.load()
                     dpx = spr_rgb.load()
