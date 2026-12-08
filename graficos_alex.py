@@ -79,6 +79,19 @@ def preparar_sprites_alex():
         min_x, min_y, max_x, max_y = obj["box"]
         rw = max_x - min_x + 1
         rh = max_y - min_y + 1
+
+        # Se o sprite exceder 32px de largura (ex.: 33px), ajusta para caber inteiro sem cortar a ponta
+        if rw > 32:
+            temp = Image.new("RGB", (rw, 32), cor_fundo)
+            off_y = max(0, min(32 - rh, (32 - rh) + delta_y))
+            tpx = temp.load()
+            for ox, oy, rgb in obj["pixels"]:
+                tx = ox - min_x
+                ty = off_y + (oy - min_y)
+                if 0 <= tx < rw and 0 <= ty < 32:
+                    tpx[tx, ty] = rgb
+            return temp.resize((32, 32), Image.NEAREST)
+
         if alinhar_esquerda:
             off_x = 0 if rw >= 30 else 2
         else:
