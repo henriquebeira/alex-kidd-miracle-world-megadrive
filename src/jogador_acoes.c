@@ -15,13 +15,13 @@ void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
 {
     if ((botoes_novos & BUTTON_B) && jog->timer_soco == 0)
     {
-        jog->timer_soco = 12;
+        jog->timer_soco = 18;
         if (jog->no_chao && !jog->na_agua) jog->vel_x = FIX32(0);
 
         s16 ax = fix32ToInt(jog->x);
         s16 ay = fix32ToInt(jog->y);
         s16 punho_x = jog->olhando_esquerda ? (ax + 2) : (ax + 28);
-        s16 punho_y = ay + 18;
+        s16 punho_y = ay + 22;
         u16 bx = punho_x / 16;
         u16 by = punho_y / 16;
 
@@ -65,7 +65,7 @@ void verificarColetaItensJogador(EstadoJogador* jog)
     s16 ax = fix32ToInt(jog->x);
     s16 ay = fix32ToInt(jog->y);
     u16 bx_centro = (ax + 15) / 16;
-    u16 by_centro = (ay + 20) / 16;
+    u16 by_centro = (ay + 22) / 16;
 
     if (bx_centro < MAPA_LARGURA && by_centro < MAPA_ALTURA && mapa_fase1[by_centro][bx_centro] == 5)
     {
