@@ -128,7 +128,7 @@ def preparar_sprites_alex():
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
-    linha1 = [q_nadando1, q_nadando2, q_soco_nado, q_nadando1, q_nadando2, q_soco_nado]
+    linha1 = [q_nadando1, q_nadando2, q_soco_nado, q_nadando1, q_nadando2, q_nadando1]
 
     for i, q in enumerate(linha0):
         tira_rgb.paste(q, (i * 32, 0))
