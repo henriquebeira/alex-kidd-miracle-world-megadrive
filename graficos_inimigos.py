@@ -1,165 +1,175 @@
-import os
-from collections import deque
-from PIL import Image
-from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
+#include "inimigos.h"
+#include "resources.h"
 
-CORES_INI = {
-    '.': 0, 'K': 1, 'G': 2, 'Y': 3, 'R': 4,
-    'W': 5, 'E': 6, 'O': 7, 'P': 8
+#define TOTAL_INIMIGOS 9
+
+typedef struct {
+    Sprite* spr;
+    u8 tipo;
+    s16 x;
+    s16 y;
+    s16 lim_min;
+    s16 lim_max;
+    s8 dir;
+    bool ativo;
+} Inimigo;
+
+static Inimigo inimigos[TOTAL_INIMIGOS];
+static Sprite* spr_bolinho = NULL;
+static s16 bolinho_x = 1168;
+static s16 bolinho_y = 1136;
+static bool bolinho_ativo = TRUE;
+static u16 anim_timer = 0;
+static u8 anim_frame = 0;
+
+void iniciarInimigos(void)
+{
+    PAL_setPalette(PAL2, spr_inimigos.palette->data, DMA);
+
+    const s16 configs[TOTAL_INIMIGOS][5] = {
+        { INIMIGO_PASSARO,  136,  216,   64,  216 },
+        { INIMIGO_PASSARO,  160,  360,   48,  224 },
+        { INIMIGO_PASSARO,  128,  536,   96,  216 },
+        { INIMIGO_PASSARO,  120,  736,   48,  224 },
+        { INIMIGO_PEIXE,    128, 1136,   96,  192 },
+        { INIMIGO_PEIXE,    336, 1104,  288,  384 },
+        { INIMIGO_PEIXE,    384, 1152,  320,  432 },
+        { INIMIGO_POLVO,    864, 1104, 1040, 1160 },
+        { INIMIGO_PEIXE,   1024, 1056,  976, 1088 }
+    };
+
+    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
+    {
+        inimigos[i].tipo = (u8)configs[i][0];
+        inimigos[i].x = configs[i][1];
+        inimigos[i].y = configs[i][2];
+        inimigos[i].lim_min = configs[i][3];
+        inimigos[i].lim_max = configs[i][4];
+        inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
+        inimigos[i].ativo = TRUE;
+        inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
+        SPR_setFrame(inimigos[i].spr, 0);
+    }
+
+    bolinho_x = 1168;
+    bolinho_y = 1136;
+    bolinho_ativo = TRUE;
+    spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+    SPR_setAnim(spr_bolinho, 0);
+    SPR_setFrame(spr_bolinho, 2);
 }
 
-SPR_PASSARO_1 = [
-    ".........KKKKKK.........",
-    ".......KKYYYYYYKK.......",
-    "......KYYYYYYYYYYK......",
-    ".....KYYYYYYYYYYYYK.....",
-    "....KKKYYYYYYYYYYYK.....",
-    "..KKGGGKKYYYYYYYYYK.....",
-    ".KGWWGGGGKKYYYYYYK......",
-    "KGGWRGGGGGGKKKKKK.......",
-    "YYYYGGGGGGGGGGGGGKK.....",
-    "KYYYGGGGGGGGGGGGGGGKK...",
-    ".KKKGGGGGGGGGGGGGGKK....",
-    "....KKKKGGGGGGGGKK......",
-    "........KKKKKKKK........",
-]
+void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
+                       bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho)
+{
+    *acertou_inimigo = FALSE;
+    *levou_dano = FALSE;
+    *pegou_bolinho = FALSE;
 
-SPR_PASSARO_2 = [
-    "....KKKK................",
-    "..KKGGGGKK..............",
-    ".KGWWGGGGKK.............",
-    "KGGWRGGGGGGKKKKKK.......",
-    "YYYYGGGGGGGGGGGGGKK.....",
-    "KYYYGGGGGGGGGGGGGGGKK...",
-    ".KKKGGGGGGGGGGGGGGKK....",
-    "....KKKKGGGGGGGGKK......",
-    "......KKYYYYYYYYKK......",
-    ".....KYYYYYYYYYYK.......",
-    "......KYYYYYYYYK........",
-    ".......KKYYYYKK.........",
-    ".........KKKK...........",
-]
+    anim_timer++;
+    if (anim_timer >= 8)
+    {
+        anim_timer = 0;
+        anim_frame ^= 1;
+    }
 
-SPR_ONIGIRI = [
-    ".........KKKK...........",
-    "........KWWWWK..........",
-    ".......KWWWWWWK.........",
-    "......KWWWWWWWWK........",
-    ".....KWWWWWWWWWWK.......",
-    "....KWWWWWWWWWWWWK......",
-    "...KWWKKWWWWWWKKWWK.....",
-    "..KWWWKKWWWWWWKKWWWK....",
-    ".KWWWWWWWWKKWWWWWWWWK...",
-    ".KWWWWWWEEEEEEWWWWWWK...",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    "KWWWWWWWEEEEEEWWWWWWWK..",
-    ".KKKKKKKKKKKKKKKKKKKK...",
-]
+    s16 punho_x1 = olhando_esq ? (alex_x - 2) : (alex_x + 18);
+    s16 punho_x2 = punho_x1 + 14;
+    s16 punho_y1 = alex_y + 10;
+    s16 punho_y2 = alex_y + 26;
 
-def _colar_sprite_24x24(img_p, slot_x, slot_y, linhas):
-    px = img_p.load()
-    off_y = max(0, (24 - len(linhas)) // 2)
-    for y, linha in enumerate(linhas):
-        for x, ch in enumerate(linha[:24]):
-            val = CORES_INI.get(ch, 0)
-            if val != 0:
-                px[slot_x + x, slot_y + off_y + y] = val
+    s16 corpo_x1 = alex_x + 8;
+    s16 corpo_x2 = alex_x + 22;
+    s16 corpo_y1 = alex_y + 10;
+    s16 corpo_y2 = alex_y + 28;
 
-def _extrair_caixas_enemies(img):
-    W, H = img.size
-    px = img.load()
-    bg_ext = px[0, 0]
-    vis = [[False] * W for _ in range(H)]
-    caixas = []
+    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
+    {
+        if (!inimigos[i].ativo) continue;
 
-    def eh_fundo_bege(c):
-        return abs(c[0] - bg_ext[0]) < 20 and abs(c[1] - bg_ext[1]) < 20 and abs(c[2] - bg_ext[2]) < 20
+        if (inimigos[i].tipo == INIMIGO_POLVO)
+        {
+            inimigos[i].y += inimigos[i].dir;
+            if (inimigos[i].y <= inimigos[i].lim_min)
+            {
+                inimigos[i].y = inimigos[i].lim_min;
+                inimigos[i].dir = 1;
+            }
+            else if (inimigos[i].y >= inimigos[i].lim_max)
+            {
+                inimigos[i].y = inimigos[i].lim_max;
+                inimigos[i].dir = -1;
+            }
+            SPR_setHFlip(inimigos[i].spr, FALSE);
+        }
+        else
+        {
+            inimigos[i].x += inimigos[i].dir;
+            if (inimigos[i].x <= inimigos[i].lim_min)
+            {
+                inimigos[i].x = inimigos[i].lim_min;
+                inimigos[i].dir = 1;
+            }
+            else if (inimigos[i].x >= inimigos[i].lim_max)
+            {
+                inimigos[i].x = inimigos[i].lim_max;
+                inimigos[i].dir = -1;
+            }
+            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
+        }
 
-    for y in range(H):
-        for x in range(W):
-            if not vis[y][x] and not eh_fundo_bege(px[x, y]):
-                fila = deque([(x, y)])
-                vis[y][x] = True
-                x0, x1, y0, y1 = x, x, y, y
-                while fila:
-                    cx, cy = fila.popleft()
-                    if cx < x0: x0 = cx
-                    if cx > x1: x1 = cx
-                    if cy < y0: y0 = cy
-                    if cy > y1: y1 = cy
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            nx, ny = cx + dx, cy + dy
-                            if 0 <= nx < W and 0 <= ny < H and not vis[ny][nx] and not eh_fundo_bege(px[nx, ny]):
-                                vis[ny][nx] = True
-                                fila.append((nx, ny))
-                if (x1 - x0 + 1) >= 15 and (y1 - y0 + 1) >= 15 and (x1 - x0 + 1) <= 65:
-                    caixas.append((x0, y0, x1, y1))
-    return caixas
+        SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
+        SPR_setFrame(inimigos[i].spr, anim_frame);
 
-def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
-    x0, y0, x1, y1 = box
-    recorte = img_src.crop((x0, y0, x1 + 1, y1 + 1))
-    rw, rh = recorte.size
-    if rw >= 30 and rh <= 28:
-        meio = rw // 2
-        recorte = recorte.crop((metade_idx * meio, 0, (metade_idx + 1) * meio, rh))
-        rw, rh = recorte.size
+        s16 tela_x = inimigos[i].x - camera_x;
+        s16 tela_y = inimigos[i].y - camera_y;
 
-    cor_caixa = recorte.getpixel((0, 0))
-    rpx = recorte.load()
-    ox = slot_x + max(0, (24 - rw) // 2)
-    oy = slot_y + max(0, (24 - rh) // 2)
-    dpx = spr_rgb.load()
+        if (tela_x > -24 && tela_x < 328 && tela_y > -24 && tela_y < 232)
+        {
+            SPR_setPosition(inimigos[i].spr, tela_x, tela_y);
 
-    for y in range(24):
-        for x in range(24):
-            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
+            s16 px1 = inimigos[i].x + 3;
+            s16 px2 = inimigos[i].x + 20;
+            s16 py1 = inimigos[i].y + 4;
+            s16 py2 = inimigos[i].y + 20;
 
-    for y in range(min(24, rh)):
-        for x in range(min(24, rw)):
-            r, g, b = rpx[x, y]
-            if abs(r - cor_caixa[0]) < 15 and abs(g - cor_caixa[1]) < 15 and abs(b - cor_caixa[2]) < 15:
-                continue
-            dpx[ox + x, oy + y] = (r, g, b)
+            if (socando && punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
+            {
+                inimigos[i].ativo = FALSE;
+                SPR_setPosition(inimigos[i].spr, -32, -32);
+                *acertou_inimigo = TRUE;
+            }
+            else if (corpo_x2 >= px1 && corpo_x1 <= px2 && corpo_y2 >= py1 && corpo_y1 <= py2)
+            {
+                *levou_dano = TRUE;
+            }
+        }
+        else
+        {
+            SPR_setPosition(inimigos[i].spr, -32, -32);
+        }
+    }
 
-def preparar_sprites_inimigos():
-    pal_flat = [c for cor in PALETA_INIMIGOS for c in cor] + [0] * (768 - len(PALETA_INIMIGOS) * 3)
-    spr_base = Image.new("P", (72, 72), 0)
-    spr_base.putpalette(pal_flat)
+    if (bolinho_ativo)
+    {
+        s16 bx_tela = bolinho_x - camera_x;
+        s16 by_tela = bolinho_y - camera_y;
 
-    # Linha 0: Passaro + Onigiri limpo
-    _colar_sprite_24x24(spr_base, 0, 0, SPR_PASSARO_1)
-    _colar_sprite_24x24(spr_base, 24, 0, SPR_PASSARO_2)
-    _colar_sprite_24x24(spr_base, 48, 0, SPR_ONIGIRI)
-
-    spr_rgb = spr_base.convert("RGB")
-
-    if os.path.exists("res/enemies_orig.png"):
-        enem = Image.open("res/enemies_orig.png").convert("RGB")
-        W, H = enem.size
-        caixas = _extrair_caixas_enemies(enem)
-
-        # 1. SMALL FISH: primeira fileira no topo de enemies_orig.png (y < 14% de H)
-        small_fishes = sorted([c for c in caixas if c[1] < H * 0.14 and c[0] < W * 0.45], key=lambda c: c[0])
-        if small_fishes:
-            topo_sf = min(c[1] for c in small_fishes)
-            small_fishes = [c for c in small_fishes if abs(c[1] - topo_sf) <= 4]
-            for i in range(2):
-                sf = small_fishes[min(i, len(small_fishes) - 1)]
-                _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 24)
-            _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 24)
-
-        # 2. MERMAN: mini-boss alto (altura >= 21px) na metade inferior de enemies_orig.png (y > 60% de H)
-        mermen = sorted([c for c in caixas if c[1] > H * 0.60 and (c[3] - c[1] + 1) >= 21 and c[0] < W * 0.45], key=lambda c: c[0])
-        if mermen:
-            topo_m = min(c[1] for c in mermen)
-            mermen = [c for c in mermen if abs(c[1] - topo_m) <= 4]
-            for i in range(2):
-                mm = mermen[min(i, len(mermen) - 1)]
-                _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 48)
-            _colar_quadro_enemies(spr_rgb, enem, mermen[0], 0, 48, 48)
-
-    spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
-    spr_p.save("res/inimigos_sprite.png")
+        if (bx_tela > -24 && bx_tela < 328 && by_tela > -24 && by_tela < 232)
+        {
+            SPR_setPosition(spr_bolinho, bx_tela, by_tela);
+            if (corpo_x2 >= bolinho_x + 4 && corpo_x1 <= bolinho_x + 20 &&
+                corpo_y2 >= bolinho_y + 4 && corpo_y1 <= bolinho_y + 20)
+            {
+                bolinho_ativo = FALSE;
+                SPR_setPosition(spr_bolinho, -32, -32);
+                *pegou_bolinho = TRUE;
+            }
+        }
+        else
+        {
+            SPR_setPosition(spr_bolinho, -32, -32);
+        }
+    }
+}
