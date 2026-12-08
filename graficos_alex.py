@@ -61,7 +61,7 @@ def preparar_sprites_alex():
                                     visitado[ny][nx] = True
                                     fila.append((nx, ny))
 
-                if (max_x - min_x + 1) >= 10 and (max_y - min_y + 1) >= 10:
+                if (max_x - min_x + 1) >= 8 and (max_y - min_y + 1) >= 8:
                     objetos.append({
                         "box": (min_x, min_y, max_x, max_y),
                         "pixels": pixels_obj,
@@ -70,7 +70,7 @@ def preparar_sprites_alex():
 
     f1 = sorted([o for o in objetos if o["cy"] < 26], key=lambda o: o["box"][0])
     f2 = sorted([o for o in objetos if 26 <= o["cy"] < 55], key=lambda o: o["box"][0])
-    f5 = sorted([o for o in objetos if 112 <= o["cy"] < 140], key=lambda o: o["box"][0])
+    f5 = sorted([o for o in objetos if 112 <= o["cy"] < 142], key=lambda o: o["box"][0])
 
     def montar_quadro_32x32(obj, alinhar_esquerda=False, delta_y=0):
         bloco = Image.new("RGB", (32, 32), cor_fundo)
@@ -92,16 +92,23 @@ def preparar_sprites_alex():
                 bpx[tx, ty] = rgb
         return bloco
 
-    q_parado    = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
-    q_passo1    = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
-    q_passo2    = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
-    q_passo3    = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
-    q_pulando   = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
-    q_socando   = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
+    q_parado  = montar_quadro_32x32(f1[3] if len(f1) > 3 else (f1[0] if f1 else None))
+    q_passo1  = montar_quadro_32x32(f1[0] if len(f1) > 0 else None)
+    q_passo2  = montar_quadro_32x32(f1[1] if len(f1) > 1 else None)
+    q_passo3  = montar_quadro_32x32(f1[2] if len(f1) > 2 else None)
+    q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
+    q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    # Na fileira 5: f5[0] = nadando normal | f5[1] = socando na agua
+    # Na fileira 5: f5[0] = nadando normal | f5[1] = socando na agua (mais largo que f5[0])
     obj_nado = f5[0] if len(f5) > 0 else (f2[2] if len(f2) > 2 else None)
-    obj_soco_nado = f5[1] if len(f5) > 1 else (f2[1] if len(f2) > 1 else None)
+    obj_soco_nado = None
+    for cand in f5[1:]:
+        larg = cand["box"][2] - cand["box"][0] + 1
+        if larg >= 24:
+            obj_soco_nado = cand
+            break
+    if obj_soco_nado is None:
+        obj_soco_nado = f5[1] if len(f5) > 1 else (f2[1] if len(f2) > 1 else None)
 
     q_nadando1  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
     q_nadando2  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
