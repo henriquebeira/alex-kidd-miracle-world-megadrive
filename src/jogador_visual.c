@@ -29,6 +29,7 @@ void iniciarVisualJogador(const EstadoJogador* jog)
     PAL_setPalette(PAL1, spr_alex.palette->data, DMA);
     alex = SPR_addSprite(&spr_alex, fix32ToInt(jog->x), fix32ToInt(jog->y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
     SPR_setAnim(alex, 0);
+    SPR_setFrame(alex, 0);
 }
 
 void atualizarPosicaoSpriteJogador(const EstadoJogador* jog, s16 camera_x, s16 camera_y)
@@ -45,6 +46,7 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
 {
     if (jog->fase_concluida)
     {
+        SPR_setAnim(alex, 0);
         SPR_setFrame(alex, 0);
         return;
     }
@@ -59,13 +61,13 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
         SPR_setVisibility(alex, VISIBLE);
     }
 
-    // Animacao especifica de natacao quando esta na agua
     if (jog->na_agua)
     {
+        SPR_setAnim(alex, 1);
         if (jog->timer_soco > 0)
         {
             jog->timer_soco--;
-            SPR_setFrame(alex, 8);
+            SPR_setFrame(alex, 2);
         }
         else
         {
@@ -75,12 +77,12 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
                 anim_timer = 0;
                 anim_passo ^= 1;
             }
-            SPR_setFrame(alex, 6 + anim_passo);
+            SPR_setFrame(alex, anim_passo);
         }
         return;
     }
 
-    // Animacao em terra
+    SPR_setAnim(alex, 0);
     if (jog->timer_soco > 0)
     {
         jog->timer_soco--;
