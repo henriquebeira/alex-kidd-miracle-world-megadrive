@@ -4,7 +4,6 @@
 static Sprite* alex = NULL;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
-static u8 anim_atual = 255;
 static char texto_hud[32];
 
 static const u8 CICLO_CORRIDA[4] = { 1, 2, 3, 2 };
@@ -24,7 +23,6 @@ void iniciarVisualJogador(const EstadoJogador* jog)
 {
     anim_timer = 0;
     anim_passo = 0;
-    anim_atual = 0;
 
     atualizarHUDJogador(jog);
 
@@ -63,13 +61,6 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
 
     if (jog->na_agua)
     {
-        if (anim_atual != 1)
-        {
-            anim_atual = 1;
-            anim_timer = 0;
-            anim_passo = 0;
-        }
-
         if (jog->timer_soco > 0)
         {
             jog->timer_soco--;
@@ -88,17 +79,14 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
         return;
     }
 
-    if (anim_atual != 0)
-    {
-        anim_atual = 0;
-        anim_timer = 0;
-        anim_passo = 0;
-    }
-
     if (jog->timer_soco > 0)
     {
         jog->timer_soco--;
         SPR_setAnimAndFrame(alex, 0, 5);
+    }
+    else if (jog->agachado)
+    {
+        SPR_setAnimAndFrame(alex, 1, 3);
     }
     else if (!jog->no_chao)
     {
@@ -121,3 +109,4 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
         SPR_setAnimAndFrame(alex, 0, 0);
     }
 }
+
