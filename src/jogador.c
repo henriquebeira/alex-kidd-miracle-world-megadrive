@@ -22,6 +22,7 @@ void iniciarJogador(void)
     jog.timer_soco = 0;
     jog.timer_invencivel = 0;
     jog.timer_segurando_pulo = 0;
+    jog.timer_entrada_agua = 0;
     jog.pulo_longo_ativado = FALSE;
     jog.dinheiro = 0;
 
@@ -63,6 +64,11 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     if (jog.na_agua && !estava_na_agua)
     {
         jog.timer_soco = 0;
+        jog.timer_entrada_agua = 8;
+    }
+    else if (jog.timer_entrada_agua > 0)
+    {
+        jog.timer_entrada_agua--;
     }
 
     processarSocoJogador(&jog, botoes_novos);
