@@ -116,7 +116,11 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].x = inimigos[i].lim_max;
                 inimigos[i].dir = -1;
             }
-            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
+
+            if (inimigos[i].tipo == INIMIGO_PASSARO)
+                SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
+            else
+                SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
         }
 
         SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
