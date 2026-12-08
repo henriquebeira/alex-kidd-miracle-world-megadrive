@@ -2,11 +2,132 @@ import os
 from PIL import Image
 from graficos_paletas import PALETA_FASE1, mapear_para_paleta
 
-def _recortar_bloco_relativo(img, rx, ry, rw=16, rh=16):
-    W, H = img.size
-    x = round(rx * W)
-    y = round(ry * H)
-    return img.crop((x, y, x + rw, y + rh))
+CORES_ASCII = {
+    '.': 0, 'K': 1, 'G': 2, 'L': 3, 'M': 4, 'S': 5, 'B': 6,
+    'Y': 7, 'O': 8, 'W': 9, 'C': 10, 'A': 11, 'R': 12, 'E': 13, 'V': 14
+}
+
+TILE_GRAMA = [
+    "KKKKKKKKKKKKKKKK",
+    "GLLGGLLGGLLGGLLG",
+    "LLGGLLGGLLGGLLGG",
+    "LGGLLGGLLGGLLGGL",
+    "GGLLGGLLGGLLGGLL",
+    "GLLGGLLGGLLGGLLG",
+    "KKKKKKKKKKKKKKKK",
+    "MMMMSSMMMMSSMMMM",
+    "MMMBBMMMMBBMMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "SSMMMMSSMMMMSSMM",
+    "MMMMMMMBBMMMMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "MMBBMMMMMMBBMMMM",
+    "MMMMSSMMMMSSMMMM",
+    "SSMMMMSSMMMMSSMM",
+]
+
+TILE_TERRA = [
+    "KMMMMMMKMMMMMMMK",
+    "MBBBBBMKMBBBBBMK",
+    "MBMMMMMKMBMMMMMK",
+    "MBMMMMMKMBMMMMMK",
+    "MMMMSSSKMMMMSSSK",
+    "KKKKKKKKKKKKKKKK",
+    "MMMKKMMMMMMKKMMM",
+    "MBBMKMBBBBBMKMBB",
+    "MBMMKMBMMMMMKMBM",
+    "MMMMKMMMMSSSKMMM",
+    "KKKKKKKKKKKKKKKK",
+    "MMMMMMKMMMMMMKMM",
+    "MBBBBBKMBBBBBKMB",
+    "MBMMMMKMBMMMMKMB",
+    "MMMMSSKMMMMSSKMM",
+    "KKKKKKKKKKKKKKKK",
+]
+
+TILE_INTERROGACAO = [
+    "KKKKKKKKKKKKKKKK",
+    "KYYYYYYYYYYYYYYO",
+    "KYWWWWWWWWWWWWYO",
+    "KYWYYKKKKKYYYYYO",
+    "KYWYKKAAAKKYYYYO",
+    "KYWYKAAYAAKYYYYO",
+    "KYWYKKYYAAKYYYYO",
+    "KYWYYYYKAAKYYYYO",
+    "KYWYYYKKAAKYYYYO",
+    "KYWYYYKAAKYYYYYO",
+    "KYWYYYKKKKYYYYYO",
+    "KYWYYYYYYYYYYYYO",
+    "KYWYYYKKKKYYYYYO",
+    "KYWYYYKAAKYYYYYO",
+    "KYOOOOOKKOOOOOOO",
+    "KKKKKKKKKKKKKKKK",
+]
+
+TILE_PEDRA_QUEBRAVEL = [
+    "....KKKKKKKK....",
+    "..KKBBBBBBBBKK..",
+    ".KBBWWWWWWWWBBK.",
+    "KBWWBBBBBBBBMMBK",
+    "KBWBBBBBBBBMMMMK",
+    "KBBBBBBBBMMMMMMK",
+    "KBBBBBBBMMMMMMMK",
+    "KBBBBBBMMMMMMMMK",
+    "KBBBBMMMMMMMMSSK",
+    "KBBBMMMMMMMMSSSK",
+    "KBBMMMMMMMMSSSSK",
+    "KBMMMMMMMMSSSSSK",
+    ".KMMMMMMMSSSSSK.",
+    "..KKSSSSSSSKKK..",
+    "....KKKKKKKK....",
+    "................",
+]
+
+TILE_ALGA_CORAL = [
+    "AAKKAAKKKKAAKKAA",
+    "AKLLKKLLLLKKLLKA",
+    "KLLLLGLLLLGLLLLK",
+    "KLGLLGLLLLGLLGLK",
+    "KLGLLGGLLGGLLGLK",
+    "KKGGLLGGGGLLGGKK",
+    "AKKGGGGGGGGGGKKA",
+    "KLLGGGGGGGGGGLLK",
+    "KLGGLGGGGGGLLGLK",
+    "KLGGLLGGGGLLGGLK",
+    "KKGGLLGGGGLLGGKK",
+    "AKKGGGGGGGGGGKKA",
+    "KLLGGEEEEEEGGLLK",
+    "KLGGGEEEEEEGGGLK",
+    "AKGGGGEEEEGGGGKA",
+    "AAKKKKKKKKKKKKAA",
+]
+
+TILE_CAVEIRA = [
+    "KKKKKKKKKKKKKKKK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRKKKKKKKKKRRRK",
+    "KRKWWWWWWWWWKRKK",
+    "KRKWWWWWWWWWKRKK",
+    "KRKWKKWWWKKWKRKK",
+    "KRKWKKWWWKKWKRKK",
+    "KRKWWWWKWWWWKRKK",
+    "KRRKWWWWWWWKRKKK",
+    "KRRRKWWKWWKRKKKK",
+    "KRRRRKKKKKRRKKKK",
+    "KRRRRKWWWKRKKKKK",
+    "KRRRRKKKKKRRRRKK",
+    "KRRRRRRRRRRRRRKK",
+    "KKKKKKKKKKKKKKKK",
+    "KKKKKKKKKKKKKKKK",
+]
+
+
+def _desenhar_grade_16x16(img_p, y_offset, linhas):
+    px = img_p.load()
+    for y, linha in enumerate(linhas):
+        for x, ch in enumerate(linha[:16]):
+            px[x, y_offset + y] = CORES_ASCII.get(ch, 0)
+
 
 def _limpar_fundo_transparente(bloco_rgb, cor_substituta):
     bg = bloco_rgb.getpixel((0, 0))
@@ -18,71 +139,90 @@ def _limpar_fundo_transparente(bloco_rgb, cor_substituta):
                 px[x, y] = cor_substituta
     return bloco_rgb
 
-def preparar_tiles_fase1():
-    tiles_rgb = Image.new("RGB", (16, 160), PALETA_FASE1[0])
 
-    # Preenche agua (bloco 7) e nuvem base
+def preparar_tiles_fase1():
+    pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
+    tiles_base = Image.new("P", (16, 160), 0)
+    tiles_base.putpalette(pal_flat)
+    px = tiles_base.load()
+
+    _desenhar_grade_16x16(tiles_base, 16, TILE_GRAMA)
+    _desenhar_grade_16x16(tiles_base, 32, TILE_TERRA)
+    _desenhar_grade_16x16(tiles_base, 48, TILE_INTERROGACAO)
+
+    nuvem = [
+        "................",
+        ".....KKKK.......",
+        "...KKWWWWKK.....",
+        "..KWWWWWWWWKK...",
+        ".KWWWWWWWWWWWK..",
+        "KWWWWWWWWWWWWWK.",
+        "KWWWWWWWWWWWWWWK",
+        "KCCCCCCCCCCCCWWK",
+        ".KKKKKKKKKKKKKK.",
+    ]
+    for y, linha in enumerate(nuvem):
+        for x, ch in enumerate(linha):
+            px[x, 67 + y] = CORES_ASCII.get(ch, 0)
+
+    saco = [
+        ".....KKKKKK.....",
+        "....KYYYYYYK....",
+        ".....KKKKKK.....",
+        "....KYYYYYYK....",
+        "...KYYYYYYYYK...",
+        "..KYYWYYYYYYOK..",
+        ".KYYWYYYYYYYYOK.",
+        ".KYYYYVYYVYYYOK.",
+        ".KYYYYYYYYYYYOK.",
+        ".KYYYYVYYVYYYOK.",
+        "..KYYYYYYYYOOK..",
+        "...KKOOOOOOKK...",
+        ".....KKKKKK.....",
+    ]
+    for y, linha in enumerate(saco):
+        for x, ch in enumerate(linha):
+            px[x, 82 + y] = CORES_ASCII.get(ch, 0)
+
+    _desenhar_grade_16x16(tiles_base, 96, TILE_PEDRA_QUEBRAVEL)
+
     for y in range(112, 128):
         for x in range(16):
-            tiles_rgb.putpixel((x, y), PALETA_FASE1[11])
+            px[x, y] = 11
+    px[3, 115] = 9
+    px[11, 121] = 9
 
+    _desenhar_grade_16x16(tiles_base, 128, TILE_ALGA_CORAL)
+    _desenhar_grade_16x16(tiles_base, 144, TILE_CAVEIRA)
+
+    tiles_rgb = tiles_base.convert("RGB")
+
+    # Extrai o bloco ? original e o bloco caveira original da coluna PRIZE/MAGIC (sem texto perto)
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
-
-        # Varredura inteligente pelos blocos exatos de 16x16 da sheet Haku-Shinigami
-        achou = {"grama": False, "terra": False, "inter": False, "pedra_q": False, "alga": False, "caveira": False, "nuvem": False}
         bg = folha.getpixel((0, 0))
+        achou_inter = achou_caveira = False
 
-        for y in range(0, H - 15):
-            for x in range(0, W - 15):
+        for y in range(int(H * 0.05), int(H * 0.25)):
+            for x in range(0, int(W * 0.16)):
                 bloco = folha.crop((x, y, x + 16, y + 16))
                 pxs = list(bloco.getdata())
                 bg_cnt = sum(1 for r, g, b in pxs if abs(r - bg[0]) < 15 and abs(g - bg[1]) < 15 and abs(b - bg[2]) < 15)
+                if bg_cnt != 0:
+                    continue
 
-                verdes = sum(1 for r, g, b in pxs if g > 140 and g > r + 40 and g > b + 40)
-                marrons = sum(1 for r, g, b in pxs if 110 <= r <= 210 and 45 <= g <= 130 and b < 60)
                 amarelos = sum(1 for r, g, b in pxs if r > 210 and g > 200 and b < 80)
                 roxos = sum(1 for r, g, b in pxs if r > 120 and b > 120 and g < 80)
-                azuis_agua = sum(1 for r, g, b in pxs if b > 200 and g > 120 and r < 80)
-                brancos = sum(1 for r, g, b in pxs if r > 230 and g > 230 and b > 230)
 
-                # Bloco 1: Grama Lowlands (y ~ 35% da folha, lado esquerdo)
-                if not achou["grama"] and x < W * 0.25 and 0.28 * H < y < 0.45 * H and verdes >= 50 and marrons >= 70 and bg_cnt == 0:
-                    tiles_rgb.paste(bloco, (0, 16))
-                    achou["grama"] = True
-
-                # Bloco 2: Terra solida Lowlands
-                elif not achou["terra"] and x < W * 0.25 and 0.30 * H < y < 0.48 * H and marrons >= 180 and verdes == 0 and bg_cnt == 0:
-                    tiles_rgb.paste(bloco, (0, 32))
-                    achou["terra"] = True
-
-                # Bloco 3: Bloco ? amarelo (topo esquerdo)
-                elif not achou["inter"] and x < W * 0.20 and y < 0.25 * H and 130 <= amarelos <= 210 and bg_cnt == 0:
+                if not achou_inter and 130 <= amarelos <= 210:
                     tiles_rgb.paste(bloco, (0, 48))
-                    achou["inter"] = True
-
-                # Bloco 4: Nuvem (lado esquerdo meio)
-                elif not achou["nuvem"] and x < W * 0.15 and 0.50 * H < y < 0.65 * H and brancos >= 90 and azuis_agua >= 40:
-                    tiles_rgb.paste(_limpar_fundo_transparente(bloco.copy(), PALETA_FASE1[0]), (0, 64))
-                    achou["nuvem"] = True
-
-                # Bloco 6: Pedra quebravel marrom/laranja (topo esquerdo GENERIC)
-                elif not achou["pedra_q"] and x < W * 0.25 and y < 0.25 * H and 80 <= marrons <= 170 and 20 <= bg_cnt <= 80:
-                    tiles_rgb.paste(_limpar_fundo_transparente(bloco.copy(), PALETA_FASE1[0]), (0, 96))
-                    achou["pedra_q"] = True
-
-                # Bloco 8: Alga verde Underwater (canto inferior esquerdo)
-                elif not achou["alga"] and x < W * 0.20 and y > 0.65 * H and verdes >= 90 and azuis_agua >= 30:
-                    tiles_rgb.paste(bloco, (0, 128))
-                    achou["alga"] = True
-
-                # Bloco 9: Bloco Caveira roxo (topo esquerdo MAGIC)
-                elif not achou["caveira"] and x < W * 0.15 and y < 0.25 * H and roxos >= 90 and bg_cnt == 0:
+                    achou_inter = True
+                elif not achou_caveira and roxos >= 90:
                     tiles_rgb.paste(bloco, (0, 144))
-                    achou["caveira"] = True
+                    achou_caveira = True
 
-    # Saco de dinheiro ($) extraido de items_orig.png (barra inferior de itens 16x16)
+    # Extrai o Saco de Dinheiro ($) original da barra de itens em items_orig.png
     if os.path.exists("res/items_orig.png"):
         itens = Image.open("res/items_orig.png").convert("RGB")
         iw, ih = itens.size
@@ -102,3 +242,4 @@ def preparar_tiles_fase1():
 
     tiles_p = mapear_para_paleta(tiles_rgb, PALETA_FASE1, indice_transparente=None)
     tiles_p.save("res/tiles_fase1.png")
+
