@@ -13,7 +13,14 @@ static const fix32 VEL_MAX_AGUA = FIX32(1.65);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
-static bool blocoEhSolido(u8 id)
+// Blocos cheios (paredes e chao)
+static bool blocoEhParede(u8 id)
+{
+    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9);
+}
+
+// Inclui rampas (10 e 11) para apoio vertical sem criar parede invisivel nos lados
+static bool blocoEhChaoOuTeto(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11);
 }
@@ -92,8 +99,8 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
         u16 bx_dir = (ax + 24) / 16;
         if (bx_dir < MAPA_LARGURA)
         {
-            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_dir]));
-            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_dir]));
+            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_dir]));
+            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_base][bx_dir]));
 
             if (jog->na_agua && bateu_topo && !bateu_base)
                 jog->y += FIX32(1.0);
@@ -111,8 +118,8 @@ static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 cam
         u16 bx_esq = (ax + 6) / 16;
         if (bx_esq < MAPA_LARGURA)
         {
-            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_topo][bx_esq]));
-            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhSolido(mapa_fase1[by_base][bx_esq]));
+            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_esq]));
+            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_base][bx_esq]));
 
             if (jog->na_agua && bateu_topo && !bateu_base)
                 jog->y += FIX32(1.0);
@@ -196,8 +203,8 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     {
         u16 by_pes = (ay + 32) / 16;
         if (by_pes < MAPA_ALTURA &&
-           ((bx_pes_esq < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_pes][bx_pes_esq])) ||
-            (bx_pes_dir < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_pes][bx_pes_dir]))))
+           ((bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_pes][bx_pes_esq])) ||
+            (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_pes][bx_pes_dir]))))
         {
             jog->y = FIX32((by_pes * 16) - 32);
             jog->vel_y = FIX32(0);
@@ -213,8 +220,8 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
         s16 off_cabeca = jog->na_agua ? 19 : 6;
         u16 by_cabeca = (ay + off_cabeca) / 16;
         if (by_cabeca < MAPA_ALTURA &&
-           ((bx_pes_esq < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_cabeca][bx_pes_esq])) ||
-            (bx_pes_dir < MAPA_LARGURA && blocoEhSolido(mapa_fase1[by_cabeca][bx_pes_dir]))))
+           ((bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_esq])) ||
+            (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_cabeca][bx_pes_dir]))))
         {
             jog->y = FIX32(((by_cabeca + 1) * 16) - off_cabeca);
             jog->vel_y = FIX32(0);
