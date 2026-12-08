@@ -2,10 +2,14 @@
 #include "resources.h"
 
 #define TOTAL_INIMIGOS 9
+#define MAX_BOLHAS 2
 
 typedef struct {
     Sprite* spr;
     u8 tipo;
+    u8 hp;
+    u8 timer_dano;
+    u16 timer_ataque;
     s16 x;
     s16 y;
     s16 lim_min;
@@ -14,7 +18,17 @@ typedef struct {
     bool ativo;
 } Inimigo;
 
+typedef struct {
+    Sprite* spr;
+    s16 x;
+    s16 y;
+    s8 vx;
+    s8 vy;
+    bool ativa;
+} BolhaMerman;
+
 static Inimigo inimigos[TOTAL_INIMIGOS];
+static BolhaMerman bolhas[MAX_BOLHAS];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 1168;
 static s16 bolinho_y = 1136;
@@ -34,13 +48,16 @@ void iniciarInimigos(void)
         { INIMIGO_PEIXE,    128, 1136,   96,  192 },
         { INIMIGO_PEIXE,    336, 1104,  288,  384 },
         { INIMIGO_PEIXE,    384, 1152,  320,  432 },
-        { INIMIGO_POLVO,    864, 1104, 1040, 1160 },
+        { INIMIGO_POLVO,    864, 1104, 1040, 1160 }, // Merman (Mini-Boss: 3 HP + disparo de bolhas)
         { INIMIGO_PEIXE,   1024, 1056,  976, 1088 }
     };
 
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
     {
         inimigos[i].tipo = (u8)configs[i][0];
+        inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO) ? 3 : 1;
+        inimigos[i].timer_dano = 0;
+        inimigos[i].timer_ataque = 45;
         inimigos[i].x = configs[i][1];
         inimigos[i].y = configs[i][2];
         inimigos[i].lim_min = configs[i][3];
@@ -52,12 +69,33 @@ void iniciarInimigos(void)
         SPR_setFrame(inimigos[i].spr, 0);
     }
 
+    for (u8 b = 0; b < MAX_BOLHAS; b++)
+    {
+        bolhas[b].ativa = FALSE;
+        bolhas[b].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        SPR_setAnim(bolhas[b].spr, INIMIGO_POLVO);
+        SPR_setFrame(bolhas[b].spr, 2);
+    }
+
     bolinho_x = 1168;
     bolinho_y = 1136;
     bolinho_ativo = TRUE;
     spr_bolinho = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     SPR_setAnim(spr_bolinho, 0);
     SPR_setFrame(spr_bolinho, 2);
+}
+
+static void dispararBolhasMerman(s16 mx, s16 my, s16 alex_x)
+{
+    s8 dir_x = (alex_x < mx) ? -2 : 2;
+    for (u8 b = 0; b < MAX_BOLHAS; b++)
+    {
+        bolhas[b].ativa = TRUE;
+        bolhas[b].x = mx + (dir_x < 0 ? -4 : 16);
+        bolhas[b].y = my + (b == 0 ? 4 : 12);
+        bolhas[b].vx = dir_x;
+        bolhas[b].vy = (b == 0) ? -1 : 1;
+    }
 }
 
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
@@ -88,6 +126,16 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
     {
         if (!inimigos[i].ativo) continue;
 
+        if (inimigos[i].timer_dano > 0)
+        {
+            inimigos[i].timer_dano--;
+            SPR_setVisibility(inimigos[i].spr, (inimigos[i].timer_dano & 2) ? HIDDEN : VISIBLE);
+        }
+        else
+        {
+            SPR_setVisibility(inimigos[i].spr, VISIBLE);
+        }
+
         if (inimigos[i].tipo == INIMIGO_POLVO)
         {
             inimigos[i].y += inimigos[i].dir;
@@ -102,6 +150,21 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].dir = -1;
             }
             SPR_setHFlip(inimigos[i].spr, FALSE);
+
+            // Disparo periodico de bolhas quando o Alex esta proximo da camara
+            s16 dist_x = alex_x - inimigos[i].x;
+            if (dist_x > -180 && dist_x < 180)
+            {
+                if (inimigos[i].timer_ataque > 0)
+                {
+                    inimigos[i].timer_ataque--;
+                }
+                else
+                {
+                    inimigos[i].timer_ataque = 95;
+                    dispararBolhasMerman(inimigos[i].x, inimigos[i].y, alex_x);
+                }
+            }
         }
         else
         {
@@ -116,8 +179,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 inimigos[i].x = inimigos[i].lim_max;
                 inimigos[i].dir = -1;
             }
-
-            // Tanto Monster Bird quanto Small Fish originais olham para a direita (espelha quando dir < 0)
             SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
         }
 
@@ -136,11 +197,21 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             s16 py1 = inimigos[i].y + 4;
             s16 py2 = inimigos[i].y + 20;
 
-            if (socando && punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
+            if (socando && inimigos[i].timer_dano == 0 &&
+                punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
             {
-                inimigos[i].ativo = FALSE;
-                SPR_setPosition(inimigos[i].spr, -32, -32);
-                *acertou_inimigo = TRUE;
+                if (inimigos[i].hp > 1)
+                {
+                    inimigos[i].hp--;
+                    inimigos[i].timer_dano = 24;
+                    *acertou_inimigo = TRUE;
+                }
+                else
+                {
+                    inimigos[i].ativo = FALSE;
+                    SPR_setPosition(inimigos[i].spr, -32, -32);
+                    *acertou_inimigo = TRUE;
+                }
             }
             else if (corpo_x2 >= px1 && corpo_x1 <= px2 && corpo_y2 >= py1 && corpo_y1 <= py2)
             {
@@ -150,6 +221,36 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         else
         {
             SPR_setPosition(inimigos[i].spr, -32, -32);
+        }
+    }
+
+    // Atualiza as bolhas disparadas pelo Merman
+    for (u8 b = 0; b < MAX_BOLHAS; b++)
+    {
+        if (!bolhas[b].ativa) continue;
+
+        bolhas[b].x += bolhas[b].vx;
+        if ((anim_timer & 1) == 0) bolhas[b].y += bolhas[b].vy;
+
+        s16 bx_tela = bolhas[b].x - camera_x;
+        s16 by_tela = bolhas[b].y - camera_y;
+
+        if (bx_tela > -16 && bx_tela < 328 && by_tela > -16 && by_tela < 232)
+        {
+            SPR_setPosition(bolhas[b].spr, bx_tela, by_tela);
+
+            if (corpo_x2 >= bolhas[b].x + 5 && corpo_x1 <= bolhas[b].x + 18 &&
+                corpo_y2 >= bolhas[b].y + 5 && corpo_y1 <= bolhas[b].y + 18)
+            {
+                bolhas[b].ativa = FALSE;
+                SPR_setPosition(bolhas[b].spr, -32, -32);
+                *levou_dano = TRUE;
+            }
+        }
+        else
+        {
+            bolhas[b].ativa = FALSE;
+            SPR_setPosition(bolhas[b].spr, -32, -32);
         }
     }
 
