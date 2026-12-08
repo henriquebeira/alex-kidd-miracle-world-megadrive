@@ -99,20 +99,34 @@ def preparar_sprites_alex():
     q_pulando = montar_quadro_32x32(f2[2] if len(f2) > 2 else None)
     q_socando = montar_quadro_32x32(f2[1] if len(f2) > 1 else None, alinhar_esquerda=True)
 
-    # Na fileira 5: f5[0] = nadando normal | f5[1] = socando na agua (mais largo que f5[0])
     obj_nado = f5[0] if len(f5) > 0 else (f2[2] if len(f2) > 2 else None)
-    obj_soco_nado = None
-    for cand in f5[1:]:
-        larg = cand["box"][2] - cand["box"][0] + 1
-        if larg >= 24:
-            obj_soco_nado = cand
-            break
-    if obj_soco_nado is None:
-        obj_soco_nado = f5[1] if len(f5) > 1 else (f2[1] if len(f2) > 1 else None)
+    q_nadando1 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
+    q_nadando2 = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
 
-    q_nadando1  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=0)
-    q_nadando2  = montar_quadro_32x32(obj_nado, alinhar_esquerda=False, delta_y=-1)
-    q_soco_nado = montar_quadro_32x32(obj_soco_nado, alinhar_esquerda=False, delta_y=0)
+    # Monta o quadro de soco na agua: corpo de nado deslocado a esquerda + punho do soco a direita
+    q_soco_nado = Image.new("RGB", (32, 32), cor_fundo)
+    if obj_nado:
+        min_x, min_y, max_x, max_y = obj_nado["box"]
+        rw = max_x - min_x + 1
+        rh = max_y - min_y + 1
+        off_y = max(0, 32 - rh)
+        bpx = q_soco_nado.load()
+        for ox, oy, rgb in obj_nado["pixels"]:
+            tx = 1 + (ox - min_x)
+            ty = off_y + (oy - min_y)
+            if 0 <= tx < 25 and 0 <= ty < 32:
+                bpx[tx, ty] = rgb
+        # Copia o punho gigante do sprite de soco (ultimos 9 pixels da direita de q_socando)
+        spx = q_socando.load()
+        for py in range(12, 30):
+            for px_i in range(18, 28):
+                if not eh_fundo(spx[px_i, py]):
+                    tx = px_i + 4
+                    ty = py + 2
+                    if 0 <= tx < 32 and 0 <= ty < 32:
+                        bpx[tx, ty] = spx[px_i, py]
+    else:
+        q_soco_nado = q_socando.copy()
 
     tira_rgb = Image.new("RGB", (192, 64), cor_fundo)
     linha0 = [q_parado, q_passo1, q_passo2, q_passo3, q_pulando, q_socando]
