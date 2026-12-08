@@ -11,6 +11,7 @@ typedef struct {
     bool no_chao;
     bool olhando_esquerda;
     bool na_agua;
+    bool agachado;
     bool fase_concluida;
     u16 timer_soco;
     u16 timer_invencivel;
@@ -27,3 +28,4 @@ s16 obterJogadorX(void);
 s16 obterJogadorY(void);
 
 #endif
+
