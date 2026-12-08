@@ -1,6 +1,6 @@
 import os
 from collections import deque
-from PIL import Image
+from PIL import Image, ImageDraw
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
 
 
@@ -62,7 +62,6 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
     cor_caixa = recorte.getpixel((0, 0))
     rpx = recorte.load()
 
-    # Limpa o fundo da caixa cinza interna antes de qualquer redimensionamento
     limpo = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
     lpx = limpo.load()
     for y in range(rh):
@@ -72,7 +71,6 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
                 continue
             lpx[x, y] = (r, g, b, 255)
 
-    # Se o sprite passar de 24px (ex.: Merman com 26px de altura), ajusta para caber inteiro sem cortar os pes
     if rw > 24 or rh > 24:
         escala = min(24 / rw, 24 / rh)
         nw = max(1, round(rw * escala))
@@ -96,6 +94,14 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
                 dpx[ox + x, oy + y] = (r, g, b)
 
 
+def _desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
+    d = ImageDraw.Draw(spr_rgb)
+    d.rectangle([slot_x, slot_y, slot_x + 23, slot_y + 23], fill=PALETA_INIMIGOS[0])
+    # Duas bolhas brancas com contorno escuro (identicas as bolhas do Merman no Master System)
+    for cx, cy, r in [(slot_x + 9, slot_y + 9, 3), (slot_x + 15, slot_y + 15, 2)]:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=PALETA_INIMIGOS[5], outline=PALETA_INIMIGOS[1])
+
+
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
     bg_rosa = PALETA_INIMIGOS[0]
@@ -106,7 +112,7 @@ def preparar_sprites_inimigos():
         W, H = enem.size
         caixas = _extrair_caixas_enemies(enem)
 
-        # 1. MONSTER BIRD: primeira fileira do topo
+        # 1. MONSTER BIRD: linha 0 (frames 0 e 1)
         birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
         if birds:
             topo_b = min(c[1] for c in birds)
@@ -115,7 +121,7 @@ def preparar_sprites_inimigos():
                 b = birds[min(i, len(birds) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-        # 2. SMALL FISH: peixe verde sem boca vermelha (vermelhos <= 4)
+        # 2. SMALL FISH: linha 1 (frames 0, 1 e 2)
         candidatos_fish = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
@@ -134,7 +140,7 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 24)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 24)
 
-        # 3. MERMAN: mini-boss verde com peito amarelo
+        # 3. MERMAN: linha 2 (frames 0 e 1 = Merman | frame 2 = Bolhas de ataque)
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
@@ -150,9 +156,11 @@ def preparar_sprites_inimigos():
             for i in range(2):
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 48)
-            _colar_quadro_enemies(spr_rgb, enem, mermen[0], 0, 48, 48)
 
-    # 4. ONIGIRI original extraido de items_orig.png
+    # Frame 2 da linha 2 (anim 2, frame 2): Bolhas disparadas pelo Merman
+    _desenhar_bolhas_merman(spr_rgb, 48, 48)
+
+    # 4. ONIGIRI original extraido de items_orig.png (anim 0, frame 2)
     if os.path.exists("res/items_orig.png"):
         itens = Image.open("res/items_orig.png").convert("RGB")
         iw, ih = itens.size
