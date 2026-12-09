@@ -1,7 +1,7 @@
 #include "inimigos_interno.h"
 #include "resources.h"
 
-static Inimigo inimigos[TOTAL_INIMIGOS];
+static Inimigo inimigos[TOTAL_INIMOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 1180;
@@ -12,7 +12,7 @@ static u8 anim_frame = 0;
 
 static void limparSpritesInimigos(void)
 {
-    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
+    for (u8 i = 0; i < TOTAL_INIMOS; i++)
     {
         if (inimigos[i].spr != NULL)
         {
@@ -60,10 +60,15 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
         inimigos[i].ativo = TRUE;
         inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
 
-        if (inimigos[i].tipo == INIMIGO_OCTOPUS)
+        if (inimigos[i].tipo == INIMIGO_GOOSEKA)
         {
-            SPR_setAnim(inimigos[i].spr, 6);
-            SPR_setFrame(inimigos[i].spr, 1);
+            SPR_setAnim(inimigos[i].spr, 3);
+            SPR_setFrame(inimigos[i].spr, 2);
+        }
+        else if (inimigos[i].tipo == INIMIGO_OCTOPUS)
+        {
+            SPR_setAnim(inimigos[i].spr, 4);
+            SPR_setFrame(inimigos[i].spr, 2);
         }
         else if (inimigos[i].tipo == INIMIGO_SEAHORSE)
         {
