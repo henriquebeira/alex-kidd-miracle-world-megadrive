@@ -81,7 +81,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             grupo = [x]
     clusters.append(grupo)
 
-    # Desloca 1px a esquerda (-13) para incluir todo o contorno preto esquerdo da cabeca
     cab_xs = clusters[0]
     centro_x = (min(cab_xs) + max(cab_xs) + 1) // 2
     cx0 = max(0, centro_x - 13)
@@ -89,7 +88,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
 
     ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
     cy0 = max(0, min(ys_cab) - 1)
-    # Para exatamente na ultima linha valida da cabeca (sem incluir a linha divisoria da grade)
     cy1 = min(H, max(ys_cab) + 1)
     bg_caixa = enem.getpixel((cx0, cy0))
 
@@ -105,13 +103,14 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         py0 = min(ys_pote)
         py1 = min(H, max(ys_pote) + 1)
 
-        # Corta a linha de grade entre cabeca e pote para ficarem 100% unidos sem fresta transparente
         rec_cab = enem.crop((cx0, cy0, cx1, cy1))
         rec_vaso = enem.crop((cx0, py0, cx1, py1))
 
-        comb = Image.new("RGB", (cx1 - cx0, rec_cab.height + rec_vaso.height), bg_ext)
+        # Sobrepoe 1px (rec_cab.height - 1) para eliminar a linha transparente entre cabeca e pote
+        altura_comb = max(rec_cab.height, rec_cab.height - 1 + rec_vaso.height)
+        comb = Image.new("RGB", (cx1 - cx0, altura_comb), bg_ext)
         comb.paste(rec_cab, (0, 0))
-        comb.paste(rec_vaso, (0, rec_cab.height))
+        comb.paste(rec_vaso, (0, max(0, rec_cab.height - 1)))
         _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
 
     if len(clusters) >= 2:
