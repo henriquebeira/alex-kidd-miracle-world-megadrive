@@ -1,33 +1,5 @@
-#include "inimigos.h"
-#include "inimigos_dados.h"
+#include "inimigos_interno.h"
 #include "resources.h"
-
-#define MAX_BOLHAS 2
-
-typedef struct {
-    Sprite* spr;
-    u8 tipo;
-    u8 hp;
-    u8 timer_dano;
-    u16 timer_ataque;
-    u8 fase_onda;
-    s16 x;
-    s16 y;
-    s16 y_base;
-    s16 lim_min;
-    s16 lim_max;
-    s8 dir;
-    bool ativo;
-} Inimigo;
-
-typedef struct {
-    Sprite* spr;
-    s16 x;
-    s16 y;
-    s8 vx;
-    s8 vy;
-    bool ativa;
-} BolhaMerman;
 
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
@@ -118,18 +90,6 @@ void iniciarInimigosParte2(void)
     carregarListaInimigos(CONFIGS_INIMIGOS_P2, FALSE, 2512, 160);
 }
 
-static void dispararBolhasMerman(s16 mx, s16 my)
-{
-    for (u8 b = 0; b < MAX_BOLHAS; b++)
-    {
-        bolhas[b].ativa = TRUE;
-        bolhas[b].x = mx + (b == 0 ? 0 : 8);
-        bolhas[b].y = my - 4;
-        bolhas[b].vx = (b == 0) ? -1 : 1;
-        bolhas[b].vy = -1;
-    }
-}
-
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho)
 {
@@ -168,58 +128,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             SPR_setVisibility(inimigos[i].spr, VISIBLE);
         }
 
-        if (inimigos[i].tipo == INIMIGO_POLVO)
-        {
-            inimigos[i].y += inimigos[i].dir;
-            if (inimigos[i].y <= inimigos[i].lim_min) { inimigos[i].y = inimigos[i].lim_min; inimigos[i].dir = 1; }
-            else if (inimigos[i].y >= inimigos[i].lim_max) { inimigos[i].y = inimigos[i].lim_max; inimigos[i].dir = -1; }
-            SPR_setHFlip(inimigos[i].spr, FALSE);
-
-            if (inimigos[i].timer_ataque < 500)
-            {
-                s16 dist_x = alex_x - inimigos[i].x;
-                if (dist_x > -200 && dist_x < 200)
-                {
-                    if (inimigos[i].timer_ataque > 0) inimigos[i].timer_ataque--;
-                    else { inimigos[i].timer_ataque = 85; dispararBolhasMerman(inimigos[i].x, inimigos[i].y); }
-                }
-            }
-            SPR_setAnim(inimigos[i].spr, INIMIGO_POLVO);
-            SPR_setFrame(inimigos[i].spr, anim_frame);
-        }
-        else if (inimigos[i].tipo == INIMIGO_FROG)
-        {
-            if ((anim_timer & 3) == 0) inimigos[i].fase_onda = (inimigos[i].fase_onda + 1) & 15;
-            s8 desloc_y = SALTO_FROG[inimigos[i].fase_onda];
-            inimigos[i].y = inimigos[i].y_base + desloc_y;
-            SPR_setHFlip(inimigos[i].spr, (alex_x > inimigos[i].x));
-            SPR_setAnim(inimigos[i].spr, INIMIGO_FROG);
-            SPR_setFrame(inimigos[i].spr, (desloc_y < 0) ? 1 : 0);
-        }
-        else if (inimigos[i].tipo == INIMIGO_SCORPION)
-        {
-            inimigos[i].x += inimigos[i].dir;
-            if (inimigos[i].x <= inimigos[i].lim_min) { inimigos[i].x = inimigos[i].lim_min; inimigos[i].dir = 1; }
-            else if (inimigos[i].x >= inimigos[i].lim_max) { inimigos[i].x = inimigos[i].lim_max; inimigos[i].dir = -1; }
-            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
-            SPR_setAnim(inimigos[i].spr, INIMIGO_SCORPION);
-            SPR_setFrame(inimigos[i].spr, anim_frame);
-        }
-        else
-        {
-            inimigos[i].x += inimigos[i].dir;
-            if (inimigos[i].x <= inimigos[i].lim_min) { inimigos[i].x = inimigos[i].lim_min; inimigos[i].dir = 1; }
-            else if (inimigos[i].x >= inimigos[i].lim_max) { inimigos[i].x = inimigos[i].lim_max; inimigos[i].dir = -1; }
-
-            if (inimigos[i].tipo == INIMIGO_KILLER_FISH)
-            {
-                if ((anim_timer & 3) == 0) inimigos[i].fase_onda = (inimigos[i].fase_onda + 1) & 15;
-                inimigos[i].y = inimigos[i].y_base + ONDA_SENO[inimigos[i].fase_onda];
-            }
-            SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir < 0));
-            SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
-            SPR_setFrame(inimigos[i].spr, anim_frame);
-        }
+        atualizarComportamentoInimigo(&inimigos[i], alex_x, anim_frame, anim_timer, bolhas);
 
         s16 tela_x = inimigos[i].x - camera_x;
         s16 tela_y = inimigos[i].y - camera_y;
@@ -233,8 +142,18 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             if (socando && inimigos[i].timer_dano == 0 &&
                 punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
             {
-                if (inimigos[i].hp > 1) { inimigos[i].hp--; inimigos[i].timer_dano = 24; *acertou_inimigo = TRUE; }
-                else { inimigos[i].ativo = FALSE; SPR_setPosition(inimigos[i].spr, -32, -32); *acertou_inimigo = TRUE; }
+                if (inimigos[i].hp > 1)
+                {
+                    inimigos[i].hp--;
+                    inimigos[i].timer_dano = 24;
+                    *acertou_inimigo = TRUE;
+                }
+                else
+                {
+                    inimigos[i].ativo = FALSE;
+                    SPR_setPosition(inimigos[i].spr, -32, -32);
+                    *acertou_inimigo = TRUE;
+                }
             }
             else if (corpo_x2 >= px1 && corpo_x1 <= px2 && corpo_y2 >= py1 && corpo_y1 <= py2)
             {
@@ -247,28 +166,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
-    for (u8 b = 0; b < MAX_BOLHAS; b++)
-    {
-        if (!bolhas[b].ativa) continue;
-        bolhas[b].x += bolhas[b].vx;
-        bolhas[b].y += bolhas[b].vy;
-        if (bolhas[b].y <= 992) { bolhas[b].ativa = FALSE; SPR_setPosition(bolhas[b].spr, -32, -32); continue; }
-
-        s16 bx_tela = bolhas[b].x - camera_x;
-        s16 by_tela = bolhas[b].y - camera_y;
-        if (bx_tela > -16 && bx_tela < 328 && by_tela > -16 && by_tela < 232)
-        {
-            SPR_setPosition(bolhas[b].spr, bx_tela, by_tela);
-            if (corpo_x2 >= bolhas[b].x + 5 && corpo_x1 <= bolhas[b].x + 18 &&
-                corpo_y2 >= bolhas[b].y + 5 && corpo_y1 <= bolhas[b].y + 18)
-            {
-                bolhas[b].ativa = FALSE;
-                SPR_setPosition(bolhas[b].spr, -32, -32);
-                *levou_dano = TRUE;
-            }
-        }
-        else { bolhas[b].ativa = FALSE; SPR_setPosition(bolhas[b].spr, -32, -32); }
-    }
+    atualizarBolhasMerman(bolhas, camera_x, camera_y, corpo_x1, corpo_x2, corpo_y1, corpo_y2, levou_dano);
 
     if (bolinho_ativo)
     {
@@ -285,6 +183,9 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                 *pegou_bolinho = TRUE;
             }
         }
-        else { SPR_setPosition(spr_bolinho, -32, -32); }
+        else
+        {
+            SPR_setPosition(spr_bolinho, -32, -32);
+        }
     }
 }
