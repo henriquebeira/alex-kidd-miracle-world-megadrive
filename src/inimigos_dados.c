@@ -50,3 +50,26 @@ const s16 CONFIGS_INIMIGOS_P2[TOTAL_INIMIGOS][5] = {
     { INIMIGO_FROG,     2320, 168, 2320, 2320 },
     { INIMIGO_GOOSEKA,  2464, 162, 2464, 2464 }
 };
+
+// Lake Fathom Part 1: Polvos no pote, Cavalos-Marinhos, Killer Fish e Small Fish (exatos das 5 fotos)
+const s16 CONFIGS_INIMIGOS_F2_P1[TOTAL_INIMIGOS][5] = {
+    { INIMIGO_OCTOPUS,     400, 180,  400,  400 },
+    { INIMIGO_SEAHORSE,    736,  64,  704,  816 },
+    { INIMIGO_SEAHORSE,    784,  80,  720,  832 },
+    { INIMIGO_OCTOPUS,    1216, 180, 1216, 1216 },
+    { INIMIGO_KILLER_FISH,1456,  80, 1408, 1504 },
+    { INIMIGO_PEIXE,      1456, 168, 1408, 1504 },
+    { INIMIGO_PEIXE,       208,  48,  160,  272 },
+    { INIMIGO_PEIXE,       560,  48,  512,  656 },
+    { INIMIGO_KILLER_FISH, 912, 168,  848,  944 },
+    { INIMIGO_PEIXE,      1120, 136, 1088, 1168 },
+    { INIMIGO_PEIXE,       208,  48,  160,  272 },
+    { INIMIGO_PEIXE,       560,  48,  512,  656 },
+    { INIMIGO_PEIXE,       736,  64,  704,  816 },
+    { INIMIGO_PEIXE,       784,  80,  720,  832 },
+    { INIMIGO_PEIXE,      1120, 136, 1088, 1168 },
+    { INIMIGO_PEIXE,      1456, 168, 1408, 1504 },
+    { INIMIGO_KILLER_FISH,1456,  80, 1408, 1504 },
+    { INIMIGO_PEIXE,       912, 168,  848,  944 }
+};
+
