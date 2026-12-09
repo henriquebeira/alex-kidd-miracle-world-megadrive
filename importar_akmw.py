@@ -9,7 +9,12 @@ print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
 LEGENDA = {
     '.': 0, 'G': 1, 'P': 2, 'E': 3, 'N': 4,
     'D': 5, 'Q': 6, 'A': 7, 'C': 8, 'T': 9,
-    '\\': 10, '/': 11, '~': 12, 'W': 13, 'B': 14
+    '\\': 10, '/': 11, '~': 12, 'W': 13, 'B': 14,
+    'S': 15, 'M': 16,
+    '1': 17, '2': 18, '3': 19, '4': 20,
+    'a': 21, 'b': 22, 'c': 23,
+    'd': 24, 'e': 25, 'f': 26,
+    'g': 27, 'h': 28, 'i': 29,
 }
 
 MAPA_MOUNT_ETERNAL = [
@@ -102,7 +107,6 @@ MAPA_MOUNT_ETERNAL = [
     "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
 ]
 
-# Expande MAPA_LARGURA para 160 colunas para acomodar a Parte 2 inteira sem parede invisivel na coluna 76
 LARGURA = 160
 MAPA_MOUNT_ETERNAL = [(linha[:75] + "P").ljust(LARGURA, "P") for linha in MAPA_MOUNT_ETERNAL]
 ALTURA = len(MAPA_MOUNT_ETERNAL)
@@ -133,28 +137,36 @@ LARGURA_P2 = 160
 ALTURA_P2 = 14
 grade_p2 = [['.' for _ in range(LARGURA_P2)] for _ in range(ALTURA_P2)]
 
+# Chao de pedrinhas cinzas nas linhas 12 e 13
 for x in range(LARGURA_P2):
-    grade_p2[12][x] = 'G'
-    grade_p2[13][x] = 'P'
+    grade_p2[12][x] = 'S'
+    grade_p2[13][x] = 'S'
 
-nuvens_linha2 = [6, 18, 30, 46, 62, 78, 94, 110, 126, 142]
-for nx in nuvens_linha2:
+# Nuvens espalhadas no ceu
+for nx in:
     grade_p2[2][nx] = 'N'
     grade_p2[2][nx + 1] = 'N'
-
-nuvens_linha4 = [12, 24, 40, 56, 70, 86, 102, 118, 134, 150]
-for nx in nuvens_linha4:
+for nx in:
     grade_p2[4][nx] = 'N'
     grade_p2[4][nx + 1] = 'N'
 
-for y in range(8, 12):
-    grade_p2[y][3] = 'P'
-    grade_p2[y][6] = 'P'
-for x in range(3, 7):
-    grade_p2[7][x] = 'E'
+# Tenda SHOP amarela (3x3 blocos nas colunas 3..5, linhas 9..11)
+grade_p2[9][3], grade_p2[9][4], grade_p2[9][5] = 'a', 'b', 'c'
+grade_p2[10][3], grade_p2[10][4], grade_p2[10][5] = 'd', 'e', 'f'
+grade_p2[11][3], grade_p2[11][4], grade_p2[11][5] = 'g', 'h', 'i'
 
+# Morrinhos verdes decorativos (2x2 blocos nas linhas 10..11)
+morros_x = [11, 16, 20, 25, 29, 67, 72, 77, 82, 87, 126, 131, 145, 150]
+for mx in morros_x:
+    grade_p2[10][mx], grade_p2[10][mx + 1] = '1', '2'
+    grade_p2[11][mx], grade_p2[11][mx + 1] = '3', '4'
+
+# 4 Piramides de blocos quebraveis (Q) + musgo verde (M) embaixo
 piramides_p2 = [34, 50, 96, 112]
 for px in piramides_p2:
+    for mx in range(px - 1, px + 10):
+        grade_p2[12][mx] = 'M'
+        grade_p2[13][mx] = 'M'
     for nivel in range(5):
         y = 11 - nivel
         largura_nivel = 9 - (nivel * 2)
@@ -166,6 +178,7 @@ for px in piramides_p2:
     grade_p2[9][px + 4] = 'E'
     grade_p2[9][px + 11] = 'D'
 
+# Coluna vertical de bolas/caveiras vermelhas antes do final (colunas 136..140)
 for y in range(9, 12):
     grade_p2[y][136] = 'T'
 for y in range(3, 10):
@@ -173,6 +186,7 @@ for y in range(3, 10):
 for y in range(10, 12):
     grade_p2[y][140] = 'T'
 
+# Parede final no extremo direito (coluna 159)
 for y in range(ALTURA_P2):
     grade_p2[y][159] = 'P'
 
