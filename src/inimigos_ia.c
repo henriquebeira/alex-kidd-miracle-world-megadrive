@@ -69,14 +69,14 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
     else if (ini->tipo == INIMIGO_GOOSEKA)
     {
         SPR_setHFlip(ini->spr, (alex_x < ini->x));
-        SPR_setAnim(ini->spr, INIMIGO_GOOSEKA);
-        SPR_setFrame(ini->spr, 0);
+        SPR_setAnim(ini->spr, 3);
+        SPR_setFrame(ini->spr, 2);
     }
     else if (ini->tipo == INIMIGO_OCTOPUS)
     {
         SPR_setHFlip(ini->spr, FALSE);
-        SPR_setAnim(ini->spr, 6);
-        SPR_setFrame(ini->spr, 1);
+        SPR_setAnim(ini->spr, 4);
+        SPR_setFrame(ini->spr, 2);
     }
     else if (ini->tipo == INIMIGO_SEAHORSE)
     {
