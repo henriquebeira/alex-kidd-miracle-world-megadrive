@@ -84,7 +84,6 @@ TILE_RAMPA_ESQ = [
     "................",
 ]
 
-# Caixa PRIZE (?) identica a image__g9DHW.png: borda 3D amarelo/branco/laranja + "?" rosa (V=14) com contorno preto
 TILE_INTERROGACAO = [
     "WYYYYYYYYYYYYYYO",
     "WWYYYYYYYYYYYYOO",
@@ -104,7 +103,6 @@ TILE_INTERROGACAO = [
     "OOOOOOOOOOOOOOOO",
 ]
 
-# Saco de Dinheiro branco com laco dourado e "#" preto (identico a image_KdKUqJ.png)
 TILE_SACO_DINHEIRO = [
     "..KKKK....KKKK..",
     ".KWWWWKKKKWWWWK.",
@@ -122,6 +120,25 @@ TILE_SACO_DINHEIRO = [
     ".KKWWWWWWWWWWKK.",
     "..KKKKKKKKKKKK..",
     "................",
+]
+
+TILE_SACO_DINHEIRO_AGUA = [
+    "AAKKKKAAAAKKKKAA",
+    "AKWWWWKKKKWWWWKA",
+    "CKWWWWWWWWWWWWKA",
+    "AAKKWWWWWWWWKKAA",
+    "AAAAKKKYYKKKAAAA",
+    "AAAKKWWYYWWKKACA",
+    "AAKWWWWWWWWWWKAA",
+    "AKWWWWKWWKWWWWKA",
+    "KWWWWKKKKKKWWWWK",
+    "KWWWWWKWWKWWWWWK",
+    "KWWWWKKKKKKWWWWK",
+    "KWWWWWKWWKWWWWWK",
+    "AKWWWWWWWWWWWWKA",
+    "AAKKWWWWWWWWKKAA",
+    "AAAAKKKKKKKKACAA",
+    "AAAAAAAAAAAAAAAA",
 ]
 
 TILE_PEDRA_QUEBRAVEL = [
@@ -261,8 +278,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    # 38 blocos verticais (16x608): ids 0..14 (Parte 1) + ids 15..37 (Parte 2)
-    tiles_base = Image.new("P", (16, 608), 0)
+    # 39 blocos verticais (16x624): ids 0..14 (Parte 1) + ids 15..37 (Parte 2) + id 38 (Dinheiro na agua)
+    tiles_base = Image.new("P", (16, 624), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -305,10 +322,10 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 224, TILE_ALGA_FUNDO)
 
     adicionar_tiles_parte2(tiles_base)
+    _desenhar_grade_16x16(tiles_base, 38 * 16, TILE_SACO_DINHEIRO_AGUA)
 
     tiles_rgb = tiles_base.convert("RGB")
 
-    # Mantem a caixa "?" biselada com "?" rosa (TILE_INTERROGACAO) e extrai caveira/pedra_q da folha
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
