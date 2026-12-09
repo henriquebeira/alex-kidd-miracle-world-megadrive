@@ -13,6 +13,13 @@ static bool blocoEhQuebravel(u8 id)
     return (id == 3 || id == 6 || id == 9 || id == 13);
 }
 
+static u8 obterBlocoVazioNaPosicao(u16 by)
+{
+    if (by >= 62 || mapa_fase1[0][2] == 12)
+        return 7; // Agua com bolhas
+    return 0;     // Ceu azul liso
+}
+
 static bool tentarQuebrarBlocoNaPosicao(EstadoJogador* jog, s16 px, s16 py)
 {
     if (px < 0 || py < 0) return FALSE;
@@ -23,7 +30,7 @@ static bool tentarQuebrarBlocoNaPosicao(EstadoJogador* jog, s16 px, s16 py)
     if (!blocoEhQuebravel(mapa_fase1[by][bx])) return FALSE;
 
     u8 tipo_antigo = mapa_fase1[by][bx];
-    u8 bloco_vazio = (by >= 62) ? 7 : 0;
+    u8 bloco_vazio = obterBlocoVazioNaPosicao(by);
 
     if (tipo_antigo == 3)
     {
@@ -117,7 +124,7 @@ void verificarColetaItensJogador(EstadoJogador* jog)
         {
             if (mapa_fase1[by][bx] == 5)
             {
-                mapa_fase1[by][bx] = (by >= 62) ? 7 : 0;
+                mapa_fase1[by][bx] = obterBlocoVazioNaPosicao(by);
                 atualizarBlocoNaVRAM(bx, by);
                 jog->dinheiro += 20;
                 atualizarHUDJogador(jog);
