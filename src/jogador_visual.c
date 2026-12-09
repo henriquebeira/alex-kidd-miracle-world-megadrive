@@ -17,7 +17,7 @@ void atualizarHUDJogador(const EstadoJogador* jog)
 
 void exibirMensagemFaseConcluida(void)
 {
-    VDP_drawText("FASE 1 CONCLUIDA!", 11, 12);
+    // Sem texto sobreposto na tela durante a transicao
 }
 
 void iniciarVisualJogador(const EstadoJogador* jog)
