@@ -58,25 +58,28 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
         inimigos[i].lim_max = configs[i][4];
         inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
         inimigos[i].ativo = TRUE;
-        inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
 
-        if (inimigos[i].tipo == INIMIGO_GOOSEKA)
+        if (inimigos[i].tipo == INIMIGO_OCTOPUS)
         {
-            SPR_setAnim(inimigos[i].spr, 3);
-            SPR_setFrame(inimigos[i].spr, 2);
-        }
-        else if (inimigos[i].tipo == INIMIGO_OCTOPUS)
-        {
-            SPR_setAnim(inimigos[i].spr, 4);
-            SPR_setFrame(inimigos[i].spr, 2);
+            inimigos[i].spr = SPR_addSprite(&spr_octopus, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+            SPR_setAnim(inimigos[i].spr, 0);
+            SPR_setFrame(inimigos[i].spr, 0);
         }
         else if (inimigos[i].tipo == INIMIGO_SEAHORSE)
         {
-            SPR_setAnim(inimigos[i].spr, 1);
+            inimigos[i].spr = SPR_addSprite(&spr_seahorse, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+            SPR_setAnim(inimigos[i].spr, 0);
+            SPR_setFrame(inimigos[i].spr, 0);
+        }
+        else if (inimigos[i].tipo == INIMIGO_GOOSEKA)
+        {
+            inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+            SPR_setAnim(inimigos[i].spr, 3);
             SPR_setFrame(inimigos[i].spr, 2);
         }
         else
         {
+            inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
             SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
             SPR_setFrame(inimigos[i].spr, 0);
         }
