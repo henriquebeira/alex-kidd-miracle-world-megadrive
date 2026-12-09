@@ -18,10 +18,10 @@ from graficos_inimigos_folhas import extrair_de_enemies_orig, extrair_de_bosses_
 from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 
 def _eh_fundo_folha(r, g, b, bg_ext):
-    if abs(r - bg_ext[0]) <= 22 and abs(g - bg_ext[1]) <= 22 and abs(b - bg_ext[2]) <= 22:
+    if abs(r - bg_ext[0]) <= 24 and abs(g - bg_ext[1]) <= 24 and abs(b - bg_ext[2]) <= 24:
         return True
     # Remove qualquer cinza neutro das caixas internas da folha, mantendo preto do contorno (r < 45)
-    if r >= 75 and g >= 75 and b >= 75 and abs(r - g) <= 16 and abs(g - b) <= 20:
+    if r >= 70 and g >= 70 and b >= 70 and abs(r - g) <= 18 and abs(g - b) <= 22:
         return True
     return False
 
@@ -40,7 +40,7 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y):
                 continue
             pixels.append((ox + x, oy + y, (r, g, b)))
 
-    if len(pixels) < 12:
+    if len(pixels) < 10:
         return False
 
     dpx = destino_rgb.load()
@@ -56,43 +56,58 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     W, H = enem.size
     px = enem.load()
 
-    # 1. Encontra os pixels vermelhos vivos da cabeca do Polvo no canto inferior esquerdo
-    pts_vermelhos = []
-    for y in range(int(H * 0.72), H):
-        for x in range(0, int(W * 0.25)):
-            r, g, b = px[x, y]
-            if r > 165 and g < 65 and b < 65:
-                pts_vermelhos.append((x, y))
+    # Varre a faixa inferior (ultimos 45px de altura da folha, metade esquerda)
+    y_ini = max(0, H - 48)
+    x_lim = int(W * 0.45)
 
-    if len(pts_vermelhos) < 25:
+    # Mapeia colunas que contem vermelho vivo (r > 140, g < 70, b < 70)
+    colunas_vermelhas = {}
+    for y in range(y_ini, H):
+        for x in range(0, x_lim):
+            r, g, b = px[x, y]
+            if r > 140 and g < 70 and b < 70:
+                colunas_vermelhas.setdefault(x, []).append(y)
+
+    if not colunas_vermelhas:
         return
 
-    vx0 = min(p[0] for p in pts_vermelhos)
-    vx1 = max(p[0] for p in pts_vermelhos)
-    vy0 = min(p[1] for p in pts_vermelhos)
-    vy1 = max(p[1] for p in pts_vermelhos)
+    # Agrupa clusters horizontais de vermelho:
+    # Cluster 1 = Cabeca do Polvo (esquerda)
+    # Cluster 2 = Bolinha solta do tentaculo (logo a direita da cabeca)
+    xs_ord = sorted(colunas_vermelhas.keys())
+    clusters = []
+    grupo = [xs_ord[0]]
+    for x in xs_ord[1:]:
+        if x <= grupo[-1] + 2:
+            grupo.append(x)
+        else:
+            clusters.append(grupo)
+            grupo = [x]
+    clusters.append(grupo)
 
-    # Inclui 1px de contorno preto ao redor da cabeca
-    cx0 = max(0, vx0 - 1)
-    cx1 = min(W, vx1 + 2)
-    cy0 = max(0, vy0 - 1)
-    cy1 = min(H, vy1 + 2)
+    # Cluster 1: Cabeca do Polvo + Pote logo abaixo
+    cab_xs = clusters[0]
+    cx0 = max(0, min(cab_xs) - 1)
+    cx1 = min(W, max(cab_xs) + 2)
+    ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
+    cy0 = max(0, min(ys_cab) - 1)
+    cy1 = min(H, max(ys_cab) + 2)
 
-    # 2. Procura o vaso azul/branco alinhado logo abaixo da cabeca (cy1 ate cy1 + 18)
-    pts_vaso = []
-    for y in range(cy1, min(H, cy1 + 18)):
-        for x in range(cx0, cx1):
+    # Pote fica imediatamente abaixo de cy1 (na mesma faixa horizontal cx0..cx1)
+    ys_pote = []
+    xs_pote = []
+    for y in range(cy1, H):
+        for x in range(max(0, cx0 - 2), min(W, cx1 + 2)):
             r, g, b = px[x, y]
             if not _eh_fundo_folha(r, g, b, bg_ext):
-                pts_vaso.append((x, y))
+                ys_pote.append(y)
+                xs_pote.append(x)
 
-    rec_cab = enem.crop((cx0, cy0, cx1, cy1))
-
-    if len(pts_vaso) >= 20:
-        py0 = min(p[1] for p in pts_vaso)
-        py1 = min(H, max(p[1] for p in pts_vaso) + 1)
-        px0 = min(cx0, min(p[0] for p in pts_vaso))
-        px1 = max(cx1, max(p[0] for p in pts_vaso) + 1)
+    if ys_pote:
+        px0 = min(cx0, min(xs_pote))
+        px1 = min(W, max(cx1, max(xs_pote) + 1))
+        py0 = min(ys_pote)
+        py1 = min(H, max(ys_pote) + 1)
 
         rec_cab = enem.crop((px0, cy0, px1, cy1))
         rec_vaso = enem.crop((px0, py0, px1, py1))
@@ -103,25 +118,16 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         if comb.width > 24:
             comb = comb.crop((comb.width - 24, 0, comb.width, comb.height))
         _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0)
-    else:
-        if rec_cab.width > 24:
-            rec_cab = rec_cab.crop((rec_cab.width - 24, 0, rec_cab.width, rec_cab.height))
-        _colar_recorte_limpo(octo_rgb, rec_cab, bg_ext, 0, 0)
 
-    # 3. Procura a bolinha vermelha original do tentaculo a direita da cabeca (cx1 + 1 ate cx1 + 24)
-    pts_gomo = []
-    for y in range(cy0, cy1 + 4):
-        for x in range(cx1 + 1, min(W, cx1 + 24)):
-            r, g, b = px[x, y]
-            if r > 165 and g < 65 and b < 65:
-                pts_gomo.append((x, y))
-
-    if len(pts_gomo) >= 8:
-        gx0 = max(0, min(p[0] for p in pts_gomo) - 1)
-        gx1 = min(W, max(p[0] for p in pts_gomo) + 2)
-        gy0 = max(0, min(p[1] for p in pts_gomo) - 1)
-        gy1 = min(H, max(p[1] for p in pts_gomo) + 2)
-        if (gx1 - gx0) <= 14 and (gy1 - gy0) <= 14:
+    # Cluster 2: Bolinha vermelha do tentaculo (logo a direita da cabeca do Polvo)
+    if len(clusters) >= 2:
+        g_xs = clusters[1]
+        if len(g_xs) <= 12:
+            gx0 = max(0, min(g_xs) - 1)
+            gx1 = min(W, max(g_xs) + 2)
+            ys_g = [y for x in g_xs for y in colunas_vermelhas[x]]
+            gy0 = max(0, min(ys_g) - 1)
+            gy1 = min(H, max(ys_g) + 2)
             rec_gomo = enem.crop((gx0, gy0, gx1, gy1))
             _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0)
 
