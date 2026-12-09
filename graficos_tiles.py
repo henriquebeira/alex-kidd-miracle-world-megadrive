@@ -259,8 +259,8 @@ def _limpar_fundo_transparente(bloco_rgb, bg_ref, cor_substituta):
 
 def preparar_tiles_fase1():
     pal_flat = [c for cor in PALETA_FASE1 for c in cor] + [0] * (768 - len(PALETA_FASE1) * 3)
-    # 30 blocos verticais (16x480): ids 0..14 (Parte 1) + ids 15..29 (Parte 2)
-    tiles_base = Image.new("P", (16, 480), 0)
+    # 38 blocos verticais (16x608): ids 0..14 (Parte 1) + ids 15..37 (Parte 2)
+    tiles_base = Image.new("P", (16, 608), 0)
     tiles_base.putpalette(pal_flat)
     px = tiles_base.load()
 
@@ -302,7 +302,6 @@ def preparar_tiles_fase1():
     _desenhar_grade_16x16(tiles_base, 208, TILE_CORAL_QUEBRAVEL)
     _desenhar_grade_16x16(tiles_base, 224, TILE_ALGA_FUNDO)
 
-    # Adiciona os tiles da Parte 2 (chao cinza, musgo, morrinhos verdes e loja SHOP)
     adicionar_tiles_parte2(tiles_base)
 
     tiles_rgb = tiles_base.convert("RGB")
