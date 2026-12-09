@@ -1,6 +1,5 @@
 from PIL import Image, ImageDraw
 
-# Id 15: Chao de pedrinhas cinzas arredondadas
 TILE_CHAO_CINZA = [
     "KKKKKKKKKKKKKKKK",
     "KWWWWKKKKWWWWKKK",
@@ -20,7 +19,6 @@ TILE_CHAO_CINZA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
-# Id 16: Areia Movedica (QUICKSAND)
 TILE_QUICKSAND = [
     "AAKAAAAAKAAAAKAA",
     "AKGKAAAKGKAAKGKA",
@@ -40,7 +38,6 @@ TILE_QUICKSAND = [
     "GLMLGMKMKMGMOMOG",
 ]
 
-# Id 37: Bola Vermelha brilhante (identica a image_5b4aGa.png / image_7Fbs8J.png)
 TILE_BOLA_VERMELHA = [
     "....KKKKKKKK....",
     "..KKRRRRRRRRKK..",
@@ -60,7 +57,6 @@ TILE_BOLA_VERMELHA = [
     "....KKKKKKKK....",
 ]
 
-# Placa SHOP pixel-art (28x13 px) com vermelho vivo (R=12) e brilho branco (W=9)
 PLACA_SHOP_ASCII = [
     "KKKKKKKKKKKKKKKKKKKKKKKKKKKK",
     "KYYYYYYYYYYYYYYYYYYYYYYYYYYK",
@@ -112,19 +108,19 @@ def adicionar_tiles_parte2(tiles_base):
     tiles_base.paste(morro.crop((0, 16, 16, 32)), (0, 19 * 16))
     tiles_base.paste(morro.crop((16, 16, 32, 32)), (0, 20 * 16))
 
-    # Ids 21..36: Loja SHOP amarela grande (4x4 blocos = 64x64 px, identica a image_YTQCe3.png)
+    # Ids 21..36: Loja SHOP amarela grande (4x4 blocos = 64x64 px)
     shop = Image.new("P", (64, 64), 0)
     shop.putpalette(tiles_base.getpalette())
     ds = ImageDraw.Draw(shop)
 
-    # Cupula arredondada ocupando o topo (y = 2..24)
+    # Cupula arredondada amarela no topo (y = 2..24)
     ds.pieslice([2, 2, 61, 44], 180, 360, fill=9, outline=1)
     ds.arc([3, 3, 60, 42], 180, 360, fill=7)
     ds.line([31, 3, 31, 23], fill=8)
     ds.line([18, 5, 13, 23], fill=8)
     ds.line([45, 5, 50, 23], fill=8)
 
-    # Corpo da tenda (y = 23..63) com paineis amarelos e divisoes verticais
+    # Corpo da tenda (y = 23..63) com paineis amarelos e divisoes marrons/laranjas
     ds.rectangle([4, 23, 59, 63], fill=9, outline=1)
     ds.rectangle([4, 43, 59, 63], fill=7, outline=1)
     ds.line([4, 23, 59, 23], fill=1)
@@ -132,10 +128,15 @@ def adicionar_tiles_parte2(tiles_base):
     ds.line([13, 23, 13, 63], fill=8)
     ds.line([50, 23, 50, 63], fill=8)
 
-    # Porta central alta azul/preta com moldura branca (x = 22..41, y = 27..63)
+    # Porta central identica a image_eZTud5.png / image_Ifrilf.png:
+    # Moldura branca (9) + contorno preto (1), topo azul claro (10) com risquinhos roxos (14) e base preta (1)
     ds.rectangle([22, 27, 41, 63], fill=9, outline=1)
-    ds.rectangle([24, 29, 39, 63], fill=11, outline=1)
-    ds.polygon([(24, 63), (31, 45), (39, 51), (39, 63)], fill=1)
+    ds.rectangle([24, 29, 39, 45], fill=10, outline=1)
+    ds.rectangle([24, 45, 39, 63], fill=1, outline=1)
+    ds.line([33, 44, 39, 36], fill=1)
+    ds.line([26, 42, 28, 39], fill=14)
+    ds.line([30, 42, 32, 37], fill=14)
+    ds.line([36, 43, 38, 40], fill=14)
 
     # Placa "SHOP" vermelha nitida centralizada no topo da tenda
     spx = shop.load()
@@ -153,5 +154,4 @@ def adicionar_tiles_parte2(tiles_base):
             tiles_base.paste(rec, (0, idx_shop * 16))
             idx_shop += 1
 
-    # Id 37: Bola Vermelha brilhante
     _desenhar_ascii_bloco(tiles_base, 37, TILE_BOLA_VERMELHA)
