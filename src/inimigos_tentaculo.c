@@ -97,8 +97,9 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
 
                 if (octo->gomos_tentaculo == 0)
                 {
-                    octo->ativo = FALSE;
-                    SPR_setPosition(octo->spr, -32, -32);
+                    octo->tipo = INIMIGO_VASO_VAZIO;
+                    SPR_setAnim(octo->spr, 0);
+                    SPR_setFrame(octo->spr, 2);
                 }
             }
             else if (corpo_x2 >= gx + 8 && corpo_x1 <= gx + 15 &&
