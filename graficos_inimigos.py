@@ -22,7 +22,6 @@ def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
         return True
     if bg_caixa is not None and abs(r - bg_caixa[0]) <= 22 and abs(g - bg_caixa[1]) <= 22 and abs(b - bg_caixa[2]) <= 22:
         return True
-    # Remove qualquer cinza/roxo neutro das caixas internas (55..235), mantendo o contorno preto (r < 45)
     if r >= 55 and g >= 55 and b >= 55 and abs(r - g) <= 22 and abs(g - b) <= 30:
         return True
     return False
@@ -82,13 +81,15 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             grupo = [x]
     clusters.append(grupo)
 
+    # Desloca 1px a esquerda (-13) para incluir todo o contorno preto esquerdo da cabeca
     cab_xs = clusters[0]
     centro_x = (min(cab_xs) + max(cab_xs) + 1) // 2
-    cx0 = max(0, centro_x - 12)
+    cx0 = max(0, centro_x - 13)
     cx1 = min(W, cx0 + 24)
 
     ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
     cy0 = max(0, min(ys_cab) - 1)
+    # Para exatamente na ultima linha valida da cabeca (sem incluir a linha divisoria da grade)
     cy1 = min(H, max(ys_cab) + 1)
     bg_caixa = enem.getpixel((cx0, cy0))
 
@@ -104,6 +105,7 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         py0 = min(ys_pote)
         py1 = min(H, max(ys_pote) + 1)
 
+        # Corta a linha de grade entre cabeca e pote para ficarem 100% unidos sem fresta transparente
         rec_cab = enem.crop((cx0, cy0, cx1, cy1))
         rec_vaso = enem.crop((cx0, py0, cx1, py1))
 
