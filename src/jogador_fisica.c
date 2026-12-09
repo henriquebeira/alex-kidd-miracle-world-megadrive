@@ -12,7 +12,7 @@ static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
 static bool blocoEhChaoOuTeto(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 ||
-            id == 10 || id == 11 || id == 13 || id == 15);
+            id == 10 || id == 11 || id == 13 || id == 15 || id == 37);
 }
 
 static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_y)
@@ -115,7 +115,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
             }
             else if (b_esq == 16 || b_dir == 16)
             {
-                // Areia Movedica (QUICKSAND): puxa para baixo e repele com dano
                 jog->no_chao = TRUE;
                 jog->vel_y = FIX32(0.45);
                 if (ay >= 164 && jog->timer_invencivel == 0)
