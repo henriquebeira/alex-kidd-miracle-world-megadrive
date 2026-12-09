@@ -1,5 +1,6 @@
 #include "jogador_fisica.h"
 #include "mapa_fase1.h"
+#include "inimigos.h"
 #include "sfx_fm.h"
 
 static const fix32 GRAVIDADE = FIX32(0.28);
@@ -103,7 +104,15 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     if (jog->vel_y >= FIX32(0))
     {
         u16 by_pes = (ay + 32) / 16;
-        if (by_pes < MAPA_ALTURA)
+        s16 vaso_topo_y = 0;
+
+        if (verificarColisaoVasoSolido(ax + 10, ay + 24, ax + 21, ay + 32, &vaso_topo_y))
+        {
+            jog->y = FIX32(vaso_topo_y - 32);
+            jog->vel_y = FIX32(0);
+            if (!jog->na_agua) jog->no_chao = TRUE;
+        }
+        else if (by_pes < MAPA_ALTURA)
         {
             u8 b_esq = (bx_pes_esq < MAPA_LARGURA) ? mapa_fase1[by_pes][bx_pes_esq] : 0;
             u8 b_dir = (bx_pes_dir < MAPA_LARGURA) ? mapa_fase1[by_pes][bx_pes_dir] : 0;
@@ -167,4 +176,3 @@ void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s1
     atualizarMovimentoHorizontalJogador(jog, botoes, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
-
