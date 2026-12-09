@@ -56,6 +56,7 @@ int main(void)
     VDP_setScreenHeight224();
 
     desenharTelaTitulo();
+    botoes_anteriores = 0xFFFF;
 
     while (TRUE)
     {
@@ -67,7 +68,9 @@ int main(void)
         {
             if (botoes_novos & BUTTON_START)
             {
-                if ((botoes & COMBO_DEBUG) == COMBO_DEBUG)
+                // Abre o menu se A+B+C estiverem pressionados (ou se A+B / B+C estiverem juntos)
+                if (((botoes & COMBO_DEBUG) == COMBO_DEBUG) ||
+                    ((botoes & (BUTTON_A | BUTTON_B)) == (BUTTON_A | BUTTON_B)))
                 {
                     estado_jogo = ESTADO_DEBUG_SELECT;
                     opcao_debug = 0;
@@ -77,6 +80,7 @@ int main(void)
                 {
                     estado_jogo = ESTADO_JOGANDO;
                     iniciarFaseNaSubfase(TILE_USER_INDEX, 1);
+                    botoes_anteriores = JOY_readJoypad(JOY_1);
                 }
             }
         }
@@ -96,6 +100,7 @@ int main(void)
             {
                 estado_jogo = ESTADO_JOGANDO;
                 iniciarFaseNaSubfase(TILE_USER_INDEX, opcao_debug + 1);
+                botoes_anteriores = JOY_readJoypad(JOY_1);
             }
         }
         else
