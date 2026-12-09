@@ -7,6 +7,8 @@ from graficos_inimigos_arte import (
     SPR_FROG_IDLE,
     SPR_FROG_JUMP,
     SPR_SCORPION,
+    SPR_GOOSEKA_1,
+    SPR_GOOSEKA_2,
     desenhar_bolhas_merman,
     desenhar_onigiri,
     desenhar_grade_slot,
@@ -89,24 +91,27 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
 
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
-    # 3 colunas x 6 linhas de 24x32 = 72x192 pixels
-    spr_rgb = Image.new("RGB", (72, 192), PALETA_INIMIGOS[0])
+    # 3 colunas x 7 linhas de 24x32 = 72x224 pixels
+    spr_rgb = Image.new("RGB", (72, 224), PALETA_INIMIGOS[0])
 
     for col in (0, 24, 48):
         desenhar_grade_slot(spr_rgb, col, 96, SPR_KILLER_FALLBACK, 8)
     desenhar_grade_slot(spr_rgb, 0, 128, SPR_FROG_IDLE, 12)
     desenhar_grade_slot(spr_rgb, 24, 128, SPR_FROG_JUMP, 10)
     desenhar_grade_slot(spr_rgb, 48, 128, SPR_FROG_IDLE, 12)
-    desenhar_grade_slot(spr_rgb, 0, 160, SPR_SCORPION, 14)
-    desenhar_grade_slot(spr_rgb, 24, 160, SPR_SCORPION, 14)
-    desenhar_grade_slot(spr_rgb, 48, 160, SPR_SCORPION, 14)
+    for col in (0, 24, 48):
+        desenhar_grade_slot(spr_rgb, col, 160, SPR_SCORPION, 14)
+
+    # Anim 6 (y = 192): Chefe GOOSEKA (Stone-Head)
+    desenhar_grade_slot(spr_rgb, 0, 192, SPR_GOOSEKA_1, 4)
+    desenhar_grade_slot(spr_rgb, 24, 192, SPR_GOOSEKA_2, 4)
+    desenhar_grade_slot(spr_rgb, 48, 192, SPR_GOOSEKA_1, 4)
 
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
         W, H = enem.size
         caixas = _extrair_caixas_enemies(enem)
 
-        # 1. MONSTER BIRD: anim 0 (y = 0)
         birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
         topo_b = None
         if birds:
@@ -116,7 +121,6 @@ def preparar_sprites_inimigos():
                 b = birds[min(i, len(birds) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-        # 2. MONSTER FROG: anim 4 (y = 128) - segunda fileira do enemies_orig.png
         candidatos_frog = []
         for c in caixas:
             if c[0] < W * 0.50 and H * 0.05 <= c[1] <= H * 0.16:
@@ -136,7 +140,6 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, fg, i if len(frogs) == 1 else 0, i * 24, 128)
             _colar_quadro_enemies(spr_rgb, enem, frogs[0], 0, 48, 128)
 
-        # 3. SCORPION: anim 5 (y = 160) - terceira fileira (vermelho sem verde)
         candidatos_scorp = []
         for c in caixas:
             if c[0] < W * 0.50 and H * 0.10 <= c[1] <= H * 0.24:
@@ -155,7 +158,6 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sc, i if len(scorps) == 1 else 0, i * 24, 160)
             _colar_quadro_enemies(spr_rgb, enem, scorps[0], 0, 48, 160)
 
-        # 4. SMALL FISH: anim 1 (y = 32)
         candidatos_fish = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.18 <= c[1] <= H * 0.45:
@@ -174,7 +176,6 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 32)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 32)
 
-        # 5. MERMAN: anim 2 (y = 64)
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
@@ -191,7 +192,6 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-        # 6. KILLER FISH: anim 3 (y = 96)
         candidatos_killer = []
         for c in caixas:
             if c[0] < W * 0.55 and H * 0.22 <= c[1] <= H * 0.48:
