@@ -132,7 +132,6 @@ def personalizar_tela_titulo():
     ow, oh = orig.size
     idx_fundo = orig.getpixel((0, 0))
 
-    # Centraliza a arte original 256x192 dentro do quadro 320x224 do Mega Drive
     tela = Image.new("P", (320, 224), idx_fundo)
     tela.putpalette(orig.getpalette())
     ox = max(0, (320 - ow) // 2)
@@ -143,11 +142,11 @@ def personalizar_tela_titulo():
     idx_preto = _encontrar_indice_preto(tela)
 
     texto = "HBEIRA 2026"
-    passo_x = 9
+    passo_x = 8
     largura_total = len(texto) * passo_x - 1
-    # Centralizado exatamente abaixo de "© SEGA 1986"
-    inicio_x = (ox + 152) - (largura_total // 2)
-    inicio_y = oy + 184
+    # Centralizado exatamente sob "© SEGA 1986" (centro em x = 196) e com folga vertical (y = 205)
+    inicio_x = 196 - (largura_total // 2)
+    inicio_y = 205
 
     for idx_ch, ch in enumerate(texto):
         glif = FONTE_TITULO_8X8.get(ch, FONTE_TITULO_8X8[' '])
