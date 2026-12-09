@@ -19,5 +19,6 @@ void iniciarInimigosParte2(void);
 void iniciarInimigosFase2P1(void);
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho);
+bool verificarColisaoVasoSolido(s16 x1, s16 y1, s16 x2, s16 y2, s16* vaso_topo_y);
 
 #endif
