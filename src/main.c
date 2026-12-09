@@ -14,6 +14,16 @@ static u8 opcao_debug = 0;
 
 static void desenharTelaTitulo(void)
 {
+    SPR_reset();
+    SPR_update();
+    VDP_clearSprites();
+    VDP_updateSprites(1, DMA);
+
+    VDP_setHorizontalScroll(BG_A, 0);
+    VDP_setVerticalScroll(BG_A, 0);
+    VDP_setHorizontalScroll(BG_B, 0);
+    VDP_setVerticalScroll(BG_B, 0);
+
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
