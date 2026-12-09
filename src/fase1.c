@@ -1,5 +1,6 @@
 #include "fase1.h"
 #include "mapa_fase1.h"
+#include "mapa_parte2.h"
 #include "jogador.h"
 #include "inimigos.h"
 #include "sfx_fm.h"
@@ -13,10 +14,14 @@ static s16 ultima_col_dir = -1;
 static s16 ultima_lin_topo = -1;
 static s16 ultima_lin_base = -1;
 static bool musica_agua_tocando = FALSE;
+static u8 subfase_atual = 1;
+static u16 timer_transicao = 0;
+static s16 largura_atual = MAPA_LARGURA;
+static s16 altura_atual = MAPA_ALTURA;
 
 void atualizarBlocoNaVRAM(u16 bx, u16 by)
 {
-    if (bx >= MAPA_LARGURA || by >= MAPA_ALTURA) return;
+    if (bx >= largura_atual || by >= altura_atual) return;
     u8 bloco_id = mapa_fase1[by][bx];
     u16 t = ind_tiles + (bloco_id * 4);
     u16 tx = (bx * 2) & 63;
@@ -32,8 +37,8 @@ static void desenharRetanguloMapa(s16 x0, s16 y0, s16 x1, s16 y1)
 {
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
-    if (x1 >= MAPA_LARGURA) x1 = MAPA_LARGURA - 1;
-    if (y1 >= MAPA_ALTURA) y1 = MAPA_ALTURA - 1;
+    if (x1 >= largura_atual) x1 = largura_atual - 1;
+    if (y1 >= altura_atual) y1 = altura_atual - 1;
 
     for (s16 by = y0; by <= y1; by++)
     {
@@ -52,9 +57,9 @@ static void atualizarStreamMapa(void)
     s16 lin_base = (camera_y + 239) / 16;
 
     if (col_esq < 0) col_esq = 0;
-    if (col_dir >= MAPA_LARGURA) col_dir = MAPA_LARGURA - 1;
+    if (col_dir >= largura_atual) col_dir = largura_atual - 1;
     if (lin_topo < 0) lin_topo = 0;
-    if (lin_base >= MAPA_ALTURA) lin_base = MAPA_ALTURA - 1;
+    if (lin_base >= altura_atual) lin_base = altura_atual - 1;
 
     if (ultima_col_esq == -1)
     {
@@ -87,10 +92,49 @@ static void trocarMusicaFase(const u8* faixa)
     XGM2_setFMVolume(100);
 }
 
+static void carregarSubfaseParte2(void)
+{
+    subfase_atual = 2;
+    timer_transicao = 0;
+    musica_agua_tocando = FALSE;
+    largura_atual = MAPA_P2_LARGURA;
+    altura_atual = MAPA_P2_ALTURA;
+
+    // Copia o mapa da Parte 2 para o buffer ativo (MAPA_P2_LARGURA=160 cabe dentro de 76*76)
+    u8* dst = &mapa_fase1[0][0];
+    for (u16 y = 0; y < MAPA_P2_ALTURA; y++)
+    {
+        for (u16 x = 0; x < MAPA_P2_LARGURA; x++)
+        {
+            // Mantem indexacao [y][x] com largura MAPA_LARGURA para colisao compativel
+            if (x < MAPA_LARGURA && y < MAPA_ALTURA)
+                mapa_fase1[y][x] = MAPA_PARTE2_INICIAL[y][x];
+        }
+    }
+    (void)dst;
+
+    VDP_clearText(11, 12, 20);
+    VDP_clearPlane(BG_B, TRUE);
+
+    camera_x = 0;
+    camera_y = 0;
+    ultima_col_esq = -1;
+    atualizarStreamMapa();
+
+    trocarMusicaFase(musica_fase1);
+    reposicionarJogadorParte2();
+    iniciarInimigosParte2();
+    VDP_drawText("MT. ETERNAL PART 2", 11, 2);
+}
+
 void iniciarFase1(u16 tile_base)
 {
     ind_tiles = tile_base;
+    subfase_atual = 1;
+    timer_transicao = 0;
     musica_agua_tocando = FALSE;
+    largura_atual = MAPA_LARGURA;
+    altura_atual = MAPA_ALTURA;
 
     XGM2_stop();
     PSG_reset();
@@ -134,41 +178,62 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarSfxFM();
     atualizarJogador(botoes, botoes_novos, camera_x, camera_y);
 
-    bool na_agua_agora = obterJogadorNaAgua();
-    if (na_agua_agora && !musica_agua_tocando)
+    if (obterJogadorFaseConcluida() && subfase_atual == 1)
     {
-        musica_agua_tocando = TRUE;
-        trocarMusicaFase(bgm_water);
+        timer_transicao++;
+        if (timer_transicao >= 120)
+        {
+            carregarSubfaseParte2();
+            return;
+        }
     }
-    else if (!na_agua_agora && musica_agua_tocando)
+
+    if (subfase_atual == 1)
     {
-        musica_agua_tocando = FALSE;
-        trocarMusicaFase(musica_fase1);
+        bool na_agua_agora = obterJogadorNaAgua();
+        if (na_agua_agora && !musica_agua_tocando)
+        {
+            musica_agua_tocando = TRUE;
+            trocarMusicaFase(bgm_water);
+        }
+        else if (!na_agua_agora && musica_agua_tocando)
+        {
+            musica_agua_tocando = FALSE;
+            trocarMusicaFase(musica_fase1);
+        }
     }
 
     s16 jog_x = obterJogadorX();
     s16 jog_y = obterJogadorY();
 
-    // Camera vertical: acompanha a descida do Monte Eterno (igual ao original, nao sobe)
-    s16 alvo_cam_y = jog_y - 96;
-    if (alvo_cam_y > camera_y) camera_y = alvo_cam_y;
-
-    s16 max_cam_y = (MAPA_ALTURA * 16) - 224;
-    if (camera_y > max_cam_y) camera_y = max_cam_y;
-    if (camera_y < 0) camera_y = 0;
-
-    // Camera horizontal: trava em 0 na descida (linhas < 61) e libera no lago horizontal
-    if (jog_y < 976)
+    if (subfase_atual == 1)
     {
-        camera_x = 0;
+        s16 alvo_cam_y = jog_y - 96;
+        if (alvo_cam_y > camera_y) camera_y = alvo_cam_y;
+
+        s16 max_cam_y = (MAPA_ALTURA * 16) - 224;
+        if (camera_y > max_cam_y) camera_y = max_cam_y;
+        if (camera_y < 0) camera_y = 0;
+
+        if (jog_y < 976)
+        {
+            camera_x = 0;
+        }
+        else
+        {
+            s16 alvo_cam_x = jog_x - 144;
+            if (alvo_cam_x > camera_x) camera_x = alvo_cam_x;
+        }
     }
     else
     {
-        s16 alvo_cam_x = jog_x - 144;
+        // Parte 2: rolagem puramente horizontal
+        camera_y = 0;
+        s16 alvo_cam_x = jog_x - 120;
         if (alvo_cam_x > camera_x) camera_x = alvo_cam_x;
     }
 
-    s16 max_cam_x = (MAPA_LARGURA * 16) - 320;
+    s16 max_cam_x = (largura_atual * 16) - 320;
     if (camera_x > max_cam_x) camera_x = max_cam_x;
     if (camera_x < 0) camera_x = 0;
 
