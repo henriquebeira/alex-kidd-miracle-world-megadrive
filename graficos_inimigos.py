@@ -40,3 +40,13 @@ def preparar_sprites_inimigos():
 
     spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
+
+    # Gera tirinha dedicada 48x32 para o Polvo (frame 0) + Bolinha do tentaculo (frame 1)
+    octo_rgb = Image.new("RGB", (48, 32), PALETA_INIMIGOS[0])
+    octo_rgb.paste(spr_rgb.crop((48, 128, 72, 160)), (0, 0))
+    octo_rgb.paste(spr_rgb.crop((48, 160, 72, 192)), (24, 0))
+    mapear_para_paleta(octo_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/octopus_sprite.png")
+
+    # Gera sprite dedicado 24x32 para o Cavalo-Marinho
+    sh_rgb = spr_rgb.crop((48, 32, 72, 64))
+    mapear_para_paleta(sh_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/seahorse_sprite.png")
