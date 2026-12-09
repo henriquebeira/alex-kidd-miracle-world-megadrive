@@ -47,7 +47,7 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
     W, H = enem.size
     bg_ext = enem.getpixel((0, 0))
 
-    # 1. SEA HORSE -> anim 7, frame 2 (slot 48, 224)
+    # 1. SEA HORSE -> anim 1, frame 2 (slot 48, 32)
     seahorses = []
     for c in caixas:
         if c[0] < W * 0.45 and H * 0.42 <= c[1] <= H * 0.56:
@@ -60,9 +60,9 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
         seahorses.sort(key=lambda c: (c[1], c[0]))
         topo_sh = seahorses[0][1]
         sh_lista = [c for c in seahorses if abs(c[1] - topo_sh) <= 6]
-        colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 224)
+        colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 32)
 
-    # 2. OCTOPUS + POTE sem linha divisoria -> anim 7, frame 0 (slot 0, 224)
+    # 2. OCTOPUS + POTE sem linha divisoria -> anim 6, frame 1 (slot 24, 192)
     caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
     if caixas_octo:
         min_x0 = min(c[0] for c in caixas_octo)
@@ -84,16 +84,16 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
 
             if w_comb > 24:
                 comb = comb.crop((w_comb - 24, 0, w_comb, h_comb))
-            _colar_se_valido(spr_rgb, comb, bg_ext, 0, 224)
+            _colar_se_valido(spr_rgb, comb, bg_ext, 24, 192)
 
-        # 3. Bolinha vermelha do tentaculo -> anim 7, frame 1 (slot 24, 224)
+        # 3. Bolinha vermelha do tentaculo -> anim 6, frame 2 (slot 48, 192)
         x_lim_octo = max(c[2] for c in principais)
         gomos = [c for c in caixas if c[0] > x_lim_octo and c[0] < W * 0.40 and c[1] >= H * 0.80 and (c[3] - c[1]) <= 14]
         if gomos:
             gomos.sort(key=lambda c: (c[1], c[0]))
             g = gomos[0]
             rec_gomo = enem.crop((g[0], g[1], g[2] + 1, g[3] + 1))
-            _colar_se_valido(spr_rgb, rec_gomo, bg_ext, 24, 224)
+            _colar_se_valido(spr_rgb, rec_gomo, bg_ext, 48, 192)
 
 def extrair_de_enemies_orig(spr_rgb):
     if not os.path.exists("res/enemies_orig.png"):
@@ -169,4 +169,6 @@ def extrair_de_bosses_orig(spr_rgb):
     caixas = extrair_caixas_folha(bosses, min_w=14, min_h=24, max_w=60)
 
     goosekas = [c for c in caixas if c[0] < W * 0.30 and H * 0.20 <= c[1] <= H * 0.42]
-    _preencher_animacao(spr_rgb, bosses, goosekas, 192, repetir_terceiro=False)
+    if goosekas:
+        goosekas.sort(key=lambda c: (c[1], c[0]))
+        colar_quadro_slot(spr_rgb, bosses, goosekas[0], 0, 0, 192)
