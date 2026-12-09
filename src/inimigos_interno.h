@@ -10,6 +10,7 @@ typedef struct {
     Sprite* spr;
     u8 tipo;
     u8 hp;
+    u8 gomos_tentaculo;
     u8 timer_dano;
     u16 timer_ataque;
     u8 fase_onda;
