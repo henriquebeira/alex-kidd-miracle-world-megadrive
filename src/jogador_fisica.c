@@ -12,7 +12,7 @@ static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
 static bool blocoEhChaoOuTeto(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 ||
-            id == 10 || id == 11 || id == 13 || id == 15 || id == 16);
+            id == 10 || id == 11 || id == 13 || id == 15);
 }
 
 static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_y)
@@ -102,13 +102,34 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
     if (jog->vel_y >= FIX32(0))
     {
         u16 by_pes = (ay + 32) / 16;
-        if (by_pes < MAPA_ALTURA &&
-           ((bx_pes_esq < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_pes][bx_pes_esq])) ||
-            (bx_pes_dir < MAPA_LARGURA && blocoEhChaoOuTeto(mapa_fase1[by_pes][bx_pes_dir]))))
+        if (by_pes < MAPA_ALTURA)
         {
-            jog->y = FIX32((by_pes * 16) - 32);
-            jog->vel_y = FIX32(0);
-            if (!jog->na_agua) jog->no_chao = TRUE;
+            u8 b_esq = (bx_pes_esq < MAPA_LARGURA) ? mapa_fase1[by_pes][bx_pes_esq] : 0;
+            u8 b_dir = (bx_pes_dir < MAPA_LARGURA) ? mapa_fase1[by_pes][bx_pes_dir] : 0;
+
+            if (blocoEhChaoOuTeto(b_esq) || blocoEhChaoOuTeto(b_dir))
+            {
+                jog->y = FIX32((by_pes * 16) - 32);
+                jog->vel_y = FIX32(0);
+                if (!jog->na_agua) jog->no_chao = TRUE;
+            }
+            else if (b_esq == 16 || b_dir == 16)
+            {
+                // Areia Movedica (QUICKSAND): puxa para baixo e causa dano se afundar
+                jog->no_chao = TRUE;
+                jog->vel_y = FIX32(0.35);
+                if (by_pes >= 13 && jog->timer_invencivel == 0)
+                {
+                    jog->timer_invencivel = 60;
+                    jog->vel_y = FIX32(-4.2);
+                    jog->no_chao = FALSE;
+                    tocarSfxPuloCurto();
+                }
+            }
+            else
+            {
+                jog->no_chao = FALSE;
+            }
         }
         else
         {
