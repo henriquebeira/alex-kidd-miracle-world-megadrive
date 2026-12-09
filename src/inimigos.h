@@ -9,6 +9,7 @@
 #define INIMIGO_KILLER_FISH 3
 #define INIMIGO_FROG        4
 #define INIMIGO_SCORPION    5
+#define INIMIGO_GOOSEKA     6
 
 void iniciarInimigos(void);
 void iniciarInimigosParte2(void);
