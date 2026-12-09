@@ -84,41 +84,43 @@ TILE_RAMPA_ESQ = [
     "................",
 ]
 
+# Caixa PRIZE (?) identica a image__g9DHW.png: borda 3D amarelo/branco/laranja + "?" rosa (V=14) com contorno preto
 TILE_INTERROGACAO = [
-    "KKKKKKKKKKKKKKKK",
-    "KYYYYYYYYYYYYYYO",
-    "KYWWWWWWWWWWWWYO",
-    "KYWYYKKKKKYYYYYO",
-    "KYWYKKAAAKKYYYYO",
-    "KYWYKAAYAAKYYYYO",
-    "KYWYKKYYAAKYYYYO",
-    "KYWYYYYKAAKYYYYO",
-    "KYWYYYKKAAKYYYYO",
-    "KYWYYYKAAKYYYYYO",
-    "KYWYYYKKKKYYYYYO",
-    "KYWYYYYYYYYYYYYO",
-    "KYWYYYKKKKYYYYYO",
-    "KYWYYYKAAKYYYYYO",
-    "KYOOOOOKKOOOOOOO",
-    "KKKKKKKKKKKKKKKK",
+    "WYYYYYYYYYYYYYYO",
+    "WWYYYYYYYYYYYYOO",
+    "WWKKKKKKKKKKKKOO",
+    "WWKYYYYYYYYYYKOO",
+    "WWKYYKKKKKYYYKOO",
+    "WWKYKVVVVVKKYKOO",
+    "WWKYKVKKKVVKYKOO",
+    "WWKYKKYYKVVKYKOO",
+    "WWKYYYYKVVKKYKOO",
+    "WWKYYYYKVKKYYKOO",
+    "WWKYYYYKKKYYYKOO",
+    "WWKYYYYKVYYYYKOO",
+    "WWKYYYYKKKYYYKOO",
+    "WWKKKKKKKKKKKKOO",
+    "WOOOOOOOOOOOOOOO",
+    "OOOOOOOOOOOOOOOO",
 ]
 
+# Saco de Dinheiro branco com laco dourado e "#" preto (identico a image_KdKUqJ.png)
 TILE_SACO_DINHEIRO = [
-    "................",
-    ".....KKKKKK.....",
-    "....KYYYYYYK....",
-    ".....KKKKKK.....",
-    "....KYYYYYYK....",
-    "...KYYYYYYYYK...",
-    "..KYYWYYYYYYOK..",
-    ".KYYWYYYYYYYYOK.",
-    ".KYYYYVYYVYYYOK.",
-    ".KYYYYYYYYYYYOK.",
-    ".KYYYYVYYVYYYOK.",
-    "..KYYYYYYYYOOK..",
-    "...KKOOOOOOKK...",
-    ".....KKKKKK.....",
-    "................",
+    "..KKKK....KKKK..",
+    ".KWWWWKKKKWWWWK.",
+    ".KWWWWWWWWWWWWK.",
+    "..KKWWWWWWWWKK..",
+    "....KKKYYKKK....",
+    "...KKWWYYWWKK...",
+    "..KWWWWWWWWWWK..",
+    ".KWWWWKWWKWWWWK.",
+    "KWWWWKKKKKKWWWWK",
+    "KWWWWWKWWKWWWWWK",
+    "KWWWWKKKKKKWWWWK",
+    "KWWWWWKWWKWWWWWK",
+    ".KWWWWWWWWWWWWK.",
+    ".KKWWWWWWWWWWKK.",
+    "..KKKKKKKKKKKK..",
     "................",
 ]
 
@@ -306,26 +308,23 @@ def preparar_tiles_fase1():
 
     tiles_rgb = tiles_base.convert("RGB")
 
+    # Mantem a caixa "?" biselada com "?" rosa (TILE_INTERROGACAO) e extrai caveira/pedra_q da folha
     if os.path.exists("res/tiles_orig.png"):
         folha = Image.open("res/tiles_orig.png").convert("RGB")
         W, H = folha.size
         bg = folha.getpixel((0, 0))
-        achou = {"inter": False, "caveira": False, "pedra_q": False}
+        achou = {"caveira": False, "pedra_q": False}
 
         for y in range(int(H * 0.05), int(H * 0.25)):
             for x in range(0, int(W * 0.22)):
                 bloco = folha.crop((x, y, x + 16, y + 16))
                 pxs = list(bloco.getdata())
                 bg_cnt = sum(1 for r, g, b in pxs if abs(r - bg[0]) < 15 and abs(g - bg[1]) < 15 and abs(b - bg[2]) < 15)
-                amarelos = sum(1 for r, g, b in pxs if r > 210 and g > 200 and b < 80)
                 roxos = sum(1 for r, g, b in pxs if r > 120 and b > 120 and g < 80)
                 marrons = sum(1 for r, g, b in pxs if 110 <= r <= 220 and 50 <= g <= 140 and b < 70)
                 brancos = sum(1 for r, g, b in pxs if r > 235 and g > 235 and b > 235)
 
-                if not achou["inter"] and bg_cnt == 0 and 130 <= amarelos <= 210:
-                    tiles_rgb.paste(bloco, (0, 48))
-                    achou["inter"] = True
-                elif not achou["caveira"] and bg_cnt == 0 and roxos >= 90:
+                if not achou["caveira"] and bg_cnt == 0 and roxos >= 90:
                     tiles_rgb.paste(bloco, (0, 144))
                     achou["caveira"] = True
                 elif not achou["pedra_q"] and 24 <= bg_cnt <= 56 and marrons >= 130 and brancos == 0:
