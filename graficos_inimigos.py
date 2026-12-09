@@ -43,7 +43,7 @@ def _extrair_caixas_enemies(img):
                                 fila.append((nx, ny))
                 rw = x1 - x0 + 1
                 rh = y1 - y0 + 1
-                if 15 <= rw <= 65 and rh >= 14:
+                if 14 <= rw <= 65 and rh >= 12:
                     caixas.append((x0, y0, x1, y1))
     return caixas
 
@@ -89,10 +89,17 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
 
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
-    spr_rgb = Image.new("RGB", (72, 160), PALETA_INIMIGOS[0])
+    # 3 colunas x 6 linhas de 24x32 = 72x192 pixels
+    spr_rgb = Image.new("RGB", (72, 192), PALETA_INIMIGOS[0])
 
     for col in (0, 24, 48):
         desenhar_grade_slot(spr_rgb, col, 96, SPR_KILLER_FALLBACK, 8)
+    desenhar_grade_slot(spr_rgb, 0, 128, SPR_FROG_IDLE, 12)
+    desenhar_grade_slot(spr_rgb, 24, 128, SPR_FROG_JUMP, 10)
+    desenhar_grade_slot(spr_rgb, 48, 128, SPR_FROG_IDLE, 12)
+    desenhar_grade_slot(spr_rgb, 0, 160, SPR_SCORPION, 14)
+    desenhar_grade_slot(spr_rgb, 24, 160, SPR_SCORPION, 14)
+    desenhar_grade_slot(spr_rgb, 48, 160, SPR_SCORPION, 14)
 
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
@@ -101,6 +108,7 @@ def preparar_sprites_inimigos():
 
         # 1. MONSTER BIRD: anim 0 (y = 0)
         birds = sorted([c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5], key=lambda c: c[0])
+        topo_b = None
         if birds:
             topo_b = min(c[1] for c in birds)
             birds = [c for c in birds if abs(c[1] - topo_b) <= 4]
@@ -108,10 +116,49 @@ def preparar_sprites_inimigos():
                 b = birds[min(i, len(birds) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, b, i if len(birds) == 1 else 0, i * 24, 0)
 
-        # 2. SMALL FISH: anim 1 (y = 32)
+        # 2. MONSTER FROG: anim 4 (y = 128) - segunda fileira do enemies_orig.png
+        candidatos_frog = []
+        for c in caixas:
+            if c[0] < W * 0.50 and H * 0.05 <= c[1] <= H * 0.16:
+                if topo_b is not None and c[1] <= topo_b + 8:
+                    continue
+                verdes, _, laranjas, _ = _contar_cores_caixa(enem, c)
+                if verdes >= 50 and laranjas < 15:
+                    candidatos_frog.append(c)
+
+        topo_frog = None
+        if candidatos_frog:
+            candidatos_frog.sort(key=lambda c: (c[1], c[0]))
+            topo_frog = candidatos_frog[0][1]
+            frogs = [c for c in candidatos_frog if abs(c[1] - topo_frog) <= 6]
+            for i in range(2):
+                fg = frogs[min(i, len(frogs) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, fg, i if len(frogs) == 1 else 0, i * 24, 128)
+            _colar_quadro_enemies(spr_rgb, enem, frogs[0], 0, 48, 128)
+
+        # 3. SCORPION: anim 5 (y = 160) - terceira fileira (vermelho sem verde)
+        candidatos_scorp = []
+        for c in caixas:
+            if c[0] < W * 0.50 and H * 0.10 <= c[1] <= H * 0.24:
+                if topo_frog is not None and c[1] <= topo_frog + 8:
+                    continue
+                verdes, _, _, vermelhos = _contar_cores_caixa(enem, c)
+                if vermelhos >= 35 and verdes < 10:
+                    candidatos_scorp.append(c)
+
+        if candidatos_scorp:
+            candidatos_scorp.sort(key=lambda c: (c[1], c[0]))
+            topo_sc = candidatos_scorp[0][1]
+            scorps = [c for c in candidatos_scorp if abs(c[1] - topo_sc) <= 4]
+            for i in range(2):
+                sc = scorps[min(i, len(scorps) - 1)]
+                _colar_quadro_enemies(spr_rgb, enem, sc, i if len(scorps) == 1 else 0, i * 24, 160)
+            _colar_quadro_enemies(spr_rgb, enem, scorps[0], 0, 48, 160)
+
+        # 4. SMALL FISH: anim 1 (y = 32)
         candidatos_fish = []
         for c in caixas:
-            if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
+            if c[0] < W * 0.45 and H * 0.18 <= c[1] <= H * 0.45:
                 rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
                 verdes, _, laranjas, vermelhos = _contar_cores_caixa(enem, c)
                 if rw <= 38 and rh <= 20 and verdes >= 45 and laranjas < 20 and vermelhos <= 4:
@@ -127,7 +174,7 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, sf, i if len(small_fishes) == 1 else 0, i * 24, 32)
             _colar_quadro_enemies(spr_rgb, enem, small_fishes[0], 0, 48, 32)
 
-        # 3. MERMAN: anim 2 (y = 64)
+        # 5. MERMAN: anim 2 (y = 64)
         candidatos_merman = []
         for c in caixas:
             if c[0] < W * 0.45 and c[1] > H * 0.50:
@@ -144,10 +191,10 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-        # 4. KILLER FISH: anim 3 (y = 96)
+        # 6. KILLER FISH: anim 3 (y = 96)
         candidatos_killer = []
         for c in caixas:
-            if c[0] < W * 0.55 and H * 0.14 <= c[1] <= H * 0.48:
+            if c[0] < W * 0.55 and H * 0.22 <= c[1] <= H * 0.48:
                 if topo_sf is not None and c[1] <= topo_sf + 6:
                     continue
                 rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
@@ -163,11 +210,6 @@ def preparar_sprites_inimigos():
                 kf = killers[min(i, len(killers) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, kf, i if len(killers) == 1 else 0, i * 24, 96)
             _colar_quadro_enemies(spr_rgb, enem, killers[0], 0, 48, 96)
-
-    # 5. PARTE 2: anim 4 (y = 128) -> Frog parado (0), Frog pulando (1), Scorpion (2)
-    desenhar_grade_slot(spr_rgb, 0, 128, SPR_FROG_IDLE, 12)
-    desenhar_grade_slot(spr_rgb, 24, 128, SPR_FROG_JUMP, 10)
-    desenhar_grade_slot(spr_rgb, 48, 128, SPR_SCORPION, 14)
 
     desenhar_bolhas_merman(spr_rgb, 48, 64)
     desenhar_onigiri(spr_rgb, 48, 0)
