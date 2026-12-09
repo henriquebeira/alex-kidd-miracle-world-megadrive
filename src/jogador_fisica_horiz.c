@@ -1,6 +1,7 @@
 #include "jogador_fisica.h"
 #include "jogador_visual.h"
 #include "mapa_fase1.h"
+#include "inimigos.h"
 
 static const fix32 VEL_MAX = FIX32(2.2);
 static const fix32 VEL_MAX_AGUA = FIX32(1.55);
@@ -15,6 +16,7 @@ static bool blocoEhParede(u8 id)
 
 void atualizarMovimentoHorizontalJogador(EstadoJogador* jog, u16 botoes, s16 camera_x)
 {
+    fix32 x_anterior = jog->x;
     fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
 
     if (jog->agachado)
@@ -119,5 +121,14 @@ void atualizarMovimentoHorizontalJogador(EstadoJogador* jog, u16 botoes, s16 cam
                 jog->vel_x = FIX32(0);
             }
         }
+    }
+
+    // Colisao horizontal solida contra o vaso do polvo
+    ax = fix32ToInt(jog->x);
+    ay = fix32ToInt(jog->y);
+    if (verificarColisaoVasoSolido(ax + 9, ay + off_topo, ax + 22, ay + 30, NULL))
+    {
+        jog->x = x_anterior;
+        jog->vel_x = FIX32(0);
     }
 }
