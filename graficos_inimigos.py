@@ -38,7 +38,7 @@ def _fechar_emenda_horizontal(destino_rgb, slot_x, slot_y):
                 if acima != transp and abaixo != transp:
                     dpx[slot_x + x, slot_y + y] = acima
 
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, unir_emenda=False, offset_y_forcado=None):
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, unir_emenda=False, offset_y_forcado=None, ignorar_vermelho=False):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
@@ -53,6 +53,8 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=
         for x in range(min(24, rw)):
             r, g, b = rpx[x, y]
             if _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
+                continue
+            if ignorar_vermelho and r > 130 and g < 80 and b < 80:
                 continue
             pixels.append((ox + x, oy + y, (r, g, b)))
 
@@ -70,7 +72,7 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=
     dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
-def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
+def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb, caixas):
     W, H = enem.size
     px = enem.load()
 
@@ -128,15 +130,33 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     comb.paste(rec_base, (0, rec_topo.height))
     _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, unir_emenda=True)
 
-    # Calcula o mesmo Y onde a base do vaso foi desenhada no slot 0 para que nao haja salto vertical
+    # Localiza a caixa exata do vaso vazio na folha original (a direita do polvo e sem vermelho)
     oy_comb = max(0, (32 - comb.height) // 2)
     oy_vaso = oy_comb + rec_topo.height
 
-    vx0 = min(W - 24, cx1 + 1)
-    vx1 = min(W, vx0 + 24)
-    bg_caixa_vaso = enem.getpixel((vx0, y_div + 2))
-    rec_vaso = enem.crop((vx0, y_div + 2, vx1, y_fim))
-    _colar_recorte_limpo(octo_rgb, rec_vaso, bg_ext, 48, 0, bg_caixa_vaso, offset_y_forcado=oy_vaso)
+    vasos_candidatos = []
+    for c in caixas:
+        if c[0] >= cx1 - 2 and c[0] < W * 0.45 and c[1] >= y_div - 2:
+            rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
+            _, amarelos, _, vermelhos = contar_cores_caixa(enem, c)
+            if 14 <= rw <= 26 and 10 <= rh <= 18 and vermelhos == 0 and amarelos >= 4:
+                vasos_candidatos.append(c)
+
+    if vasos_candidatos:
+        vasos_candidatos.sort(key=lambda c: c[0])
+        vc = vasos_candidatos[0]
+        bg_caixa_vaso = enem.getpixel((vc[0], vc[1]))
+        rec_vaso = enem.crop((vc[0], vc[1], vc[2] + 1, vc[3] + 1))
+        # Alinha a base do vaso exatamente com a base do polvo no slot 0
+        base_slot0 = oy_comb + comb.height
+        oy_vaso_exato = max(0, base_slot0 - rec_vaso.height)
+        _colar_recorte_limpo(octo_rgb, rec_vaso, bg_ext, 48, 0, bg_caixa_vaso, offset_y_forcado=oy_vaso_exato, ignorar_vermelho=True)
+    else:
+        vx0 = min(W - 24, cx1 + 2)
+        vx1 = min(W, vx0 + 24)
+        bg_caixa_vaso = enem.getpixel((vx0, y_div + 3))
+        rec_vaso = enem.crop((vx0, y_div + 3, vx1, y_fim))
+        _colar_recorte_limpo(octo_rgb, rec_vaso, bg_ext, 48, 0, bg_caixa_vaso, offset_y_forcado=oy_vaso + 1, ignorar_vermelho=True)
 
     if len(clusters) >= 2:
         g_xs = clusters[1]
@@ -180,7 +200,7 @@ def _gerar_sprites_dedicados_lake_fathom():
                 rec_sh = rec_sh.crop((0, 0, 24, rec_sh.height))
             _colar_recorte_limpo(sh_rgb, rec_sh, bg_ext, 0, 0, bg_caixa_sh)
 
-        _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb)
+        _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb, caixas)
 
     mapear_para_paleta(octo_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/octopus_sprite.png")
     mapear_para_paleta(sh_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/seahorse_sprite.png")
