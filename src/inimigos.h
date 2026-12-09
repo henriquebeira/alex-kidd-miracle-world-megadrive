@@ -10,10 +10,14 @@
 #define INIMIGO_FROG        4
 #define INIMIGO_SCORPION    5
 #define INIMIGO_GOOSEKA     6
+#define INIMIGO_OCTOPUS     7
+#define INIMIGO_SEAHORSE    8
 
 void iniciarInimigos(void);
 void iniciarInimigosParte2(void);
+void iniciarInimigosFase2P1(void);
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho);
 
 #endif
+
