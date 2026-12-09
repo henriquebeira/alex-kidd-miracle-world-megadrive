@@ -78,6 +78,12 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
         SPR_setAnim(ini->spr, 0);
         SPR_setFrame(ini->spr, 0);
     }
+    else if (ini->tipo == INIMIGO_VASO_VAZIO)
+    {
+        SPR_setHFlip(ini->spr, FALSE);
+        SPR_setAnim(ini->spr, 0);
+        SPR_setFrame(ini->spr, 2);
+    }
     else if (ini->tipo == INIMIGO_SEAHORSE)
     {
         ini->x += ini->dir;
