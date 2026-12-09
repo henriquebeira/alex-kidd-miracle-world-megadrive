@@ -143,10 +143,11 @@ for x in range(LARGURA_P2):
     grade_p2[13][x] = 'S'
 
 # Nuvens espalhadas no ceu
-for nx in:
+for nx in (6, 18, 30, 46, 62, 78, 94, 110, 126, 142):
     grade_p2[2][nx] = 'N'
     grade_p2[2][nx + 1] = 'N'
-for nx in:
+
+for nx in (12, 24, 40, 56, 70, 86, 102, 118, 134, 150):
     grade_p2[4][nx] = 'N'
     grade_p2[4][nx + 1] = 'N'
 
@@ -156,14 +157,12 @@ grade_p2[10][3], grade_p2[10][4], grade_p2[10][5] = 'd', 'e', 'f'
 grade_p2[11][3], grade_p2[11][4], grade_p2[11][5] = 'g', 'h', 'i'
 
 # Morrinhos verdes decorativos (2x2 blocos nas linhas 10..11)
-morros_x = [11, 16, 20, 25, 29, 67, 72, 77, 82, 87, 126, 131, 145, 150]
-for mx in morros_x:
+for mx in (11, 16, 20, 25, 29, 67, 72, 77, 82, 87, 126, 131, 145, 150):
     grade_p2[10][mx], grade_p2[10][mx + 1] = '1', '2'
     grade_p2[11][mx], grade_p2[11][mx + 1] = '3', '4'
 
 # 4 Piramides de blocos quebraveis (Q) + musgo verde (M) embaixo
-piramides_p2 = [34, 50, 96, 112]
-for px in piramides_p2:
+for px in (34, 50, 96, 112):
     for mx in range(px - 1, px + 10):
         grade_p2[12][mx] = 'M'
         grade_p2[13][mx] = 'M'
