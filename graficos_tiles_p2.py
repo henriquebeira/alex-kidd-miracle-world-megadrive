@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw
 
-# Id 15: Chao de pedrinhas cinzas arredondadas (identico a image_j008Ix / image_jXpe8C)
+# Id 15: Chao de pedrinhas cinzas arredondadas
 TILE_CHAO_CINZA = [
     "KKKKKKKKKKKKKKKK",
     "KWWWWKKKKWWWWKKK",
@@ -20,7 +20,7 @@ TILE_CHAO_CINZA = [
     "KKKKKKKKKKKKKKKK",
 ]
 
-# Id 16: Areia Movedica (QUICKSAND - identica ao recorte image_OPkNg_)
+# Id 16: Areia Movedica (QUICKSAND)
 TILE_QUICKSAND = [
     "AAKAAAAAKAAAAKAA",
     "AKGKAAAKGKAAKGKA",
@@ -40,18 +40,22 @@ TILE_QUICKSAND = [
     "GLMLGMKMKMGMOMOG",
 ]
 
-# Placa SHOP pixel-art (24x10 px) identica a image_ZPFDcf
+# Placa SHOP pixel-art (28x13 px) fiel ao recorte image_cBGTL2.png
+# K=preto(1), Y=amarelo(7), R=vermelho(8), W=branco(9), C=azul-claro(10)
 PLACA_SHOP_ASCII = [
-    "KKKKKKKKKKKKKKKKKKKKKKKK",
-    "KYYYYYYYYYYYYYYYYYYYYYYK",
-    "KYKKKKKKKKKKKKKKKKKKKKYK",
-    "KYKRRRKRRRKKRRRKRRRRKKYK",
-    "KYKRKKKRLRKRLLLRRLLRKKYK",
-    "KYKRRRKRRRKRKLRKRRRRKKYK",
-    "KYKKKRKRKLRRLLLRRKKKKKYK",
-    "KYKRRRKRKLRKRRRKRRRRKKYK",
-    "KYKKKKKKKKKKKKKKKKKKKKYK",
-    "KKKKKKKKKKKKKKKKKKKKKKKK",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "KYYYYYYYYYYYYYYYYYYYYYYYYYYK",
+    "KYKKKKKKKKKKKKKKKKKKKKKKKKYK",
+    "KYKKKRRRRKKRKKRKRRRRKRRRRKYK",
+    "KYKKRWKKKKKRKKRKRKKRKRKKRKYK",
+    "KYKKRWKKKKKRKKRKRKKRKRKKRKYK",
+    "KYKKKRRRRKKRRRRKRKKRKRWWRKYK",
+    "KYKKKKKKWRKRKKRKRKKRKRKKKKYK",
+    "KYKKKKKKWRKRKKRKRKKRKRKKKKYK",
+    "KYKKKRRRRKKRKKRKRRRRKRKKKKYK",
+    "KYKKKKKKKKKKKKKKKKKKKKKKKKYK",
+    "KYYYYYYYYYYYYYYYYYYYYYYYYYYK",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKK",
 ]
 
 
@@ -89,28 +93,36 @@ def adicionar_tiles_parte2(tiles_base):
     tiles_base.paste(morro.crop((0, 16, 16, 32)), (0, 19 * 16))
     tiles_base.paste(morro.crop((16, 16, 32, 32)), (0, 20 * 16))
 
-    # Ids 21..29: Loja SHOP amarela (3x3 blocos = 48x48 px)
+    # Ids 21..29: Loja SHOP amarela (3x3 blocos = 48x48 px, 3 blocos de altura como image_x9m7Oi)
     shop = Image.new("P", (48, 48), 0)
     shop.putpalette(tiles_base.getpalette())
     ds = ImageDraw.Draw(shop)
-    ds.pieslice([2, 4, 45, 36], 180, 360, fill=9, outline=1)
-    ds.arc([4, 6, 43, 34], 180, 360, fill=7)
-    ds.line([23, 5, 23, 20], fill=8)
-    ds.line([14, 7, 11, 20], fill=8)
-    ds.line([33, 7, 36, 20], fill=8)
-    ds.rectangle([5, 20, 42, 47], fill=9, outline=1)
-    ds.rectangle([5, 32, 42, 47], fill=7, outline=1)
-    ds.line([11, 20, 11, 47], fill=8)
-    ds.line([36, 20, 36, 47], fill=8)
+
+    # Cupula arredondada ocupando o terco superior (y = 1..18)
+    ds.pieslice([2, 1, 45, 34], 180, 360, fill=9, outline=1)
+    ds.arc([3, 2, 44, 32], 180, 360, fill=7)
+    ds.line([23, 2, 23, 18], fill=8)
+    ds.line([13, 4, 10, 18], fill=8)
+    ds.line([34, 4, 37, 18], fill=8)
+
+    # Corpo inferior com 2 andares de paineis amarelos (y = 18..47)
+    ds.rectangle([4, 18, 43, 47], fill=9, outline=1)
+    ds.rectangle([4, 33, 43, 47], fill=7, outline=1)
+    ds.line([4, 18, 43, 18], fill=1)
+    ds.line([4, 33, 43, 33], fill=8)
+    ds.line([10, 18, 10, 47], fill=8)
+    ds.line([37, 18, 37, 47], fill=8)
+
+    # Porta central azul/preta com moldura branca (y = 22..47)
     ds.rectangle([16, 22, 31, 47], fill=9, outline=1)
     ds.rectangle([18, 24, 29, 47], fill=11, outline=1)
     ds.polygon([(18, 47), (24, 34), (29, 39), (29, 47)], fill=1)
 
-    # Cola a placa "SHOP" legivel (vermelho/laranja indice 8 + brilho branco 9 + borda amarela 7)
+    # Placa "SHOP" nitida centralizada no topo da tenda (x = 10..37, y = 8..20)
     spx = shop.load()
-    mapa_shop = {'K': 1, 'Y': 7, 'R': 8, 'L': 9}
-    ox_placa = 12
-    oy_placa = 10
+    mapa_shop = {'K': 1, 'Y': 7, 'R': 8, 'W': 9, 'C': 10}
+    ox_placa = 10
+    oy_placa = 8
     for py, linha in enumerate(PLACA_SHOP_ASCII):
         for px_i, ch in enumerate(linha):
             spx[ox_placa + px_i, oy_placa + py] = mapa_shop[ch]
