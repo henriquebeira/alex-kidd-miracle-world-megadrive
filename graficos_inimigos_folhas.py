@@ -3,7 +3,7 @@ from PIL import Image
 from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa, colar_quadro_slot
 from graficos_paletas import PALETA_INIMIGOS
 
-def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True):
+def _preencher_animacao(spr_rgb, img_src, lista, linha_y):
     if not lista:
         return
     lista.sort(key=lambda c: (c[1], c[0]))
@@ -12,8 +12,6 @@ def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True)
     for i in range(2):
         item = filtrados[min(i, len(filtrados) - 1)]
         colar_quadro_slot(spr_rgb, img_src, item, i if len(filtrados) == 1 else 0, i * 24, linha_y)
-    if repetir_terceiro:
-        colar_quadro_slot(spr_rgb, img_src, filtrados[0], 0, 48, linha_y)
 
 def _colar_se_valido(spr_rgb, recorte, bg_ext, slot_x, slot_y):
     rw, rh = recorte.size
@@ -62,7 +60,7 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
         sh_lista = [c for c in seahorses if abs(c[1] - topo_sh) <= 6]
         colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 32)
 
-    # 2. OCTOPUS + POTE sem linha divisoria -> anim 6, frame 1 (slot 24, 192)
+    # 2. OCTOPUS + POTE sem linha divisoria -> anim 4, frame 2 (slot 48, 128)
     caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
     if caixas_octo:
         min_x0 = min(c[0] for c in caixas_octo)
@@ -84,16 +82,16 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
 
             if w_comb > 24:
                 comb = comb.crop((w_comb - 24, 0, w_comb, h_comb))
-            _colar_se_valido(spr_rgb, comb, bg_ext, 24, 192)
+            _colar_se_valido(spr_rgb, comb, bg_ext, 48, 128)
 
-        # 3. Bolinha vermelha do tentaculo -> anim 6, frame 2 (slot 48, 192)
+        # 3. Bolinha vermelha do tentaculo -> anim 5, frame 2 (slot 48, 160)
         x_lim_octo = max(c[2] for c in principais)
         gomos = [c for c in caixas if c[0] > x_lim_octo and c[0] < W * 0.40 and c[1] >= H * 0.80 and (c[3] - c[1]) <= 14]
         if gomos:
             gomos.sort(key=lambda c: (c[1], c[0]))
             g = gomos[0]
             rec_gomo = enem.crop((g[0], g[1], g[2] + 1, g[3] + 1))
-            _colar_se_valido(spr_rgb, rec_gomo, bg_ext, 48, 192)
+            _colar_se_valido(spr_rgb, rec_gomo, bg_ext, 48, 160)
 
 def extrair_de_enemies_orig(spr_rgb):
     if not os.path.exists("res/enemies_orig.png"):
@@ -105,7 +103,7 @@ def extrair_de_enemies_orig(spr_rgb):
 
     birds = [c for c in caixas if c[1] < H * 0.08 and c[0] < W * 0.5 and (c[2] - c[0]) >= 13]
     topo_b = min(c[1] for c in birds) if birds else None
-    _preencher_animacao(spr_rgb, enem, birds, 0, repetir_terceiro=False)
+    _preencher_animacao(spr_rgb, enem, birds, 0)
 
     frogs = []
     for c in caixas:
@@ -145,7 +143,7 @@ def extrair_de_enemies_orig(spr_rgb):
             verdes, amarelos, laranjas, _ = contar_cores_caixa(enem, c)
             if rh >= 21 and verdes >= 50 and amarelos >= 25 and laranjas < 30:
                 mermen.append(c)
-    _preencher_animacao(spr_rgb, enem, mermen, 64, repetir_terceiro=False)
+    _preencher_animacao(spr_rgb, enem, mermen, 64)
 
     killers = []
     for c in caixas:
@@ -168,7 +166,8 @@ def extrair_de_bosses_orig(spr_rgb):
     W, H = bosses.size
     caixas = extrair_caixas_folha(bosses, min_w=14, min_h=24, max_w=60)
 
+    # Chefe Gooseka -> anim 3, frame 2 (slot 48, 96)
     goosekas = [c for c in caixas if c[0] < W * 0.30 and H * 0.20 <= c[1] <= H * 0.42]
     if goosekas:
         goosekas.sort(key=lambda c: (c[1], c[0]))
-        colar_quadro_slot(spr_rgb, bosses, goosekas[0], 0, 0, 192)
+        colar_quadro_slot(spr_rgb, bosses, goosekas[0], 0, 48, 96)
