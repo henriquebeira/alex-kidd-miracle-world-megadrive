@@ -1,43 +1,16 @@
 import os
 from collections import deque
-from PIL import Image, ImageDraw
+from PIL import Image
 from graficos_paletas import PALETA_INIMIGOS, mapear_para_paleta
-
-SPR_ONIGIRI = [
-    ".......KK.......",
-    "......KWWK......",
-    ".....KWWWWK.....",
-    "....KWWWWWWK....",
-    "...KWWWWWWWWK...",
-    "..KWWWWWWWWWWK..",
-    ".KWWWKKKKKKWWWK.",
-    ".KWWKKKKKKKKWWK.",
-    "KWWWKKKKKKKKWWWK",
-    "KWWWKKKKKKKKWWWK",
-    "KWWWKKKKKKKKWWWK",
-    "KWWWKKKKKKKKWWWK",
-    ".KWWKKKKKKKKWWK.",
-    "..KKKKKKKKKKKK..",
-]
-
-SPR_KILLER_FALLBACK = [
-    ".........KKKKKK.........",
-    ".......KKGGGGGGKK.......",
-    "......KGGKGGGGGGGK......",
-    ".KK..KGGGKGGGGGGGGK.....",
-    "KGGK.KGGGKGGGGGGGGGK....",
-    "KGGGK.KKGGGGKKKKKKGGK...",
-    ".KGGGK.KGGGGYYYYYKGGGK..",
-    "..KGGKKGGGGGYKKKYKGGGGK.",
-    "..KGGGGGGGGGYKKKYKGGGGK.",
-    ".KGGGKGGGGGGYYYYYKGGGGGK",
-    "KGGGK.KGGGGGGGGGGGGGGGGK",
-    "KGGK..KGGGGGRRRRRRRRRRK.",
-    ".KK...KGGGGGRWRWRWRWRRK.",
-    "......KGGGGGRRRRRRRRRKK.",
-    ".......KGGGGGGGGGGGGGKK.",
-    "........KKKKKKKKKKKKKK..",
-]
+from graficos_inimigos_arte import (
+    SPR_KILLER_FALLBACK,
+    SPR_FROG_IDLE,
+    SPR_FROG_JUMP,
+    SPR_SCORPION,
+    desenhar_bolhas_merman,
+    desenhar_onigiri,
+    desenhar_grade_slot,
+)
 
 
 def _extrair_caixas_enemies(img):
@@ -70,7 +43,7 @@ def _extrair_caixas_enemies(img):
                                 fila.append((nx, ny))
                 rw = x1 - x0 + 1
                 rh = y1 - y0 + 1
-                if rw >= 15 and rh >= 14 and rw <= 65:
+                if 15 <= rw <= 65 and rh >= 14:
                     caixas.append((x0, y0, x1, y1))
     return caixas
 
@@ -114,55 +87,12 @@ def _colar_quadro_enemies(spr_rgb, img_src, box, metade_idx, slot_x, slot_y):
             dpx[ox + x, oy + y] = (r, g, b)
 
 
-def _desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
-    d = ImageDraw.Draw(spr_rgb)
-    d.rectangle([slot_x, slot_y, slot_x + 23, slot_y + 31], fill=PALETA_INIMIGOS[0])
-    for cx, cy, r in [(slot_x + 9, slot_y + 13, 3), (slot_x + 15, slot_y + 19, 2)]:
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=PALETA_INIMIGOS[5], outline=PALETA_INIMIGOS[1])
-
-
-def _desenhar_onigiri(spr_rgb, slot_x, slot_y):
-    mapa = {'K': PALETA_INIMIGOS[1], 'W': PALETA_INIMIGOS[5]}
-    dpx = spr_rgb.load()
-    for y in range(32):
-        for x in range(24):
-            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
-    ox = slot_x + 4
-    oy = slot_y + 10
-    for y, linha in enumerate(SPR_ONIGIRI):
-        for x, ch in enumerate(linha):
-            if ch in mapa:
-                dpx[ox + x, oy + y] = mapa[ch]
-
-
-def _desenhar_killer_fallback(spr_rgb, slot_x, slot_y, linhas):
-    mapa = {
-        'K': PALETA_INIMIGOS[1],
-        'G': PALETA_INIMIGOS[2],
-        'Y': PALETA_INIMIGOS[3],
-        'R': PALETA_INIMIGOS[4],
-        'W': PALETA_INIMIGOS[5],
-    }
-    dpx = spr_rgb.load()
-    for y in range(32):
-        for x in range(24):
-            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
-    oy = slot_y + 8
-    for y, linha in enumerate(linhas):
-        for x, ch in enumerate(linha[:24]):
-            if ch in mapa:
-                dpx[slot_x + x, oy + y] = mapa[ch]
-
-
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
-    bg_rosa = PALETA_INIMIGOS[0]
-    spr_rgb = Image.new("RGB", (72, 128), bg_rosa)
+    spr_rgb = Image.new("RGB", (72, 160), PALETA_INIMIGOS[0])
 
-    # Preenche fallback seguro para Killer Fish antes de tentar extrair do PNG original
-    _desenhar_killer_fallback(spr_rgb, 0, 96, SPR_KILLER_FALLBACK)
-    _desenhar_killer_fallback(spr_rgb, 24, 96, SPR_KILLER_FALLBACK)
-    _desenhar_killer_fallback(spr_rgb, 48, 96, SPR_KILLER_FALLBACK)
+    for col in (0, 24, 48):
+        desenhar_grade_slot(spr_rgb, col, 96, SPR_KILLER_FALLBACK, 8)
 
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
@@ -182,8 +112,7 @@ def preparar_sprites_inimigos():
         candidatos_fish = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.15 <= c[1] <= H * 0.45:
-                rw = c[2] - c[0] + 1
-                rh = c[3] - c[1] + 1
+                rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
                 verdes, _, laranjas, vermelhos = _contar_cores_caixa(enem, c)
                 if rw <= 38 and rh <= 20 and verdes >= 45 and laranjas < 20 and vermelhos <= 4:
                     candidatos_fish.append(c)
@@ -215,14 +144,13 @@ def preparar_sprites_inimigos():
                 mm = mermen[min(i, len(mermen) - 1)]
                 _colar_quadro_enemies(spr_rgb, enem, mm, i if len(mermen) == 1 else 0, i * 24, 64)
 
-        # 4. KILLER FISH: anim 3 (y = 96) - extraido direto de enemies_orig.png (logo abaixo do SMALL FISH)
+        # 4. KILLER FISH: anim 3 (y = 96)
         candidatos_killer = []
         for c in caixas:
             if c[0] < W * 0.55 and H * 0.14 <= c[1] <= H * 0.48:
                 if topo_sf is not None and c[1] <= topo_sf + 6:
                     continue
-                rw = c[2] - c[0] + 1
-                rh = c[3] - c[1] + 1
+                rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
                 verdes, amarelos, laranjas, vermelhos = _contar_cores_caixa(enem, c)
                 if 20 <= rw <= 55 and 14 <= rh <= 22 and verdes >= 80 and amarelos >= 6 and vermelhos >= 2 and laranjas < 25:
                     candidatos_killer.append(c)
@@ -236,8 +164,13 @@ def preparar_sprites_inimigos():
                 _colar_quadro_enemies(spr_rgb, enem, kf, i if len(killers) == 1 else 0, i * 24, 96)
             _colar_quadro_enemies(spr_rgb, enem, killers[0], 0, 48, 96)
 
-    _desenhar_bolhas_merman(spr_rgb, 48, 64)
-    _desenhar_onigiri(spr_rgb, 48, 0)
+    # 5. PARTE 2: anim 4 (y = 128) -> Frog parado (0), Frog pulando (1), Scorpion (2)
+    desenhar_grade_slot(spr_rgb, 0, 128, SPR_FROG_IDLE, 12)
+    desenhar_grade_slot(spr_rgb, 24, 128, SPR_FROG_JUMP, 10)
+    desenhar_grade_slot(spr_rgb, 48, 128, SPR_SCORPION, 14)
+
+    desenhar_bolhas_merman(spr_rgb, 48, 64)
+    desenhar_onigiri(spr_rgb, 48, 0)
 
     spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
