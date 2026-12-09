@@ -39,7 +39,8 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
         jog->y += jog->vel_y;
 
-        s16 superficie_y = (62 * 16) - 10;
+        // Superficie: y = 982 na Fase 1, ou y = 4 (linha 0) no Lake Fathom Part 1
+        s16 superficie_y = (jog->y >= FIX32(900)) ? ((62 * 16) - 10) : 4;
         if (jog->y < FIX32(superficie_y))
         {
             jog->y = FIX32(superficie_y);
@@ -166,3 +167,4 @@ void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s1
     atualizarMovimentoHorizontalJogador(jog, botoes, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
+
