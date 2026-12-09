@@ -142,6 +142,37 @@ SPR_OCTOPUS_POTE = [
     ".....KKKKKKKKKKKK.....",
 ]
 
+# Vaso vazio sem a cabeca do polvo (mesma altura exata da base do SPR_OCTOPUS_POTE)
+SPR_VASO_VAZIO = [
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "....KKKKKKKKKKKKKK....",
+    "...KCCCCCCCCCCCCCCK...",
+    "...KCYYYYYYYYYYYYCK...",
+    "..KKCCYYCCYYCCYYCCKK..",
+    "..KCCCCCCCCCCCCCCCCK..",
+    "..KCCCCBCCCCCCBCCCCK..",
+    "..KCCBCCBCCCBCCBCCCK..",
+    "...KCBCCCCBCCCCCCBK...",
+    "...KCCCCCCCCCCCCCCK...",
+    "...KCCCCCCCCCCCCCCK...",
+    "....KCCCCCCCCCCCCK....",
+    ".....KKKKKKKKKKKK.....",
+]
+
 # Bolinha vermelha do tentaculo com miolo amarelo (8x8 px, identica a image_MZAKSz.png)
 SPR_GOMO_TENTACULO = [
     "..KKKK..",
