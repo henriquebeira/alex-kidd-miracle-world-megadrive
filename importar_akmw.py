@@ -138,10 +138,13 @@ for x in range(LARGURA_P2):
     grade_p2[13][x] = 'P'
 
 # Nuvens espalhadas no ceu
-for nx in:
+nuvens_linha2 = [6, 18, 30, 46, 62, 78, 94, 110, 126, 142]
+for nx in nuvens_linha2:
     grade_p2[2][nx] = 'N'
     grade_p2[2][nx + 1] = 'N'
-for nx in:
+
+nuvens_linha4 = [12, 24, 40, 56, 70, 86, 102, 118, 134, 150]
+for nx in nuvens_linha4:
     grade_p2[4][nx] = 'N'
     grade_p2[4][nx + 1] = 'N'
 
@@ -153,7 +156,8 @@ for x in range(3, 7):
     grade_p2[7][x] = 'E'
 
 # 4 Piramides de blocos quebraveis (Q) + blocos ? (E) + sacos de dinheiro (D)
-for px in:
+piramides_p2 = [34, 50, 96, 112]
+for px in piramides_p2:
     for nivel in range(5):
         y = 11 - nivel
         largura_nivel = 9 - (nivel * 2)
