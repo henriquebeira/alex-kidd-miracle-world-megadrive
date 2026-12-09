@@ -1,6 +1,7 @@
 import os
 from PIL import Image
 from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa, colar_quadro_slot
+from graficos_paletas import PALETA_INIMIGOS
 
 
 def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True):
@@ -14,6 +15,58 @@ def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True)
         colar_quadro_slot(spr_rgb, img_src, item, i if len(filtrados) == 1 else 0, i * 24, linha_y)
     if repetir_terceiro:
         colar_quadro_slot(spr_rgb, img_src, filtrados[0], 0, 48, linha_y)
+
+
+def _colar_recorte_direto(spr_rgb, recorte, bg_ref, slot_x, slot_y):
+    rw, rh = recorte.size
+    rpx = recorte.load()
+    dpx = spr_rgb.load()
+    for y in range(32):
+        for x in range(24):
+            dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
+
+    ox = slot_x + max(0, (24 - rw) // 2)
+    oy = slot_y + max(0, (32 - rh) // 2)
+    for y in range(min(32, rh)):
+        for x in range(min(24, rw)):
+            r, g, b = rpx[x, y]
+            if abs(r - bg_ref[0]) < 18 and abs(g - bg_ref[1]) < 18 and abs(b - bg_ref[2]) < 18:
+                continue
+            dpx[ox + x, oy + y] = (r, g, b)
+
+
+def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
+    W, H = enem.size
+
+    # 1. SEA HORSE (roxo/azul na faixa y = 42%..56%, x < 45%)
+    seahorses = []
+    for c in caixas:
+        if c[0] < W * 0.45 and H * 0.42 <= c[1] <= H * 0.56:
+            rw, rh = c[2] - c[0] + 1, c[3] - c[1] + 1
+            verdes, amarelos, laranjas, vermelhos = contar_cores_caixa(enem, c)
+            if rw <= 34 and rh >= 14 and verdes < 15 and vermelhos < 15 and laranjas < 15:
+                seahorses.append(c)
+
+    if seahorses:
+        seahorses.sort(key=lambda c: (c[1], c[0]))
+        topo_sh = seahorses[0][1]
+        sh_lista = [c for c in seahorses if abs(c[1] - topo_sh) <= 6]
+        colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 224)
+
+    # 2. OCTOPUS real no pote (canto inferior esquerdo: y > 82% de H, x < 45% de W)
+    # Na folha original, o polvo (24x16) fica exatamente acima do pote (24x16), formando um bloco de 24x32
+    caixas_octo = [c for c in caixas if c[0] < W * 0.45 and c[1] >= H * 0.80]
+    if caixas_octo:
+        x0 = min(c[0] for c in caixas_octo)
+        y0 = min(c[1] for c in caixas_octo)
+        rec_octo = enem.crop((x0, y0, min(W, x0 + 24), min(H, y0 + 32)))
+        bg_caixa = rec_octo.getpixel((0, 0))
+        _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 0, 224)
+        _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 24, 224)
+
+        # Gomo vermelho do tentaculo (8x8 logo a direita da cabeca do polvo: x0+24..x0+34, y0+6..y0+16)
+        rec_gomo = enem.crop((min(W - 8, x0 + 24), min(H - 8, y0 + 6), min(W, x0 + 34), min(H, y0 + 16)))
+        _colar_recorte_direto(spr_rgb, rec_gomo, bg_caixa, 48, 192)
 
 
 def extrair_de_enemies_orig(spr_rgb):
@@ -66,7 +119,7 @@ def extrair_de_enemies_orig(spr_rgb):
     # 5. MERMAN (anim 2, y = 64)
     mermen = []
     for c in caixas:
-        if c[0] < W * 0.45 and c[1] > H * 0.50:
+        if c[0] < W * 0.45 and H * 0.50 <= c[1] <= H * 0.72:
             rh = c[3] - c[1] + 1
             verdes, amarelos, laranjas, _ = contar_cores_caixa(enem, c)
             if rh >= 21 and verdes >= 50 and amarelos >= 25 and laranjas < 30:
@@ -85,6 +138,9 @@ def extrair_de_enemies_orig(spr_rgb):
                 killers.append(c)
     _preencher_animacao(spr_rgb, enem, killers, 96)
 
+    # 7. OCTOPUS real no pote + gomo do tentaculo + SEA HORSE
+    _extrair_octopus_e_seahorse(spr_rgb, enem, caixas)
+
 
 def extrair_de_bosses_orig(spr_rgb):
     if not os.path.exists("res/bosses_orig.png"):
@@ -94,6 +150,5 @@ def extrair_de_bosses_orig(spr_rgb):
     W, H = bosses.size
     caixas = extrair_caixas_folha(bosses, min_w=14, min_h=24, max_w=60)
 
-    # Chefe GOOSEKA (Stone-Head) na 2a fileira (TAUNT) de res/bosses_orig.png
     goosekas = [c for c in caixas if c[0] < W * 0.30 and H * 0.20 <= c[1] <= H * 0.42]
-    _preencher_animacao(spr_rgb, bosses, goosekas, 192)
+    _preencher_animacao(spr_rgb, bosses, goosekas, 192, repetir_terceiro=False)
