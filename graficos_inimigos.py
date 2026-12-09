@@ -17,9 +17,16 @@ from graficos_inimigos_arte import (
 from graficos_inimigos_folhas import extrair_de_enemies_orig, extrair_de_bosses_orig
 from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 
+def _eh_fundo_externo_ou_cinza(r, g, b, bg_ext):
+    if abs(r - bg_ext[0]) <= 18 and abs(g - bg_ext[1]) <= 18 and abs(b - bg_ext[2]) <= 18:
+        return True
+    # Fundo neutro das caixas internas da folha (cinza medio/claro, sem saturacao)
+    if r >= 145 and g >= 145 and b >= 145 and abs(r - g) <= 14 and abs(g - b) <= 20:
+        return True
+    return False
+
 def _colar_recorte_garantido(destino_rgb, recorte, bg_ext, slot_x, slot_y):
     rw, rh = recorte.size
-    bg_caixa = recorte.getpixel((0, 0))
     rpx = recorte.load()
     pixels = []
 
@@ -29,10 +36,7 @@ def _colar_recorte_garantido(destino_rgb, recorte, bg_ext, slot_x, slot_y):
     for y in range(min(32, rh)):
         for x in range(min(24, rw)):
             r, g, b = rpx[x, y]
-            # Tolerancia estrita (12) para nunca apagar cores reais do polvo, vaso ou bolinha
-            if abs(r - bg_caixa[0]) <= 12 and abs(g - bg_caixa[1]) <= 12 and abs(b - bg_caixa[2]) <= 12:
-                continue
-            if abs(r - bg_ext[0]) <= 12 and abs(g - bg_ext[1]) <= 12 and abs(b - bg_ext[2]) <= 12:
+            if _eh_fundo_externo_ou_cinza(r, g, b, bg_ext):
                 continue
             pixels.append((ox + x, oy + y, (r, g, b)))
 
@@ -45,10 +49,11 @@ def _colar_recorte_garantido(destino_rgb, recorte, bg_ext, slot_x, slot_y):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
     for px_x, px_y, cor in pixels:
         dpx[px_x, px_y] = cor
+    # Garante canto (0, 0) do slot transparente para o rescomp do SGDK
+    dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
 def _gerar_sprites_dedicados_lake_fathom():
-    # 1. Prepara base garantida (nunca fica transparente/vazia)
     octo_rgb = Image.new("RGB", (48, 32), PALETA_INIMIGOS[0])
     desenhar_grade_slot(octo_rgb, 0, 0, SPR_OCTOPUS_POTE, 5)
     desenhar_grade_slot(octo_rgb, 24, 0, SPR_GOMO_TENTACULO, 12)
@@ -56,14 +61,13 @@ def _gerar_sprites_dedicados_lake_fathom():
     sh_rgb = Image.new("RGB", (24, 32), PALETA_INIMIGOS[0])
     desenhar_grade_slot(sh_rgb, 0, 0, SPR_SEAHORSE, 9)
 
-    # 2. Tenta substituir pelos recortes originais de res/enemies_orig.png
     if os.path.exists("res/enemies_orig.png"):
         enem = Image.open("res/enemies_orig.png").convert("RGB")
         W, H = enem.size
         bg_ext = enem.getpixel((0, 0))
         caixas = extrair_caixas_folha(enem, min_w=7, min_h=7, max_w=65)
 
-        # Cavalo-Marinho original
+        # 1. Cavalo-Marinho original
         seahorses = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.42 <= c[1] <= H * 0.56:
@@ -79,7 +83,7 @@ def _gerar_sprites_dedicados_lake_fathom():
                 rec_sh = rec_sh.crop((0, 0, 24, rec_sh.height))
             _colar_recorte_garantido(sh_rgb, rec_sh, bg_ext, 0, 0)
 
-        # Polvo + Vaso originais (canto inferior esquerdo: y >= 80% H, x < 35% W)
+        # 2. Polvo + Vaso originais (canto inferior esquerdo: y >= 80% H, x < 35% W)
         caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
         if caixas_octo:
             min_x0 = min(c[0] for c in caixas_octo)
@@ -92,14 +96,14 @@ def _gerar_sprites_dedicados_lake_fathom():
                 rec_cab = enem.crop((x0, cab[1], min(W, x1 + 1), cab[3] + 1))
                 rec_vaso = enem.crop((x0, vaso[1], min(W, x1 + 1), vaso[3] + 1))
 
-                comb = Image.new("RGB", (rec_cab.width, rec_cab.height + rec_vaso.height), enem.getpixel((x0, cab[1])))
+                comb = Image.new("RGB", (rec_cab.width, rec_cab.height + rec_vaso.height), bg_ext)
                 comb.paste(rec_cab, (0, 0))
                 comb.paste(rec_vaso, (0, rec_cab.height))
                 if comb.width > 24:
                     comb = comb.crop((comb.width - 24, 0, comb.width, comb.height))
                 _colar_recorte_garantido(octo_rgb, comb, bg_ext, 0, 0)
 
-            # Bolinha vermelha original logo a direita do polvo
+            # 3. Bolinha vermelha original logo a direita do polvo
             x_lim_octo = max(c[2] for c in principais)
             gomos = [c for c in caixas if c[0] > x_lim_octo and c[0] < W * 0.40 and c[1] >= H * 0.80 and (c[3] - c[1]) <= 14]
             if gomos:
