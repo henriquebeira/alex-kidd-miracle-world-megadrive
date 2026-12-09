@@ -122,6 +122,27 @@ void iniciarInimigosFase2P1(void)
     carregarListaInimigos(CONFIGS_INIMIGOS_F2_P1, FALSE, TRUE, 1536, 120);
 }
 
+bool verificarColisaoVasoSolido(s16 x1, s16 y1, s16 x2, s16 y2, s16* vaso_topo_y)
+{
+    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
+    {
+        if (!inimigos[i].ativo) continue;
+        if (inimigos[i].tipo != INIMIGO_VASO_VAZIO && inimigos[i].tipo != INIMIGO_OCTOPUS) continue;
+
+        s16 vx1 = inimigos[i].x + 2;
+        s16 vx2 = inimigos[i].x + 21;
+        s16 vy1 = inimigos[i].y + 16;
+        s16 vy2 = inimigos[i].y + 31;
+
+        if (x2 >= vx1 && x1 <= vx2 && y2 >= vy1 && y1 <= vy2)
+        {
+            if (vaso_topo_y != NULL) *vaso_topo_y = vy1;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho)
 {
@@ -172,7 +193,6 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         {
             SPR_setPosition(inimigos[i].spr, tela_x, tela_y);
 
-            // O vaso vazio fica apenas de enfeite no fundo do lago, sem dano ou hit
             if (inimigos[i].tipo == INIMIGO_VASO_VAZIO) continue;
 
             s16 px1 = inimigos[i].x + 3, px2 = inimigos[i].x + 20;
