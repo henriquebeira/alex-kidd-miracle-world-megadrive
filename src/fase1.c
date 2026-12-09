@@ -16,7 +16,7 @@ static s16 ultima_lin_base = -1;
 static bool musica_agua_tocando = FALSE;
 static u8 subfase_atual = 1;
 static u16 timer_transicao = 0;
-static s16 largura_atual = MAPA_LARGURA;
+static s16 largura_atual = 76;
 static s16 altura_atual = MAPA_ALTURA;
 static const u8* proxima_musica = NULL;
 static u8 delay_musica = 0;
@@ -24,10 +24,7 @@ static u8 delay_musica = 0;
 void atualizarBlocoNaVRAM(u16 bx, u16 by)
 {
     if (bx >= largura_atual || by >= altura_atual) return;
-    u8 bloco_id = (subfase_atual == 1) ? mapa_fase1[by][bx] : MAPA_PARTE2_INICIAL[by][bx];
-    if (subfase_atual == 2 && bx < MAPA_LARGURA && by < MAPA_ALTURA)
-        bloco_id = mapa_fase1[by][bx];
-
+    u8 bloco_id = mapa_fase1[by][bx];
     u16 t = ind_tiles + (bloco_id * 4);
     u16 tx = (bx * 2) & 63;
     u16 ty = (by * 2) & 31;
@@ -126,7 +123,6 @@ static void carregarSubfaseParte2(void)
     agendarTrocaMusica(musica_fase1);
     reposicionarJogadorParte2();
     iniciarInimigosParte2();
-    VDP_drawText("MT. ETERNAL PART 2", 11, 2);
 }
 
 void iniciarFase1(u16 tile_base)
@@ -137,7 +133,7 @@ void iniciarFase1(u16 tile_base)
     musica_agua_tocando = FALSE;
     proxima_musica = NULL;
     delay_musica = 0;
-    largura_atual = MAPA_LARGURA;
+    largura_atual = 76;
     altura_atual = MAPA_ALTURA;
 
     XGM2_stop();
