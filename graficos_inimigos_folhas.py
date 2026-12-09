@@ -53,19 +53,32 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
         sh_lista = [c for c in seahorses if abs(c[1] - topo_sh) <= 6]
         colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 224)
 
-    # 2. OCTOPUS real no pote (canto inferior esquerdo: y > 82% de H, x < 45% de W)
-    # Na folha original, o polvo (24x16) fica exatamente acima do pote (24x16), formando um bloco de 24x32
-    caixas_octo = [c for c in caixas if c[0] < W * 0.45 and c[1] >= H * 0.80]
+    # 2. OCTOPUS real no pote (canto inferior esquerdo: y > 80% de H, x < 35% de W)
+    caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
     if caixas_octo:
-        x0 = min(c[0] for c in caixas_octo)
-        y0 = min(c[1] for c in caixas_octo)
-        rec_octo = enem.crop((x0, y0, min(W, x0 + 24), min(H, y0 + 32)))
-        bg_caixa = rec_octo.getpixel((0, 0))
+        # Pega a coluna mais a esquerda (cabeca do polvo + pote logo abaixo, ignorando o gomo solto a direita)
+        min_x0 = min(c[0] for c in caixas_octo)
+        principais = [c for c in caixas_octo if c[0] <= min_x0 + 8]
+        x0 = min(c[0] for c in principais)
+        x1 = max(c[2] for c in principais)
+        y0 = min(c[1] for c in principais)
+        y1 = max(c[3] for c in principais)
+
+        centro_x = (x0 + x1 + 1) // 2
+        cx0 = max(0, centro_x - 12)
+        cx1 = min(W, cx0 + 24)
+        cy0 = max(0, y0)
+        cy1 = min(H, max(y1 + 1, cy0 + 32))
+
+        rec_octo = enem.crop((cx0, cy0, cx1, cy1))
+        bg_caixa = enem.getpixel((max(0, cx0 - 1), cy0))
         _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 0, 224)
         _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 24, 224)
 
-        # Gomo vermelho do tentaculo (8x8 logo a direita da cabeca do polvo: x0+24..x0+34, y0+6..y0+16)
-        rec_gomo = enem.crop((min(W - 8, x0 + 24), min(H - 8, y0 + 6), min(W, x0 + 34), min(H, y0 + 16)))
+        # Gomo vermelho do tentaculo (8x8 logo a direita do polvo)
+        gx0 = min(W - 8, cx1 + 1)
+        gy0 = min(H - 8, cy0 + 6)
+        rec_gomo = enem.crop((gx0, gy0, min(W, gx0 + 10), min(H, gy0 + 10)))
         _colar_recorte_direto(spr_rgb, rec_gomo, bg_caixa, 48, 192)
 
 
