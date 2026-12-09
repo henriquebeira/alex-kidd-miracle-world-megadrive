@@ -111,42 +111,49 @@ SPR_GOOSEKA_1 = [
 
 SPR_GOOSEKA_2 = SPR_GOOSEKA_1
 
-# Polvo Vermelho no pote (Lake Fathom Part 1 - anim 7, frames 0 e 1)
-SPR_OCTOPUS_1 = [
-    "......KKKKKKKK......",
-    "....KKRRRRRRRRKK....",
-    "...KRRRRRRRRRRRRK...",
-    "..KRRRRRRRRRRRRRRK..",
-    "..KRRWWKRRRRKWWKRK..",
-    "..KRRWWKRRRRKWWKRK..",
-    "..KRRRRRKKKKRRRRRK..",
-    "...KRRRRKYYKRRRRK...",
-    "..KKYYYYYYYYYYYYKK..",
-    ".KCCCCCCCCCCCCCCCCK.",
-    ".KCWWCCCCCCCCCCWWCK.",
-    ".KCCCCCCCCCCCCCCCCK.",
-    "..KCCCCCCCCCCCCCCK..",
-    "...KKKKKKKKKKKKKK...",
+# Polvo Vermelho no pote unido sem linha divisoria (22x30 px, identico a image_chrBOv.png)
+SPR_OCTOPUS_POTE = [
+    "......KKKKKKKKKK......",
+    "....KKRRRRRRRRRRKK....",
+    "...KRRRRRRRRRRRRRRK...",
+    "..KRRRRRRRRRRRRRRRRK..",
+    "..KRRRRRRRRRRRRRRRRK..",
+    "..KRRRRRRKRRKRRRRRRK..",
+    "..KRRRRRRRRRRRRRRRRK..",
+    "..KRRKKKRRRRRRKKKRRK..",
+    "..KRKYYKRRRRRRKYYKRK..",
+    "..KRRKKKRRRRRRKKKRRK..",
+    "..KRRRRRRKKKKRRRRRRK..",
+    "..KRRRRRKYYYYKRRRRRK..",
+    "...KRRRRKYKKYKRRRRK...",
+    "...KRRRRKYKKYKRRRRK...",
+    "..KKRRRRKYYYYKRRRRKK..",
+    ".KRRKKKKKKKKKKKKKKRRK.",
+    ".KRKCCCCCCCCCCCCCCKRK.",
+    ".KRKCYYYYYYYYYYYYCKRK.",
+    "KRRKCCYYCCYYCCYYCCKRRK",
+    "KRRKCCCCCCCCCCCCCCKRRK",
+    "KRRKCCCBCCCCCCBCCCKRRK",
+    "KRRKCCBCCBCCCBCCBCKRRK",
+    ".KKKCBCCCCBCCCCCCBKKK.",
+    "...KCCCCCCCCCCCCCCK...",
+    "...KCCCCCCCCCCCCCCK...",
+    "....KCCCCCCCCCCCCK....",
+    ".....KKKKKKKKKKKK.....",
 ]
 
-SPR_OCTOPUS_2 = [
-    "......KKKKKKKK......",
-    "....KKRRRRRRRRKK....",
-    "...KRRRRRRRRRRRRK...",
-    "..KRRRRRRRRRRRRRRK..",
-    "..KRRWWKRRRRKWWKRK..",
-    "..KRRWWKRRRRKWWKRK..",
-    "..KRRRRRKKKKRRRRRK..",
-    ".KKKRRRRKYYKRRRRKKK.",
-    "KRRKYYYYYYYYYYYYKRRK",
-    ".KKCCCCCCCCCCCCCCKK.",
-    ".KCWWCCCCCCCCCCWWCK.",
-    ".KCCCCCCCCCCCCCCCCK.",
-    "..KCCCCCCCCCCCCCCK..",
-    "...KKKKKKKKKKKKKK...",
+# Bolinha vermelha do tentaculo com miolo amarelo (8x8 px, identica a image_MZAKSz.png)
+SPR_GOMO_TENTACULO = [
+    "..KKKK..",
+    ".KRRRRK.",
+    "KRRYYRRK",
+    "KRYYYYRK",
+    "KRYYYYRK",
+    "KRRYYRRK",
+    ".KRRRRK.",
+    "..KKKK..",
 ]
 
-# Cavalo-Marinho (Seahorse - anim 7, frame 2)
 SPR_SEAHORSE = [
     ".....KKKK...",
     "....KCCCCK..",
@@ -164,13 +171,11 @@ SPR_SEAHORSE = [
     ".....KK.....",
 ]
 
-
 def desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
     d = ImageDraw.Draw(spr_rgb)
     d.rectangle([slot_x, slot_y, slot_x + 23, slot_y + 31], fill=PALETA_INIMIGOS[0])
     for cx, cy, r in [(slot_x + 9, slot_y + 13, 3), (slot_x + 15, slot_y + 19, 2)]:
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=PALETA_INIMIGOS[5], outline=PALETA_INIMIGOS[1])
-
 
 def desenhar_onigiri(spr_rgb, slot_x, slot_y):
     mapa = {'K': PALETA_INIMIGOS[1], 'W': PALETA_INIMIGOS[5]}
@@ -184,7 +189,6 @@ def desenhar_onigiri(spr_rgb, slot_x, slot_y):
         for x, ch in enumerate(linha):
             if ch in mapa:
                 dpx[ox + x, oy + y] = mapa[ch]
-
 
 def desenhar_grade_slot(spr_rgb, slot_x, slot_y, linhas, offset_y=8):
     mapa = {
@@ -207,4 +211,3 @@ def desenhar_grade_slot(spr_rgb, slot_x, slot_y, linhas, offset_y=8):
         for x, ch in enumerate(linha[:24]):
             if ch in mapa:
                 dpx[ox + x, oy + y] = mapa[ch]
-
