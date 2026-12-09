@@ -16,8 +16,8 @@ static void desenharTelaTitulo(void)
 {
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
-    PAL_setPalette(PAL0, tela_titulo.palette->data, DMA);
-    VDP_drawImageEx(BG_A, &tela_titulo, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX), 0, 0, FALSE, TRUE);
+    PAL_setPalette(PAL0, img_title.palette->data, DMA);
+    VDP_drawImageEx(BG_A, &img_title, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX), 0, 0, FALSE, TRUE);
 
     XGM2_play(musica_titulo);
     XGM2_setPSGVolume(75);
