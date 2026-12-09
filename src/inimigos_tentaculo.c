@@ -13,9 +13,9 @@ void iniciarSpritesTentaculo(void)
     fase_tentaculo = 0;
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
     {
-        spr_tentaculo[g] = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        SPR_setAnim(spr_tentaculo[g], 5);
-        SPR_setFrame(spr_tentaculo[g], 2);
+        spr_tentaculo[g] = SPR_addSprite(&spr_octopus, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        SPR_setAnim(spr_tentaculo[g], 0);
+        SPR_setFrame(spr_tentaculo[g], 1);
     }
 }
 
