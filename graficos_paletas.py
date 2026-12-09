@@ -10,12 +10,12 @@ PALETA_FASE1 = [
     (216, 128, 48),   # 6: Marrom claro pedra
     (248, 216, 0),    # 7: Amarelo bloco ?
     (216, 128, 0),    # 8: Laranja sombra
-    (255, 255, 255),  # 9: Branco puro
+    (255, 255, 255),  # 9: Branco puro (Saco de Dinheiro / Brilho)
     (164, 228, 252),  # 10: Azul claro nuvem / cinza claro
     (0, 80, 184),     # 11: Azul agua
     (224, 0, 0),      # 12: Vermelho vivo (SHOP / Bolas Vermelhas)
     (248, 168, 0),    # 13: Dourado brilho
-    (136, 0, 168),    # 14: Roxo detalhe
+    (248, 112, 248),  # 14: Rosa/Magenta do "?" original (PRIZE)
     (255, 255, 255),  # 15: Branco texto VDP_drawText (MONEY)
 ]
 
