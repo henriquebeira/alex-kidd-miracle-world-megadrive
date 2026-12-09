@@ -59,9 +59,22 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
         inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
         inimigos[i].ativo = TRUE;
         inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        u8 anim_ini = (inimigos[i].tipo >= INIMIGO_OCTOPUS) ? 7 : inimigos[i].tipo;
-        SPR_setAnim(inimigos[i].spr, anim_ini);
-        SPR_setFrame(inimigos[i].spr, (inimigos[i].tipo == INIMIGO_SEAHORSE) ? 2 : 0);
+
+        if (inimigos[i].tipo == INIMIGO_OCTOPUS)
+        {
+            SPR_setAnim(inimigos[i].spr, 6);
+            SPR_setFrame(inimigos[i].spr, 1);
+        }
+        else if (inimigos[i].tipo == INIMIGO_SEAHORSE)
+        {
+            SPR_setAnim(inimigos[i].spr, 1);
+            SPR_setFrame(inimigos[i].spr, 2);
+        }
+        else
+        {
+            SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
+            SPR_setFrame(inimigos[i].spr, 0);
+        }
     }
 
     if (habilitar_ataque_merman)
