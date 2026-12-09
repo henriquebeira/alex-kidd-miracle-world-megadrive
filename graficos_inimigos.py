@@ -106,11 +106,12 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         rec_cab = enem.crop((cx0, cy0, cx1, cy1))
         rec_vaso = enem.crop((cx0, py0, cx1, py1))
 
-        # Sobrepoe 1px (rec_cab.height - 1) para eliminar a linha transparente entre cabeca e pote
-        altura_comb = max(rec_cab.height, rec_cab.height - 1 + rec_vaso.height)
+        # Sobrepoe 3px para eliminar completamente qualquer linha de grade cinza entre cabeca e pote
+        desloc_y = max(0, rec_cab.height - 3)
+        altura_comb = max(rec_cab.height, desloc_y + rec_vaso.height)
         comb = Image.new("RGB", (cx1 - cx0, altura_comb), bg_ext)
         comb.paste(rec_cab, (0, 0))
-        comb.paste(rec_vaso, (0, max(0, rec_cab.height - 1)))
+        comb.paste(rec_vaso, (0, desloc_y))
         _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
 
     if len(clusters) >= 2:
