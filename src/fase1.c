@@ -154,7 +154,7 @@ static void carregarSubfaseLakeFathomP1(void)
     iniciarInimigosFase2P1();
 }
 
-void iniciarFase1(u16 tile_base)
+void iniciarFaseNaSubfase(u16 tile_base, u8 subfase_inicial)
 {
     ind_tiles = tile_base;
     subfase_atual = 1;
@@ -169,10 +169,6 @@ void iniciarFase1(u16 tile_base)
     PSG_reset();
     SYS_doVBlankProcess();
     SYS_doVBlankProcess();
-
-    XGM2_play(musica_fase1);
-    XGM2_setPSGVolume(75);
-    XGM2_setFMVolume(100);
 
     iniciarSfxFM();
     resetarMapaFase1();
@@ -192,14 +188,34 @@ void iniciarFase1(u16 tile_base)
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
     VDP_loadTileSet(&ts_fase1, ind_tiles, DMA);
 
-    camera_x = 0;
-    camera_y = 0;
-    ultima_col_esq = -1;
-    atualizarStreamMapa();
-
     SPR_init();
     iniciarJogador();
-    iniciarInimigos();
+
+    if (subfase_inicial == 2)
+    {
+        carregarSubfaseParte2();
+    }
+    else if (subfase_inicial == 3)
+    {
+        carregarSubfaseLakeFathomP1();
+    }
+    else
+    {
+        XGM2_play(musica_fase1);
+        XGM2_setPSGVolume(75);
+        XGM2_setFMVolume(100);
+
+        camera_x = 0;
+        camera_y = 0;
+        ultima_col_esq = -1;
+        atualizarStreamMapa();
+        iniciarInimigos();
+    }
+}
+
+void iniciarFase1(u16 tile_base)
+{
+    iniciarFaseNaSubfase(tile_base, 1);
 }
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
