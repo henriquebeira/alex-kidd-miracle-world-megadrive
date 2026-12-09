@@ -174,7 +174,9 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             s16 px1 = inimigos[i].x + 3, px2 = inimigos[i].x + 20;
             s16 py1 = inimigos[i].y + 4, py2 = inimigos[i].y + 20;
 
-            if (socando && inimigos[i].timer_dano == 0 &&
+            // O Polvo no pote (INIMIGO_OCTOPUS) so morre ao destruir todas as bolinhas do tentaculo
+            if (inimigos[i].tipo != INIMIGO_OCTOPUS &&
+                socando && inimigos[i].timer_dano == 0 &&
                 punho_x2 >= px1 && punho_x1 <= px2 && punho_y2 >= py1 && punho_y1 <= py2)
             {
                 if (inimigos[i].hp > 1)
