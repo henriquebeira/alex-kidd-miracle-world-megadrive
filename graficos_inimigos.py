@@ -8,6 +8,7 @@ from graficos_inimigos_arte import (
     SPR_SCORPION,
     SPR_GOOSEKA_1,
     SPR_OCTOPUS_POTE,
+    SPR_VASO_VAZIO,
     SPR_GOMO_TENTACULO,
     SPR_SEAHORSE,
     desenhar_bolhas_merman,
@@ -37,15 +38,18 @@ def _fechar_emenda_horizontal(destino_rgb, slot_x, slot_y):
                 if acima != transp and abaixo != transp:
                     dpx[slot_x + x, slot_y + y] = acima
 
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, unir_emenda=False):
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, unir_emenda=False, offset_y_forcado=None):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
 
     ox = slot_x + max(0, (24 - rw) // 2)
-    oy = slot_y + max(0, (32 - rh) // 2)
+    if offset_y_forcado is not None:
+        oy = slot_y + offset_y_forcado
+    else:
+        oy = slot_y + max(0, (32 - rh) // 2)
 
-    for y in range(min(32, rh)):
+    for y in range(min(32 - (oy - slot_y), rh)):
         for x in range(min(24, rw)):
             r, g, b = rpx[x, y]
             if _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
@@ -124,6 +128,16 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     comb.paste(rec_base, (0, rec_topo.height))
     _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, unir_emenda=True)
 
+    # Calcula o mesmo Y onde a base do vaso foi desenhada no slot 0 para que nao haja salto vertical
+    oy_comb = max(0, (32 - comb.height) // 2)
+    oy_vaso = oy_comb + rec_topo.height
+
+    vx0 = min(W - 24, cx1 + 1)
+    vx1 = min(W, vx0 + 24)
+    bg_caixa_vaso = enem.getpixel((vx0, y_div + 2))
+    rec_vaso = enem.crop((vx0, y_div + 2, vx1, y_fim))
+    _colar_recorte_limpo(octo_rgb, rec_vaso, bg_ext, 48, 0, bg_caixa_vaso, offset_y_forcado=oy_vaso)
+
     if len(clusters) >= 2:
         g_xs = clusters[1]
         if len(g_xs) <= 12:
@@ -136,9 +150,10 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0, bg_caixa)
 
 def _gerar_sprites_dedicados_lake_fathom():
-    octo_rgb = Image.new("RGB", (48, 32), PALETA_INIMIGOS[0])
+    octo_rgb = Image.new("RGB", (72, 32), PALETA_INIMIGOS[0])
     desenhar_grade_slot(octo_rgb, 0, 0, SPR_OCTOPUS_POTE, 5)
     desenhar_grade_slot(octo_rgb, 24, 0, SPR_GOMO_TENTACULO, 12)
+    desenhar_grade_slot(octo_rgb, 48, 0, SPR_VASO_VAZIO, 5)
 
     sh_rgb = Image.new("RGB", (24, 32), PALETA_INIMIGOS[0])
     desenhar_grade_slot(sh_rgb, 0, 0, SPR_SEAHORSE, 9)
