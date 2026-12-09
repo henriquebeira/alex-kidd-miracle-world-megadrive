@@ -3,8 +3,10 @@ import glob
 from mapa_dados_p1 import LEGENDA, MAPA_MOUNT_ETERNAL
 from mapa_dados_p2 import LARGURA_P2, ALTURA_P2, gerar_matriz_parte2
 from mapa_dados_f2_p1 import LARGURA_F2_P1, ALTURA_F2_P1, gerar_matriz_fase2_p1
+from preparar_graficos import main as gerar_todos_graficos
 
 os.makedirs("src", exist_ok=True)
+gerar_todos_graficos()
 
 arquivos_akmw = glob.glob("akmw_orig/src/**/*", recursive=True)
 print(f"Arquivos do disassembly encontrados: {len(arquivos_akmw)}")
@@ -33,7 +35,6 @@ with open("src/mapa_fase1.c", "w") as fc:
     fc.write("        for (u16 x = 0; x < MAPA_LARGURA; x++)\n")
     fc.write("            mapa_fase1[y][x] = MAPA_INICIAL[y][x];\n}\n")
 
-
 def _exportar_mapa_horizontal(nome_base, macro_prefixo, largura, altura, matriz):
     with open(f"src/{nome_base}.h", "w") as fh:
         fh.write(f"#ifndef {macro_prefixo}_H\n#define {macro_prefixo}_H\n\n#include <genesis.h>\n\n")
@@ -48,9 +49,7 @@ def _exportar_mapa_horizontal(nome_base, macro_prefixo, largura, altura, matriz)
             fc.write("    {" + ",".join(str(x) for x in linha) + "},\n")
         fc.write("};\n")
 
-
 _exportar_mapa_horizontal("mapa_parte2", "MAPA_PARTE2", LARGURA_P2, ALTURA_P2, gerar_matriz_parte2())
 _exportar_mapa_horizontal("mapa_fase2_p1", "MAPA_FASE2_P1", LARGURA_F2_P1, ALTURA_F2_P1, gerar_matriz_fase2_p1())
 
-print("Mapas gerados: Mt. Eternal (Part 1 & 2) + Lake Fathom (Part 1)!")
-
+print("Mapas e graficos gerados com sucesso!")
