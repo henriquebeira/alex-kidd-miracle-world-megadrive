@@ -2,6 +2,7 @@ import os
 import glob
 from mapa_dados_p1 import LEGENDA, MAPA_MOUNT_ETERNAL
 from mapa_dados_p2 import LARGURA_P2, ALTURA_P2, gerar_matriz_parte2
+from mapa_dados_f2_p1 import LARGURA_F2_P1, ALTURA_F2_P1, gerar_matriz_fase2_p1
 
 os.makedirs("src", exist_ok=True)
 
@@ -32,19 +33,24 @@ with open("src/mapa_fase1.c", "w") as fc:
     fc.write("        for (u16 x = 0; x < MAPA_LARGURA; x++)\n")
     fc.write("            mapa_fase1[y][x] = MAPA_INICIAL[y][x];\n}\n")
 
-MAPA_P2_NUM = gerar_matriz_parte2()
 
-with open("src/mapa_parte2.h", "w") as fh2:
-    fh2.write("#ifndef MAPA_PARTE2_H\n#define MAPA_PARTE2_H\n\n#include <genesis.h>\n\n")
-    fh2.write(f"#define MAPA_P2_LARGURA {LARGURA_P2}\n")
-    fh2.write(f"#define MAPA_P2_ALTURA  {ALTURA_P2}\n\n")
-    fh2.write("extern const u8 MAPA_PARTE2_INICIAL[MAPA_P2_ALTURA][MAPA_P2_LARGURA];\n\n#endif\n")
+def _exportar_mapa_horizontal(nome_base, macro_prefixo, largura, altura, matriz):
+    with open(f"src/{nome_base}.h", "w") as fh:
+        fh.write(f"#ifndef {macro_prefixo}_H\n#define {macro_prefixo}_H\n\n#include <genesis.h>\n\n")
+        fh.write(f"#define {macro_prefixo}_LARGURA {largura}\n")
+        fh.write(f"#define {macro_prefixo}_ALTURA  {altura}\n\n")
+        fh.write(f"extern const u8 {macro_prefixo}_INICIAL[{macro_prefixo}_ALTURA][{macro_prefixo}_LARGURA];\n\n#endif\n")
 
-with open("src/mapa_parte2.c", "w") as fc2:
-    fc2.write('#include "mapa_parte2.h"\n\n')
-    fc2.write("const u8 MAPA_PARTE2_INICIAL[MAPA_P2_ALTURA][MAPA_P2_LARGURA] = {\n")
-    for linha in MAPA_P2_NUM:
-        fc2.write("    {" + ",".join(str(x) for x in linha) + "},\n")
-    fc2.write("};\n")
+    with open(f"src/{nome_base}.c", "w") as fc:
+        fc.write(f'#include "{nome_base}.h"\n\n')
+        fc.write(f"const u8 {macro_prefixo}_INICIAL[{macro_prefixo}_ALTURA][{macro_prefixo}_LARGURA] = {{\n")
+        for linha in matriz:
+            fc.write("    {" + ",".join(str(x) for x in linha) + "},\n")
+        fc.write("};\n")
 
-print(f"Mapas gerados: Parte 1 ({LARGURA}x{ALTURA}) e Parte 2 ({LARGURA_P2}x{ALTURA_P2})!")
+
+_exportar_mapa_horizontal("mapa_parte2", "MAPA_PARTE2", LARGURA_P2, ALTURA_P2, gerar_matriz_parte2())
+_exportar_mapa_horizontal("mapa_fase2_p1", "MAPA_FASE2_P1", LARGURA_F2_P1, ALTURA_F2_P1, gerar_matriz_fase2_p1())
+
+print("Mapas gerados: Mt. Eternal (Part 1 & 2) + Lake Fathom (Part 1)!")
+
