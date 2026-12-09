@@ -188,8 +188,7 @@ void iniciarFaseNaSubfase(u16 tile_base, u8 subfase_inicial)
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
     VDP_loadTileSet(&ts_fase1, ind_tiles, DMA);
 
-    // Reserva 420 tiles na VRAM para os sprites (evita colisao com a fonte do sistema na anim 6)
-    SPR_initEx(420);
+    SPR_init();
     iniciarJogador();
 
     if (subfase_inicial == 2)
