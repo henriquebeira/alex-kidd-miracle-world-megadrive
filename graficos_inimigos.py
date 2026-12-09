@@ -26,7 +26,18 @@ def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
         return True
     return False
 
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None):
+def _fechar_frestas_internas_slot(destino_rgb, slot_x, slot_y):
+    dpx = destino_rgb.load()
+    transp = PALETA_INIMIGOS[0]
+    for y in range(4, 28):
+        for x in range(4, 20):
+            if dpx[slot_x + x, slot_y + y] == transp:
+                acima = dpx[slot_x + x, slot_y + y - 1]
+                abaixo = dpx[slot_x + x, slot_y + y + 1]
+                if acima != transp and abaixo != transp:
+                    dpx[slot_x + x, slot_y + y] = acima
+
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, fechar_frestas=False):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
@@ -50,6 +61,8 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
     for px_x, px_y, cor in pixels:
         dpx[px_x, px_y] = cor
+    if fechar_frestas:
+        _fechar_frestas_internas_slot(destino_rgb, slot_x, slot_y)
     dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
@@ -106,13 +119,12 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         rec_cab = enem.crop((cx0, cy0, cx1, cy1))
         rec_vaso = enem.crop((cx0, py0, cx1, py1))
 
-        # Sobrepoe 3px para eliminar completamente qualquer linha de grade cinza entre cabeca e pote
         desloc_y = max(0, rec_cab.height - 3)
         altura_comb = max(rec_cab.height, desloc_y + rec_vaso.height)
         comb = Image.new("RGB", (cx1 - cx0, altura_comb), bg_ext)
         comb.paste(rec_cab, (0, 0))
         comb.paste(rec_vaso, (0, desloc_y))
-        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
+        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, fechar_frestas=True)
 
     if len(clusters) >= 2:
         g_xs = clusters[1]
