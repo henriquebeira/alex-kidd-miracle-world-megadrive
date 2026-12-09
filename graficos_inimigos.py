@@ -20,7 +20,7 @@ from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
     if abs(r - bg_ext[0]) <= 24 and abs(g - bg_ext[1]) <= 24 and abs(b - bg_ext[2]) <= 24:
         return True
-    if bg_caixa is not None and abs(r - bg_caixa[0]) <= 22 and abs(g - bg_caixa[1]) <= 22 and abs(b - bg_caixa[2]) <= 22:
+    if bg_caixa is not None and abs(r - bg_caixa[0]) <= 24 and abs(g - bg_caixa[1]) <= 24 and abs(b - bg_caixa[2]) <= 24:
         return True
     if r >= 55 and g >= 55 and b >= 55 and abs(r - g) <= 22 and abs(g - b) <= 30:
         return True
@@ -103,7 +103,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     cy0 = max(0, min(ys_cab) - 1)
     bg_caixa = enem.getpixel((cx0, cy0))
 
-    # Na folha original, a linha divisoria entre a caixa superior (16px) e inferior (16px) fica em cy0 + 16
     y_div = min(H - 2, cy0 + 16)
     y_fim = min(H, cy0 + 34)
     for y in range(min(H - 1, cy0 + 36), cy0 + 20, -1):
@@ -117,7 +116,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             y_fim = y + 1
             break
 
-    # Remove as 2 linhas de grade (y_div e y_div + 1) e une o pote diretamente a base da cabeca
     rec_topo = enem.crop((cx0, cy0, cx1, y_div))
     rec_base = enem.crop((cx0, y_div + 2, cx1, y_fim))
 
@@ -126,7 +124,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     comb.paste(rec_base, (0, rec_topo.height))
     _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, unir_emenda=True)
 
-    # Bolinha vermelha do tentaculo
     if len(clusters) >= 2:
         g_xs = clusters[1]
         if len(g_xs) <= 12:
@@ -162,10 +159,11 @@ def _gerar_sprites_dedicados_lake_fathom():
         if seahorses:
             seahorses.sort(key=lambda c: (c[1], c[0]))
             c = seahorses[0]
+            bg_caixa_sh = enem.getpixel((c[0], c[1]))
             rec_sh = enem.crop((c[0], c[1], c[2] + 1, c[3] + 1))
             if rec_sh.width > 24:
                 rec_sh = rec_sh.crop((0, 0, 24, rec_sh.height))
-            _colar_recorte_limpo(sh_rgb, rec_sh, bg_ext, 0, 0)
+            _colar_recorte_limpo(sh_rgb, rec_sh, bg_ext, 0, 0, bg_caixa_sh)
 
         _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb)
 
