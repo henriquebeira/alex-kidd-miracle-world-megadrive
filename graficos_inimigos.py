@@ -20,7 +20,8 @@ from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 def _eh_fundo_folha(r, g, b, bg_ext):
     if abs(r - bg_ext[0]) <= 22 and abs(g - bg_ext[1]) <= 22 and abs(b - bg_ext[2]) <= 22:
         return True
-    if r >= 80 and g >= 80 and b >= 80 and abs(r - g) <= 16 and abs(g - b) <= 20:
+    # Remove qualquer cinza neutro das caixas internas da folha, mantendo preto do contorno (r < 45)
+    if r >= 75 and g >= 75 and b >= 75 and abs(r - g) <= 16 and abs(g - b) <= 20:
         return True
     return False
 
@@ -51,41 +52,78 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y):
     dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
-def _extrair_polvo_por_cor(enem, bg_ext, octo_rgb):
+def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     W, H = enem.size
     px = enem.load()
-    # Varre a faixa inferior esquerda (x < 30% W, y >= 75% H) procurando o primeiro pixel vermelho vivo do polvo
-    vermelhos_pts = []
-    for y in range(int(H * 0.75), H):
+
+    # 1. Encontra os pixels vermelhos vivos da cabeca do Polvo no canto inferior esquerdo
+    pts_vermelhos = []
+    for y in range(int(H * 0.72), H):
         for x in range(0, int(W * 0.25)):
             r, g, b = px[x, y]
-            if r > 170 and g < 60 and b < 60:
-                vermelhos_pts.append((x, y))
+            if r > 165 and g < 65 and b < 65:
+                pts_vermelhos.append((x, y))
 
-    if len(vermelhos_pts) < 30:
+    if len(pts_vermelhos) < 25:
         return
 
-    min_x = min(p[0] for p in vermelhos_pts)
-    min_y = min(p[1] for p in vermelhos_pts)
+    vx0 = min(p[0] for p in pts_vermelhos)
+    vx1 = max(p[0] for p in pts_vermelhos)
+    vy0 = min(p[1] for p in pts_vermelhos)
+    vy1 = max(p[1] for p in pts_vermelhos)
 
-    # Cabeca do polvo (16px de altura a partir do topo vermelho) + Vaso logo abaixo (pula 1px de linha divisoria)
-    x0 = max(0, min_x - 2)
-    x1 = min(W, x0 + 24)
-    y_cab0 = max(0, min_y - 2)
-    y_cab1 = min(H, y_cab0 + 16)
-    y_vaso0 = min(H, y_cab1 + 1)
-    y_vaso1 = min(H, y_vaso0 + 16)
+    # Inclui 1px de contorno preto ao redor da cabeca
+    cx0 = max(0, vx0 - 1)
+    cx1 = min(W, vx1 + 2)
+    cy0 = max(0, vy0 - 1)
+    cy1 = min(H, vy1 + 2)
 
-    comb = Image.new("RGB", (x1 - x0, (y_cab1 - y_cab0) + (y_vaso1 - y_vaso0)), bg_ext)
-    comb.paste(enem.crop((x0, y_cab0, x1, y_cab1)), (0, 0))
-    comb.paste(enem.crop((x0, y_vaso0, x1, y_vaso1)), (0, y_cab1 - y_cab0))
-    _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0)
+    # 2. Procura o vaso azul/branco alinhado logo abaixo da cabeca (cy1 ate cy1 + 18)
+    pts_vaso = []
+    for y in range(cy1, min(H, cy1 + 18)):
+        for x in range(cx0, cx1):
+            r, g, b = px[x, y]
+            if not _eh_fundo_folha(r, g, b, bg_ext):
+                pts_vaso.append((x, y))
 
-    # Bolinha vermelha original logo a direita da cabeca do polvo
-    gx0 = min(W - 8, x1 + 2)
-    gy0 = max(0, y_cab0 + 4)
-    rec_gomo = enem.crop((gx0, gy0, min(W, gx0 + 10), min(H, gy0 + 10)))
-    _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0)
+    rec_cab = enem.crop((cx0, cy0, cx1, cy1))
+
+    if len(pts_vaso) >= 20:
+        py0 = min(p[1] for p in pts_vaso)
+        py1 = min(H, max(p[1] for p in pts_vaso) + 1)
+        px0 = min(cx0, min(p[0] for p in pts_vaso))
+        px1 = max(cx1, max(p[0] for p in pts_vaso) + 1)
+
+        rec_cab = enem.crop((px0, cy0, px1, cy1))
+        rec_vaso = enem.crop((px0, py0, px1, py1))
+
+        comb = Image.new("RGB", (px1 - px0, rec_cab.height + rec_vaso.height), bg_ext)
+        comb.paste(rec_cab, (0, 0))
+        comb.paste(rec_vaso, (0, rec_cab.height))
+        if comb.width > 24:
+            comb = comb.crop((comb.width - 24, 0, comb.width, comb.height))
+        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0)
+    else:
+        if rec_cab.width > 24:
+            rec_cab = rec_cab.crop((rec_cab.width - 24, 0, rec_cab.width, rec_cab.height))
+        _colar_recorte_limpo(octo_rgb, rec_cab, bg_ext, 0, 0)
+
+    # 3. Procura a bolinha vermelha original do tentaculo a direita da cabeca (cx1 + 1 ate cx1 + 24)
+    pts_gomo = []
+    for y in range(cy0, cy1 + 4):
+        for x in range(cx1 + 1, min(W, cx1 + 24)):
+            r, g, b = px[x, y]
+            if r > 165 and g < 65 and b < 65:
+                pts_gomo.append((x, y))
+
+    if len(pts_gomo) >= 8:
+        gx0 = max(0, min(p[0] for p in pts_gomo) - 1)
+        gx1 = min(W, max(p[0] for p in pts_gomo) + 2)
+        gy0 = max(0, min(p[1] for p in pts_gomo) - 1)
+        gy1 = min(H, max(p[1] for p in pts_gomo) + 2)
+        if (gx1 - gx0) <= 14 and (gy1 - gy0) <= 14:
+            rec_gomo = enem.crop((gx0, gy0, gx1, gy1))
+            _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0)
 
 def _gerar_sprites_dedicados_lake_fathom():
     octo_rgb = Image.new("RGB", (48, 32), PALETA_INIMIGOS[0])
@@ -101,6 +139,7 @@ def _gerar_sprites_dedicados_lake_fathom():
         bg_ext = enem.getpixel((0, 0))
         caixas = extrair_caixas_folha(enem, min_w=6, min_h=6, max_w=70)
 
+        # Cavalo-Marinho original
         seahorses = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.35 <= c[1] <= H * 0.65:
@@ -116,7 +155,7 @@ def _gerar_sprites_dedicados_lake_fathom():
                 rec_sh = rec_sh.crop((0, 0, 24, rec_sh.height))
             _colar_recorte_limpo(sh_rgb, rec_sh, bg_ext, 0, 0)
 
-        _extrair_polvo_por_cor(enem, bg_ext, octo_rgb)
+        _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb)
 
     mapear_para_paleta(octo_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/octopus_sprite.png")
     mapear_para_paleta(sh_rgb, PALETA_INIMIGOS, indice_transparente=0).save("res/seahorse_sprite.png")
