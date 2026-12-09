@@ -92,16 +92,6 @@ FONTE_TITULO_8X8 = {
         ".XXXXXX.",
         "........",
     ],
-    ' ': [
-        "........",
-        "........",
-        "........",
-        "........",
-        "........",
-        "........",
-        "........",
-        "........",
-    ],
 }
 
 
@@ -116,6 +106,16 @@ def _encontrar_indice_preto(img_p):
             melhor_soma = soma
             melhor_idx = i
     return melhor_idx
+
+
+def _desenhar_palavra(px, palavra, x0, y0, cor_idx, passo_x=7):
+    for idx_ch, ch in enumerate(palavra):
+        glif = FONTE_TITULO_8X8[ch]
+        gx = x0 + idx_ch * passo_x
+        for dy, linha in enumerate(glif):
+            for dx, bit in enumerate(linha):
+                if bit == 'X' and 0 <= gx + dx < 320 and 0 <= y0 + dy < 224:
+                    px[gx + dx, y0 + dy] = cor_idx
 
 
 def personalizar_tela_titulo():
@@ -141,19 +141,9 @@ def personalizar_tela_titulo():
     px = tela.load()
     idx_preto = _encontrar_indice_preto(tela)
 
-    texto = "HBEIRA 2026"
-    passo_x = 8
-    largura_total = len(texto) * passo_x - 1
-    # Centralizado exatamente sob "© SEGA 1986" (centro em x = 196) e com folga vertical (y = 205)
-    inicio_x = 196 - (largura_total // 2)
-    inicio_y = 205
-
-    for idx_ch, ch in enumerate(texto):
-        glif = FONTE_TITULO_8X8.get(ch, FONTE_TITULO_8X8[' '])
-        gx = inicio_x + idx_ch * passo_x
-        for dy, linha in enumerate(glif):
-            for dx, bit in enumerate(linha):
-                if bit == 'X' and 0 <= gx + dx < 320 and 0 <= inicio_y + dy < 224:
-                    px[gx + dx, inicio_y + dy] = idx_preto
+    # Alinha 'H' de HBEIRA diretamente sob 'S' de SEGA (x = 166) e '2026' sob '1986' (x = 208)
+    y_texto = 207
+    _desenhar_palavra(px, "HBEIRA", 166, y_texto, idx_preto, passo_x=6)
+    _desenhar_palavra(px, "2026", 208, y_texto, idx_preto, passo_x=8)
 
     tela.save(destino)
