@@ -102,8 +102,9 @@ MAPA_MOUNT_ETERNAL = [
     "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
 ]
 
-LARGURA = 76
-MAPA_MOUNT_ETERNAL = [linha[:75] + "P" for linha in MAPA_MOUNT_ETERNAL]
+# Expande MAPA_LARGURA para 160 colunas para acomodar a Parte 2 inteira sem parede invisivel na coluna 76
+LARGURA = 160
+MAPA_MOUNT_ETERNAL = [(linha[:75] + "P").ljust(LARGURA, "P") for linha in MAPA_MOUNT_ETERNAL]
 ALTURA = len(MAPA_MOUNT_ETERNAL)
 
 MAPA_NUMERICO = [[LEGENDA[ch] for ch in linha] for linha in MAPA_MOUNT_ETERNAL]
@@ -132,12 +133,10 @@ LARGURA_P2 = 160
 ALTURA_P2 = 14
 grade_p2 = [['.' for _ in range(LARGURA_P2)] for _ in range(ALTURA_P2)]
 
-# Chao continuo nas linhas 12 e 13
 for x in range(LARGURA_P2):
     grade_p2[12][x] = 'G'
     grade_p2[13][x] = 'P'
 
-# Nuvens espalhadas no ceu
 nuvens_linha2 = [6, 18, 30, 46, 62, 78, 94, 110, 126, 142]
 for nx in nuvens_linha2:
     grade_p2[2][nx] = 'N'
@@ -148,14 +147,12 @@ for nx in nuvens_linha4:
     grade_p2[4][nx] = 'N'
     grade_p2[4][nx + 1] = 'N'
 
-# Entrada: Loja (SHOP) simbolizada por arco de blocos na esquerda (colunas 3..6)
 for y in range(8, 12):
     grade_p2[y][3] = 'P'
     grade_p2[y][6] = 'P'
 for x in range(3, 7):
     grade_p2[7][x] = 'E'
 
-# 4 Piramides de blocos quebraveis (Q) + blocos ? (E) + sacos de dinheiro (D)
 piramides_p2 = [34, 50, 96, 112]
 for px in piramides_p2:
     for nivel in range(5):
@@ -169,7 +166,6 @@ for px in piramides_p2:
     grade_p2[9][px + 4] = 'E'
     grade_p2[9][px + 11] = 'D'
 
-# Coluna vertical de caveiras/pedras vermelhas antes do final (colunas 136..140)
 for y in range(9, 12):
     grade_p2[y][136] = 'T'
 for y in range(3, 10):
@@ -177,7 +173,6 @@ for y in range(3, 10):
 for y in range(10, 12):
     grade_p2[y][140] = 'T'
 
-# Parede final no extremo direito (coluna 159)
 for y in range(ALTURA_P2):
     grade_p2[y][159] = 'P'
 
