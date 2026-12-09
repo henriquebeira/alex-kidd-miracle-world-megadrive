@@ -4,7 +4,6 @@
 static Sprite* spr_tentaculo[MAX_GOMOS_TENTACULO];
 static u8 fase_tentaculo = 0;
 
-// Onda senoidal de 16 passos igual ao video original e a image_Wrg6GJ.png
 static const s8 ONDA_TENT[16] = {
     0, 3, 6, 8, 9, 8, 6, 3, 0, -3, -6, -8, -9, -8, -6, -3
 };
@@ -15,8 +14,8 @@ void iniciarSpritesTentaculo(void)
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
     {
         spr_tentaculo[g] = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        SPR_setAnim(spr_tentaculo[g], 7);
-        SPR_setFrame(spr_tentaculo[g], 1);
+        SPR_setAnim(spr_tentaculo[g], 6);
+        SPR_setFrame(spr_tentaculo[g], 2);
     }
 }
 
@@ -66,8 +65,6 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
     s16 base_x = octo->x - 4;
     s16 base_y = octo->y + 4;
     bool destruiu_gomo_neste_frame = FALSE;
-
-    // Elevacao geral do braco (chicoteia entre elevado como image_Wrg6GJ.png e abaixado)
     s8 elevacao_geral = ONDA_TENT[fase_tentaculo];
 
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
