@@ -1,7 +1,7 @@
 #include "inimigos_interno.h"
 #include "resources.h"
 
-#define MAX_GOMOS_TENTACULO 8
+#define MAX_GOMOS_TENTACULO 6
 
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
@@ -12,11 +12,17 @@ static s16 bolinho_y = 1072;
 static bool bolinho_ativo = TRUE;
 static u16 anim_timer = 0;
 static u8 anim_frame = 0;
-static u8 angulo_tentaculo = 0;
+static u8 fase_tentaculo = 0;
 
-// Tabela de seno/cosseno de 16 direcoes (raio = 64 px) para girar o tentaculo do polvo
-static const s8 COS_16[16] = { 64, 59, 45, 24, 0, -24, -45, -59, -64, -59, -45, -24, 0, 24, 45, 59 };
-static const s8 SEN_16[16] = { 0, 24, 45, 59, 64, 59, 45, 24, 0, -24, -45, -59, -64, -59, -45, -24 };
+// Arco de 16 passos do tentaculo: oscila entre cima (12h) e horizontal esquerda (9h), igual ao video original
+static const s8 TENT_DX[16] = {
+    -4, -12, -22, -34, -45, -54, -60, -64,
+    -64, -60, -54, -45, -34, -22, -12, -4
+};
+static const s8 TENT_DY[16] = {
+    -64, -62, -58, -52, -45, -34, -20, -4,
+    -4, -20, -34, -45, -52, -58, -62, -64
+};
 
 static void limparSpritesInimigos(void)
 {
@@ -127,9 +133,9 @@ static void atualizarTentaculoPolvo(s16 camera_x, s16 camera_y, s16 corpo_x1, s1
     if (spr_tentaculo[0] == NULL) return;
 
     if ((anim_timer & 3) == 0)
-        angulo_tentaculo = (angulo_tentaculo + 1) & 15;
+        fase_tentaculo = (fase_tentaculo + 1) & 15;
 
-    // Encontra o polvo ativo mais proximo da camera
+    // Encontra o polvo ativo visivel na tela
     s16 octo_x = -999, octo_y = -999;
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
     {
@@ -138,8 +144,8 @@ static void atualizarTentaculoPolvo(s16 camera_x, s16 camera_y, s16 corpo_x1, s1
             s16 tx = inimigos[i].x - camera_x;
             if (tx > -80 && tx < 400)
             {
-                octo_x = inimigos[i].x;
-                octo_y = inimigos[i].y + 8;
+                octo_x = inimigos[i].x - 2;
+                octo_y = inimigos[i].y + 2;
                 break;
             }
         }
@@ -152,14 +158,19 @@ static void atualizarTentaculoPolvo(s16 camera_x, s16 camera_y, s16 corpo_x1, s1
         return;
     }
 
-    s16 cx = COS_16[angulo_tentaculo];
-    s16 sy = SEN_16[angulo_tentaculo];
+    s16 dx = TENT_DX[fase_tentaculo];
+    s16 dy = TENT_DY[fase_tentaculo];
 
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
     {
+        // Chicoteia suavemente da base ate a ponta
+        u8 idx_atraso = (fase_tentaculo + 16 - (g >> 1)) & 15;
+        dx = TENT_DX[idx_atraso];
+        dy = TENT_DY[idx_atraso];
+
         s16 dist = (g + 1) * 7;
-        s16 gx = octo_x + ((cx * dist) >> 6);
-        s16 gy = octo_y + ((sy * dist) >> 6);
+        s16 gx = octo_x + ((dx * dist) >> 6);
+        s16 gy = octo_y + ((dy * dist) >> 6);
         s16 tx = gx - camera_x;
         s16 ty = gy - camera_y;
 
