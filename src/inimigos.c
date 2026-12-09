@@ -153,7 +153,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         if (inimigos[i].timer_dano > 0)
         {
             inimigos[i].timer_dano--;
-            if (inimigos[i].tipo != INIMIGO_OCTOPUS)
+            if (inimigos[i].tipo != INIMIGO_OCTOPUS && inimigos[i].tipo != INIMIGO_VASO_VAZIO)
                 SPR_setVisibility(inimigos[i].spr, (inimigos[i].timer_dano & 2) ? HIDDEN : VISIBLE);
             else
                 SPR_setVisibility(inimigos[i].spr, VISIBLE);
@@ -171,6 +171,10 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         if (tela_x > -24 && tela_x < 328 && tela_y > -24 && tela_y < 232)
         {
             SPR_setPosition(inimigos[i].spr, tela_x, tela_y);
+
+            // O vaso vazio fica apenas de enfeite no fundo do lago, sem dano ou hit
+            if (inimigos[i].tipo == INIMIGO_VASO_VAZIO) continue;
+
             s16 px1 = inimigos[i].x + 3, px2 = inimigos[i].x + 20;
             s16 py1 = inimigos[i].y + 4, py2 = inimigos[i].y + 20;
 
