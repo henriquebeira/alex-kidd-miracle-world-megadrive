@@ -15,32 +15,33 @@ def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True)
     if repetir_terceiro:
         colar_quadro_slot(spr_rgb, img_src, filtrados[0], 0, 48, linha_y)
 
-def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
-    if abs(r - bg_caixa[0]) < 24 and abs(g - bg_caixa[1]) < 24 and abs(b - bg_caixa[2]) < 24:
-        return True
-    if abs(r - bg_ext[0]) < 24 and abs(g - bg_ext[1]) < 24 and abs(b - bg_ext[2]) < 24:
-        return True
-    return False
-
-def _colar_recorte_limpo(spr_rgb, recorte, bg_ext, slot_x, slot_y, offset_y_custom=None):
+def _colar_se_valido(spr_rgb, recorte, bg_ext, slot_x, slot_y):
     rw, rh = recorte.size
     bg_caixa = recorte.getpixel((0, 0))
     rpx = recorte.load()
-    dpx = spr_rgb.load()
+    pixels_validos = []
 
+    ox = slot_x + max(0, (24 - rw) // 2)
+    oy = slot_y + max(0, (32 - rh) // 2)
+
+    for y in range(min(32, rh)):
+        for x in range(min(24, rw)):
+            r, g, b = rpx[x, y]
+            if abs(r - bg_caixa[0]) < 24 and abs(g - bg_caixa[1]) < 24 and abs(b - bg_caixa[2]) < 24:
+                continue
+            if abs(r - bg_ext[0]) < 24 and abs(g - bg_ext[1]) < 24 and abs(b - bg_ext[2]) < 24:
+                continue
+            pixels_validos.append((ox + x, oy + y, (r, g, b)))
+
+    if len(pixels_validos) < 12:
+        return
+
+    dpx = spr_rgb.load()
     for y in range(32):
         for x in range(24):
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
-
-    ox = slot_x + max(0, (24 - rw) // 2)
-    oy = (slot_y + offset_y_custom) if offset_y_custom is not None else (slot_y + max(0, (32 - rh) // 2))
-
-    for y in range(min(32 - (oy - slot_y), rh)):
-        for x in range(min(24, rw)):
-            r, g, b = rpx[x, y]
-            if _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
-                continue
-            dpx[ox + x, oy + y] = (r, g, b)
+    for px_x, px_y, cor in pixels_validos:
+        dpx[px_x, px_y] = cor
 
 def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
     W, H = enem.size
@@ -67,7 +68,6 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
         min_x0 = min(c[0] for c in caixas_octo)
         principais = sorted([c for c in caixas_octo if c[0] <= min_x0 + 10], key=lambda c: c[1])
 
-        # Junta cabeca (principais[0]) e vaso (principais[1]) colados sem a linha bege intermediaria
         if len(principais) >= 2:
             cab = principais[0]
             vaso = principais[1]
@@ -82,28 +82,18 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
             comb.paste(rec_cab, (0, 0))
             comb.paste(rec_vaso, (0, rec_cab.height))
 
-            # Se passar de 24px na esquerda (pontinha do tentaculo), alinha pela direita para nao cortar o polvo/vaso
             if w_comb > 24:
                 comb = comb.crop((w_comb - 24, 0, w_comb, h_comb))
-            _colar_recorte_limpo(spr_rgb, comb, bg_ext, 0, 224)
+            _colar_se_valido(spr_rgb, comb, bg_ext, 0, 224)
 
-        # 3. Bolinha vermelha do tentaculo (caixa pequena a direita da cabeca do polvo) -> anim 7, frame 1 (slot 24, 224)
+        # 3. Bolinha vermelha do tentaculo -> anim 7, frame 1 (slot 24, 224)
         x_lim_octo = max(c[2] for c in principais)
         gomos = [c for c in caixas if c[0] > x_lim_octo and c[0] < W * 0.40 and c[1] >= H * 0.80 and (c[3] - c[1]) <= 14]
         if gomos:
             gomos.sort(key=lambda c: (c[1], c[0]))
             g = gomos[0]
             rec_gomo = enem.crop((g[0], g[1], g[2] + 1, g[3] + 1))
-            _colar_recorte_limpo(spr_rgb, rec_gomo, bg_ext, 24, 224)
-        else:
-            # Fallback: busca caixa 8x8 em todo o canto inferior esquerdo
-            for dy in range(0, 16):
-                px_teste = enem.getpixel((min(W - 1, x_lim_octo + 4), min(H - 1, principais[0][1] + dy)))
-                if px_teste[0] > 180 and px_teste[1] < 60:
-                    gy0 = max(0, principais[0][1] + dy - 2)
-                    rec_gomo = enem.crop((x_lim_octo + 1, gy0, min(W, x_lim_octo + 10), min(H, gy0 + 9)))
-                    _colar_recorte_limpo(spr_rgb, rec_gomo, bg_ext, 24, 224)
-                    break
+            _colar_se_valido(spr_rgb, rec_gomo, bg_ext, 24, 224)
 
 def extrair_de_enemies_orig(spr_rgb):
     if not os.path.exists("res/enemies_orig.png"):
