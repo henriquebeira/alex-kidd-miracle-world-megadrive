@@ -1,28 +1,14 @@
 #include "inimigos_interno.h"
 #include "resources.h"
 
-#define MAX_GOMOS_TENTACULO 6
-
 static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
-static Sprite* spr_tentaculo[MAX_GOMOS_TENTACULO];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 1180;
 static s16 bolinho_y = 1072;
 static bool bolinho_ativo = TRUE;
 static u16 anim_timer = 0;
 static u8 anim_frame = 0;
-static u8 fase_tentaculo = 0;
-
-// Arco de 16 passos do tentaculo: oscila entre cima (12h) e horizontal esquerda (9h), igual ao video original
-static const s8 TENT_DX[16] = {
-    -4, -12, -22, -34, -45, -54, -60, -64,
-    -64, -60, -54, -45, -34, -22, -12, -4
-};
-static const s8 TENT_DY[16] = {
-    -64, -62, -58, -52, -45, -34, -20, -4,
-    -4, -20, -34, -45, -52, -58, -62, -64
-};
 
 static void limparSpritesInimigos(void)
 {
@@ -44,14 +30,7 @@ static void limparSpritesInimigos(void)
         }
         bolhas[b].ativa = FALSE;
     }
-    for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
-    {
-        if (spr_tentaculo[g] != NULL)
-        {
-            SPR_releaseSprite(spr_tentaculo[g]);
-            spr_tentaculo[g] = NULL;
-        }
-    }
+    limparSpritesTentaculo();
     if (spr_bolinho != NULL)
     {
         SPR_releaseSprite(spr_bolinho);
@@ -67,7 +46,8 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
     {
         inimigos[i].tipo = (u8)configs[i][0];
-        inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO || inimigos[i].tipo == INIMIGO_OCTOPUS) ? 3 : 1;
+        inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO) ? 3 : 1;
+        inimigos[i].gomos_tentaculo = (inimigos[i].tipo == INIMIGO_OCTOPUS) ? MAX_GOMOS_TENTACULO : 0;
         inimigos[i].timer_dano = 0;
         inimigos[i].timer_ataque = habilitar_ataque_merman ? 45 : 9999;
         inimigos[i].fase_onda = (i * 3) & 15;
@@ -96,14 +76,7 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
     }
 
     if (habilitar_tentaculo)
-    {
-        for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
-        {
-            spr_tentaculo[g] = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-            SPR_setAnim(spr_tentaculo[g], 6);
-            SPR_setFrame(spr_tentaculo[g], 2);
-        }
-    }
+        iniciarSpritesTentaculo();
 
     bolinho_x = onigiri_x;
     bolinho_y = onigiri_y;
@@ -126,68 +99,6 @@ void iniciarInimigosParte2(void)
 void iniciarInimigosFase2P1(void)
 {
     carregarListaInimigos(CONFIGS_INIMIGOS_F2_P1, FALSE, TRUE, 1536, 120);
-}
-
-static void atualizarTentaculoPolvo(s16 camera_x, s16 camera_y, s16 corpo_x1, s16 corpo_x2, s16 corpo_y1, s16 corpo_y2, bool* levou_dano)
-{
-    if (spr_tentaculo[0] == NULL) return;
-
-    if ((anim_timer & 3) == 0)
-        fase_tentaculo = (fase_tentaculo + 1) & 15;
-
-    // Encontra o polvo ativo visivel na tela
-    s16 octo_x = -999, octo_y = -999;
-    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
-    {
-        if (inimigos[i].ativo && inimigos[i].tipo == INIMIGO_OCTOPUS)
-        {
-            s16 tx = inimigos[i].x - camera_x;
-            if (tx > -80 && tx < 400)
-            {
-                octo_x = inimigos[i].x - 2;
-                octo_y = inimigos[i].y + 2;
-                break;
-            }
-        }
-    }
-
-    if (octo_x == -999)
-    {
-        for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
-            SPR_setPosition(spr_tentaculo[g], -32, -32);
-        return;
-    }
-
-    s16 dx = TENT_DX[fase_tentaculo];
-    s16 dy = TENT_DY[fase_tentaculo];
-
-    for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
-    {
-        // Chicoteia suavemente da base ate a ponta
-        u8 idx_atraso = (fase_tentaculo + 16 - (g >> 1)) & 15;
-        dx = TENT_DX[idx_atraso];
-        dy = TENT_DY[idx_atraso];
-
-        s16 dist = (g + 1) * 7;
-        s16 gx = octo_x + ((dx * dist) >> 6);
-        s16 gy = octo_y + ((dy * dist) >> 6);
-        s16 tx = gx - camera_x;
-        s16 ty = gy - camera_y;
-
-        if (tx > -16 && tx < 328 && ty > -16 && ty < 232)
-        {
-            SPR_setPosition(spr_tentaculo[g], tx, ty);
-            if (corpo_x2 >= gx + 8 && corpo_x1 <= gx + 15 &&
-                corpo_y2 >= gy + 8 && corpo_y1 <= gy + 15)
-            {
-                *levou_dano = TRUE;
-            }
-        }
-        else
-        {
-            SPR_setPosition(spr_tentaculo[g], -32, -32);
-        }
-    }
 }
 
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
@@ -221,7 +132,10 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         if (inimigos[i].timer_dano > 0)
         {
             inimigos[i].timer_dano--;
-            SPR_setVisibility(inimigos[i].spr, (inimigos[i].timer_dano & 2) ? HIDDEN : VISIBLE);
+            if (inimigos[i].tipo != INIMIGO_OCTOPUS)
+                SPR_setVisibility(inimigos[i].spr, (inimigos[i].timer_dano & 2) ? HIDDEN : VISIBLE);
+            else
+                SPR_setVisibility(inimigos[i].spr, VISIBLE);
         }
         else
         {
@@ -266,7 +180,9 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 
-    atualizarTentaculoPolvo(camera_x, camera_y, corpo_x1, corpo_x2, corpo_y1, corpo_y2, levou_dano);
+    atualizarTentaculoPolvo(inimigos, anim_timer, camera_x, camera_y,
+                            punho_x1, punho_x2, punho_y1, punho_y2, socando,
+                            corpo_x1, corpo_x2, corpo_y1, corpo_y2, acertou_inimigo, levou_dano);
     atualizarBolhasMerman(bolhas, camera_x, camera_y, corpo_x1, corpo_x2, corpo_y1, corpo_y2, levou_dano);
 
     if (bolinho_ativo)
