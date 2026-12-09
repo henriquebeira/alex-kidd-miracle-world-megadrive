@@ -8,14 +8,17 @@
 
 #define COMBO_DEBUG (BUTTON_A | BUTTON_B | BUTTON_C)
 
-static u8 estado_jogo = ESTADO_TITULO;
-static u16 botoes_anteriores = 0;
-static u8 opcao_debug = 0;
+static u8 estado_jogo;
+static u16 botoes_anteriores;
+static u8 opcao_debug;
 
 static void desenharTelaTitulo(void)
 {
+    XGM2_stop();
+    PSG_reset();
+
+    SPR_init();
     SPR_reset();
-    SPR_update();
     VDP_clearSprites();
     VDP_updateSprites(1, DMA);
 
@@ -51,12 +54,17 @@ static void desenharMenuDebug(void)
 
 int main(void)
 {
+    estado_jogo = ESTADO_TITULO;
+    opcao_debug = 0;
+    botoes_anteriores = 0xFFFF;
+
     JOY_init();
     VDP_setScreenWidth320();
     VDP_setScreenHeight224();
 
     desenharTelaTitulo();
-    botoes_anteriores = 0xFFFF;
+    SYS_doVBlankProcess();
+    botoes_anteriores = JOY_readJoypad(JOY_1);
 
     while (TRUE)
     {
@@ -68,13 +76,14 @@ int main(void)
         {
             if (botoes_novos & BUTTON_START)
             {
-                // Abre o menu se A+B+C estiverem pressionados (ou se A+B / B+C estiverem juntos)
                 if (((botoes & COMBO_DEBUG) == COMBO_DEBUG) ||
-                    ((botoes & (BUTTON_A | BUTTON_B)) == (BUTTON_A | BUTTON_B)))
+                    ((botoes & (BUTTON_A | BUTTON_B)) == (BUTTON_A | BUTTON_B)) ||
+                    ((botoes & (BUTTON_B | BUTTON_C)) == (BUTTON_B | BUTTON_C)))
                 {
                     estado_jogo = ESTADO_DEBUG_SELECT;
                     opcao_debug = 0;
                     desenharMenuDebug();
+                    botoes_anteriores = JOY_readJoypad(JOY_1);
                 }
                 else
                 {
