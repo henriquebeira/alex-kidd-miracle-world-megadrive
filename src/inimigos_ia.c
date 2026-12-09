@@ -66,6 +66,13 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
         SPR_setAnim(ini->spr, INIMIGO_SCORPION);
         SPR_setFrame(ini->spr, anim_frame);
     }
+    else if (ini->tipo == INIMIGO_GOOSEKA)
+    {
+        // Chefe Stone-Head espera parado no final olhando para o Alex
+        SPR_setHFlip(ini->spr, (alex_x < ini->x));
+        SPR_setAnim(ini->spr, INIMIGO_GOOSEKA);
+        SPR_setFrame(ini->spr, anim_frame);
+    }
     else
     {
         ini->x += ini->dir;
