@@ -7,18 +7,22 @@ static u16 sfx_fnum_fim = 0;
 static u8 sfx_bloco_oitava = 4;
 static u8 sfx_modo_dinheiro = 0;
 
-static void escreverFMSeguro(u8 reg, u8 val)
+static void desligarCanalFM0(void)
 {
     SYS_disableInts();
     Z80_requestBus(TRUE);
-    YM2612_writeReg(0, reg, val);
+
+    // Envia Key Off no canal 0
+    YM2612_writeReg(0, 0x28, 0x00);
+
+    // Zera o volume (Total Level = 0x7F) dos 4 operadores do canal 0 para cortar qualquer apito residual
+    YM2612_writeReg(0, 0x40, 0x7F);
+    YM2612_writeReg(0, 0x44, 0x7F);
+    YM2612_writeReg(0, 0x48, 0x7F);
+    YM2612_writeReg(0, 0x4C, 0x7F);
+
     Z80_releaseBus();
     SYS_enableInts();
-}
-
-static void desligarCanalFM0(void)
-{
-    escreverFMSeguro(0x28, 0x00);
 }
 
 static void tocarNotaFM(u16 fnum, u8 oitava)
@@ -28,10 +32,27 @@ static void tocarNotaFM(u16 fnum, u8 oitava)
 
     SYS_disableInts();
     Z80_requestBus(TRUE);
-    YM2612_writeReg(0, 0x28, 0x00); // Garante Key Off antes de tocar
+
+    YM2612_writeReg(0, 0x28, 0x00); // Garante Key Off antes de reconfigurar
+
+    // Restaura o instrumento e o volume (Total Level = 0x0A) caso o XGM2 tenha sobrescrito
+    YM2612_writeReg(0, 0xB0, 0x07);
+    YM2612_writeReg(0, 0xB4, 0xC0);
+    for (u8 op = 0; op < 4; op++)
+    {
+        u8 off = op * 4;
+        YM2612_writeReg(0, 0x30 + off, 0x01);
+        YM2612_writeReg(0, 0x40 + off, 0x0A); // Volume ativo
+        YM2612_writeReg(0, 0x50 + off, 0x1F);
+        YM2612_writeReg(0, 0x60 + off, 0x02);
+        YM2612_writeReg(0, 0x70 + off, 0x01);
+        YM2612_writeReg(0, 0x80 + off, 0x1F);
+    }
+
     YM2612_writeReg(0, 0xA4, byte_alto);
     YM2612_writeReg(0, 0xA0, byte_baixo);
     YM2612_writeReg(0, 0x28, 0xF0); // Key On
+
     Z80_releaseBus();
     SYS_enableInts();
 }
@@ -50,25 +71,7 @@ static void iniciarSlideFM(u16 fnum_ini, u16 fnum_fim, u8 oitava, u16 frames)
 
 void iniciarSfxFM(void)
 {
-    SYS_disableInts();
-    Z80_requestBus(TRUE);
-    YM2612_writeReg(0, 0x22, 0x00);
-    YM2612_writeReg(0, 0xB0, 0x07);
-    YM2612_writeReg(0, 0xB4, 0xC0);
-
-    for (u8 op = 0; op < 4; op++)
-    {
-        u8 off = op * 4;
-        YM2612_writeReg(0, 0x30 + off, 0x01);
-        YM2612_writeReg(0, 0x40 + off, 0x0A);
-        YM2612_writeReg(0, 0x50 + off, 0x1F);
-        YM2612_writeReg(0, 0x60 + off, 0x02);
-        YM2612_writeReg(0, 0x70 + off, 0x01);
-        YM2612_writeReg(0, 0x80 + off, 0x1F);
-    }
-    YM2612_writeReg(0, 0x28, 0x00);
-    Z80_releaseBus();
-    SYS_enableInts();
+    desligarCanalFM0();
 }
 
 void tocarSfxPuloCurto(void)
