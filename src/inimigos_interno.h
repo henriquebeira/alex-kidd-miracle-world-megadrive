@@ -5,7 +5,7 @@
 #include "inimigos_dados.h"
 
 #define MAX_BOLHAS 2
-#define MAX_GOMOS_TENTACULO 6
+#define MAX_GOMOS_TENTACULO 8
 
 typedef struct {
     Sprite* spr;
