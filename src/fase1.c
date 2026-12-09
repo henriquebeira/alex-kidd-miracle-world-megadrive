@@ -99,14 +99,14 @@ static void carregarSubfaseParte2(void)
     subfase_atual = 2;
     timer_transicao = 0;
     musica_agua_tocando = FALSE;
-    largura_atual = MAPA_P2_LARGURA;
-    altura_atual = MAPA_P2_ALTURA;
+    largura_atual = MAPA_PARTE2_LARGURA;
+    altura_atual = MAPA_PARTE2_ALTURA;
 
     for (u16 y = 0; y < MAPA_ALTURA; y++)
     {
         for (u16 x = 0; x < MAPA_LARGURA; x++)
         {
-            if (y < MAPA_P2_ALTURA && x < MAPA_P2_LARGURA)
+            if (y < MAPA_PARTE2_ALTURA && x < MAPA_PARTE2_LARGURA)
                 mapa_fase1[y][x] = MAPA_PARTE2_INICIAL[y][x];
             else
                 mapa_fase1[y][x] = 0;
@@ -294,4 +294,3 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarPosicaoVisualJogador(camera_x, camera_y);
     SPR_update();
 }
-
