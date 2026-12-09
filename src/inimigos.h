@@ -12,6 +12,7 @@
 #define INIMIGO_GOOSEKA     6
 #define INIMIGO_OCTOPUS     7
 #define INIMIGO_SEAHORSE    8
+#define INIMIGO_VASO_VAZIO  9
 
 void iniciarInimigos(void);
 void iniciarInimigosParte2(void);
@@ -20,4 +21,3 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
                        bool* acertou_inimigo, bool* levou_dano, bool* pegou_bolinho);
 
 #endif
-
