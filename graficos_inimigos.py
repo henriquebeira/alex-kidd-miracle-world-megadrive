@@ -8,15 +8,14 @@ from graficos_inimigos_arte import (
     SPR_SCORPION,
     SPR_GOOSEKA_1,
     SPR_GOOSEKA_2,
-    SPR_OCTOPUS_1,
-    SPR_OCTOPUS_2,
+    SPR_OCTOPUS_POTE,
+    SPR_GOMO_TENTACULO,
     SPR_SEAHORSE,
     desenhar_bolhas_merman,
     desenhar_onigiri,
     desenhar_grade_slot,
 )
 from graficos_inimigos_folhas import extrair_de_enemies_orig, extrair_de_bosses_orig
-
 
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
@@ -35,9 +34,12 @@ def preparar_sprites_inimigos():
     desenhar_grade_slot(spr_rgb, 24, 192, SPR_GOOSEKA_2, 4)
     desenhar_grade_slot(spr_rgb, 48, 192, SPR_GOOSEKA_1, 4)
 
-    # Anim 7 (y = 224): Polvo Vermelho no pote (0, 1) e Cavalo-Marinho (2)
-    desenhar_grade_slot(spr_rgb, 0, 224, SPR_OCTOPUS_1, 14)
-    desenhar_grade_slot(spr_rgb, 24, 224, SPR_OCTOPUS_2, 14)
+    # Anim 7 (y = 224):
+    # frame 0 (0, 224) = Polvo unido ao vaso sem linha divisoria
+    # frame 1 (24, 224) = Bolinha vermelha do tentaculo com miolo amarelo
+    # frame 2 (48, 224) = Cavalo-Marinho
+    desenhar_grade_slot(spr_rgb, 0, 224, SPR_OCTOPUS_POTE, 5)
+    desenhar_grade_slot(spr_rgb, 24, 224, SPR_GOMO_TENTACULO, 12)
     desenhar_grade_slot(spr_rgb, 48, 224, SPR_SEAHORSE, 9)
 
     extrair_de_enemies_orig(spr_rgb)
@@ -48,4 +50,3 @@ def preparar_sprites_inimigos():
 
     spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
-
