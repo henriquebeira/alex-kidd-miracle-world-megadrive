@@ -137,12 +137,10 @@ LARGURA_P2 = 160
 ALTURA_P2 = 14
 grade_p2 = [['.' for _ in range(LARGURA_P2)] for _ in range(ALTURA_P2)]
 
-# Chao de pedrinhas cinzas nas linhas 12 e 13
 for x in range(LARGURA_P2):
     grade_p2[12][x] = 'S'
     grade_p2[13][x] = 'S'
 
-# Nuvens espalhadas no ceu
 for nx in (6, 18, 30, 46, 62, 78, 94, 110, 126, 142):
     grade_p2[2][nx] = 'N'
     grade_p2[2][nx + 1] = 'N'
@@ -151,21 +149,24 @@ for nx in (12, 24, 40, 56, 70, 86, 102, 118, 134, 150):
     grade_p2[4][nx] = 'N'
     grade_p2[4][nx + 1] = 'N'
 
-# Tenda SHOP amarela (3x3 blocos nas colunas 3..5, linhas 9..11)
+# Tenda SHOP amarela (colunas 3..5, linhas 9..11)
 grade_p2[9][3], grade_p2[9][4], grade_p2[9][5] = 'a', 'b', 'c'
 grade_p2[10][3], grade_p2[10][4], grade_p2[10][5] = 'd', 'e', 'f'
 grade_p2[11][3], grade_p2[11][4], grade_p2[11][5] = 'g', 'h', 'i'
 
-# Morrinhos verdes decorativos (2x2 blocos nas linhas 10..11)
+# Morrinhos verdes decorativos
 for mx in (11, 16, 20, 25, 29, 67, 72, 77, 82, 87, 126, 131, 145, 150):
     grade_p2[10][mx], grade_p2[10][mx + 1] = '1', '2'
     grade_p2[11][mx], grade_p2[11][mx + 1] = '3', '4'
 
-# 4 Piramides de blocos quebraveis (Q) + musgo verde (M) embaixo
+# 4 Piramides de blocos quebraveis (Q) + pocos de Areia Movedica (M = QUICKSAND) na base esquerda
 for px in (34, 50, 96, 112):
-    for mx in range(px - 1, px + 10):
-        grade_p2[12][mx] = 'M'
-        grade_p2[13][mx] = 'M'
+    # Dois pocos de areia movedica M (identicos a image_jXpe8C)
+    grade_p2[12][px - 2] = 'M'
+    grade_p2[13][px - 2] = 'M'
+    grade_p2[12][px + 1] = 'M'
+    grade_p2[13][px + 1] = 'M'
+
     for nivel in range(5):
         y = 11 - nivel
         largura_nivel = 9 - (nivel * 2)
@@ -177,7 +178,7 @@ for px in (34, 50, 96, 112):
     grade_p2[9][px + 4] = 'E'
     grade_p2[9][px + 11] = 'D'
 
-# Coluna vertical de bolas/caveiras vermelhas antes do final (colunas 136..140)
+# Coluna vertical de bolas/caveiras vermelhas antes do final
 for y in range(9, 12):
     grade_p2[y][136] = 'T'
 for y in range(3, 10):
@@ -185,7 +186,6 @@ for y in range(3, 10):
 for y in range(10, 12):
     grade_p2[y][140] = 'T'
 
-# Parede final no extremo direito (coluna 159)
 for y in range(ALTURA_P2):
     grade_p2[y][159] = 'P'
 
