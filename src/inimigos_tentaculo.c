@@ -4,13 +4,9 @@
 static Sprite* spr_tentaculo[MAX_GOMOS_TENTACULO];
 static u8 fase_tentaculo = 0;
 
-static const s8 TENT_DX[16] = {
-    -4, -12, -22, -34, -45, -54, -60, -64,
-    -64, -60, -54, -45, -34, -22, -12, -4
-};
-static const s8 TENT_DY[16] = {
-    -64, -62, -58, -52, -45, -34, -20, -4,
-    -4, -20, -34, -45, -52, -58, -62, -64
+// Onda senoidal de 16 passos igual ao video original e a image_Wrg6GJ.png
+static const s8 ONDA_TENT[16] = {
+    0, 3, 6, 8, 9, 8, 6, 3, 0, -3, -6, -8, -9, -8, -6, -3
 };
 
 void iniciarSpritesTentaculo(void)
@@ -19,8 +15,8 @@ void iniciarSpritesTentaculo(void)
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
     {
         spr_tentaculo[g] = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        SPR_setAnim(spr_tentaculo[g], 6);
-        SPR_setFrame(spr_tentaculo[g], 2);
+        SPR_setAnim(spr_tentaculo[g], 7);
+        SPR_setFrame(spr_tentaculo[g], 1);
     }
 }
 
@@ -43,7 +39,7 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
 {
     if (spr_tentaculo[0] == NULL) return;
 
-    if ((anim_timer & 3) == 0)
+    if ((anim_timer & 1) == 0)
         fase_tentaculo = (fase_tentaculo + 1) & 15;
 
     Inimigo* octo = NULL;
@@ -52,7 +48,7 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
         if (inimigos[i].ativo && inimigos[i].tipo == INIMIGO_OCTOPUS && inimigos[i].gomos_tentaculo > 0)
         {
             s16 tx = inimigos[i].x - camera_x;
-            if (tx > -80 && tx < 400)
+            if (tx > -100 && tx < 420)
             {
                 octo = &inimigos[i];
                 break;
@@ -67,9 +63,12 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
         return;
     }
 
-    s16 base_x = octo->x - 2;
-    s16 base_y = octo->y + 2;
+    s16 base_x = octo->x - 4;
+    s16 base_y = octo->y + 4;
     bool destruiu_gomo_neste_frame = FALSE;
+
+    // Elevacao geral do braco (chicoteia entre elevado como image_Wrg6GJ.png e abaixado)
+    s8 elevacao_geral = ONDA_TENT[fase_tentaculo];
 
     for (u8 g = 0; g < MAX_GOMOS_TENTACULO; g++)
     {
@@ -79,13 +78,10 @@ void atualizarTentaculoPolvo(Inimigo inimigos[TOTAL_INIMIGOS], u16 anim_timer, s
             continue;
         }
 
-        u8 idx_atraso = (fase_tentaculo + 16 - (g >> 1)) & 15;
-        s16 dx = TENT_DX[idx_atraso];
-        s16 dy = TENT_DY[idx_atraso];
+        u8 idx_onda = (fase_tentaculo + (g * 2)) & 15;
+        s16 gx = base_x - (g * 8);
+        s16 gy = base_y - (g * 3) + ((elevacao_geral * (g + 1)) >> 2) + (ONDA_TENT[idx_onda] >> 1);
 
-        s16 dist = (g + 1) * 7;
-        s16 gx = base_x + ((dx * dist) >> 6);
-        s16 gy = base_y + ((dy * dist) >> 6);
         s16 tx = gx - camera_x;
         s16 ty = gy - camera_y;
 
