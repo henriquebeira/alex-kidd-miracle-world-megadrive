@@ -1,95 +1,106 @@
 import os
 from PIL import Image
 
+# Glifos 7x7 em grade 8x8 (1px de espacamento garantido a direita, identico a fonte original da Sega)
 FONTE_TITULO_8X8 = {
     'H': [
-        "XX....XX",
-        "XX....XX",
-        "XX....XX",
-        "XXXXXXXX",
-        "XX....XX",
-        "XX....XX",
-        "XX....XX",
+        "XX...XX.",
+        "XX...XX.",
+        "XX...XX.",
+        "XXXXXXX.",
+        "XX...XX.",
+        "XX...XX.",
+        "XX...XX.",
         "........",
     ],
     'B': [
-        "XXXXXXX.",
-        "XX....XX",
-        "XX....XX",
-        "XXXXXXX.",
-        "XX....XX",
-        "XX....XX",
-        "XXXXXXX.",
+        "XXXXXX..",
+        "XX...XX.",
+        "XX...XX.",
+        "XXXXXX..",
+        "XX...XX.",
+        "XX...XX.",
+        "XXXXXX..",
         "........",
     ],
     'E': [
-        "XXXXXXXX",
+        "XXXXXXX.",
         "XX......",
         "XX......",
-        "XXXXXX..",
+        "XXXXX...",
         "XX......",
         "XX......",
-        "XXXXXXXX",
+        "XXXXXXX.",
         "........",
     ],
     'I': [
-        ".XXXXXX.",
-        "...XX...",
-        "...XX...",
-        "...XX...",
-        "...XX...",
-        "...XX...",
-        ".XXXXXX.",
+        ".XXXXX..",
+        "...X....",
+        "...X....",
+        "...X....",
+        "...X....",
+        "...X....",
+        ".XXXXX..",
         "........",
     ],
     'R': [
-        "XXXXXXX.",
-        "XX....XX",
-        "XX....XX",
-        "XXXXXXX.",
+        "XXXXXX..",
+        "XX...XX.",
+        "XX...XX.",
+        "XXXXXX..",
         "XX..XX..",
         "XX...XX.",
-        "XX....XX",
+        "XX...XX.",
         "........",
     ],
     'A': [
-        "..XXXX..",
-        ".XX..XX.",
-        "XX....XX",
-        "XXXXXXXX",
-        "XX....XX",
-        "XX....XX",
-        "XX....XX",
+        "..XXX...",
+        ".XX.XX..",
+        "XX...XX.",
+        "XXXXXXX.",
+        "XX...XX.",
+        "XX...XX.",
+        "XX...XX.",
         "........",
     ],
     '2': [
-        ".XXXXXX.",
-        "XX....XX",
-        "......XX",
-        "..XXXXX.",
+        ".XXXXX..",
+        "XX...XX.",
+        ".....XX.",
+        "..XXXX..",
         ".XX.....",
         "XX......",
-        "XXXXXXXX",
+        "XXXXXXX.",
         "........",
     ],
     '0': [
-        ".XXXXXX.",
-        "XX...XXX",
-        "XX..XXXX",
-        "XX.XX.XX",
-        "XXXX..XX",
-        "XXX...XX",
-        ".XXXXXX.",
+        ".XXXXX..",
+        "XX..XXX.",
+        "XX.XXXX.",
+        "XX.X.XX.",
+        "XXXX.XX.",
+        "XXX..XX.",
+        ".XXXXX..",
         "........",
     ],
     '6': [
-        ".XXXXXX.",
+        ".XXXXX..",
         "XX......",
         "XX......",
-        "XXXXXXX.",
-        "XX....XX",
-        "XX....XX",
-        ".XXXXXX.",
+        "XXXXXX..",
+        "XX...XX.",
+        "XX...XX.",
+        ".XXXXX..",
+        "........",
+    ],
+    ' ': [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
         "........",
     ],
 }
@@ -106,16 +117,6 @@ def _encontrar_indice_preto(img_p):
             melhor_soma = soma
             melhor_idx = i
     return melhor_idx
-
-
-def _desenhar_palavra(px, palavra, x0, y0, cor_idx, passo_x=7):
-    for idx_ch, ch in enumerate(palavra):
-        glif = FONTE_TITULO_8X8[ch]
-        gx = x0 + idx_ch * passo_x
-        for dy, linha in enumerate(glif):
-            for dx, bit in enumerate(linha):
-                if bit == 'X' and 0 <= gx + dx < 320 and 0 <= y0 + dy < 224:
-                    px[gx + dx, y0 + dy] = cor_idx
 
 
 def personalizar_tela_titulo():
@@ -141,9 +142,22 @@ def personalizar_tela_titulo():
     px = tela.load()
     idx_preto = _encontrar_indice_preto(tela)
 
-    # Alinha 'H' de HBEIRA diretamente sob 'S' de SEGA (x = 166) e '2026' sob '1986' (x = 208)
-    y_texto = 207
-    _desenhar_palavra(px, "HBEIRA", 166, y_texto, idx_preto, passo_x=6)
-    _desenhar_palavra(px, "2026", 208, y_texto, idx_preto, passo_x=8)
+    # Na tela 320x224 (ox=32):
+    # - O 'S' de 'SEGA' inicia exatamente em x = ox + 136 (x = 168)
+    # - O '1986' inicia exatamente em x = ox + 184 (x = 216)
+    # Com passo de 8px: "HBEIRA" (6 letras = 48px) vai de x=168 ate x=215,
+    # e "2026" inicia exatamente em x=216!
+    texto = "HBEIRA 2026"
+    passo_x = 8
+    inicio_x = ox + 136
+    inicio_y = oy + 189
+
+    for idx_ch, ch in enumerate(texto):
+        glif = FONTE_TITULO_8X8.get(ch, FONTE_TITULO_8X8[' '])
+        gx = inicio_x + idx_ch * passo_x
+        for dy, linha in enumerate(glif):
+            for dx, bit in enumerate(linha):
+                if bit == 'X' and 0 <= gx + dx < 320 and 0 <= inicio_y + dy < 224:
+                    px[gx + dx, inicio_y + dy] = idx_preto
 
     tela.save(destino)
