@@ -85,8 +85,8 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
         inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
         inimigos[i].ativo = TRUE;
         inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        SPR_setAnim(inimigos[i].spr, (inimigos[i].tipo >= INIMIGO_FROG) ? 4 : inimigos[i].tipo);
-        SPR_setFrame(inimigos[i].spr, (inimigos[i].tipo == INIMIGO_SCORPION) ? 2 : 0);
+        SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
+        SPR_setFrame(inimigos[i].spr, 0);
     }
 
     if (habilitar_ataque_merman)
@@ -193,7 +193,7 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             s8 desloc_y = SALTO_FROG[inimigos[i].fase_onda];
             inimigos[i].y = inimigos[i].y_base + desloc_y;
             SPR_setHFlip(inimigos[i].spr, (alex_x > inimigos[i].x));
-            SPR_setAnim(inimigos[i].spr, 4);
+            SPR_setAnim(inimigos[i].spr, INIMIGO_FROG);
             SPR_setFrame(inimigos[i].spr, (desloc_y < 0) ? 1 : 0);
         }
         else if (inimigos[i].tipo == INIMIGO_SCORPION)
@@ -202,8 +202,8 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
             if (inimigos[i].x <= inimigos[i].lim_min) { inimigos[i].x = inimigos[i].lim_min; inimigos[i].dir = 1; }
             else if (inimigos[i].x >= inimigos[i].lim_max) { inimigos[i].x = inimigos[i].lim_max; inimigos[i].dir = -1; }
             SPR_setHFlip(inimigos[i].spr, (inimigos[i].dir > 0));
-            SPR_setAnim(inimigos[i].spr, 4);
-            SPR_setFrame(inimigos[i].spr, 2);
+            SPR_setAnim(inimigos[i].spr, INIMIGO_SCORPION);
+            SPR_setFrame(inimigos[i].spr, anim_frame);
         }
         else
         {
