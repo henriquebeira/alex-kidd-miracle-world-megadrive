@@ -1,7 +1,7 @@
 #include "inimigos_interno.h"
 #include "resources.h"
 
-static Inimigo inimigos[TOTAL_INIMOS];
+static Inimigo inimigos[TOTAL_INIMIGOS];
 static BolhaMerman bolhas[MAX_BOLHAS];
 static Sprite* spr_bolinho = NULL;
 static s16 bolinho_x = 1180;
@@ -12,7 +12,7 @@ static u8 anim_frame = 0;
 
 static void limparSpritesInimigos(void)
 {
-    for (u8 i = 0; i < TOTAL_INIMOS; i++)
+    for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
     {
         if (inimigos[i].spr != NULL)
         {
