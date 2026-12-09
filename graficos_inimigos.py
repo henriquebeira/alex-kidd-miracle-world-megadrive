@@ -20,8 +20,8 @@ from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 def _eh_fundo_folha(r, g, b, bg_ext):
     if abs(r - bg_ext[0]) <= 24 and abs(g - bg_ext[1]) <= 24 and abs(b - bg_ext[2]) <= 24:
         return True
-    # Remove qualquer cinza neutro das caixas internas da folha, mantendo preto do contorno (r < 45)
-    if r >= 70 and g >= 70 and b >= 70 and abs(r - g) <= 18 and abs(g - b) <= 22:
+    # Remove qualquer cinza neutro das caixas internas (55..235), mantendo o contorno preto (r < 45)
+    if r >= 55 and g >= 55 and b >= 55 and abs(r - g) <= 18 and abs(g - b) <= 22:
         return True
     return False
 
@@ -56,11 +56,9 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     W, H = enem.size
     px = enem.load()
 
-    # Varre a faixa inferior (ultimos 45px de altura da folha, metade esquerda)
     y_ini = max(0, H - 48)
     x_lim = int(W * 0.45)
 
-    # Mapeia colunas que contem vermelho vivo (r > 140, g < 70, b < 70)
     colunas_vermelhas = {}
     for y in range(y_ini, H):
         for x in range(0, x_lim):
@@ -71,9 +69,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     if not colunas_vermelhas:
         return
 
-    # Agrupa clusters horizontais de vermelho:
-    # Cluster 1 = Cabeca do Polvo (esquerda)
-    # Cluster 2 = Bolinha solta do tentaculo (logo a direita da cabeca)
     xs_ord = sorted(colunas_vermelhas.keys())
     clusters = []
     grupo = [xs_ord[0]]
@@ -85,41 +80,41 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             grupo = [x]
     clusters.append(grupo)
 
-    # Cluster 1: Cabeca do Polvo + Pote logo abaixo
+    # Cluster 1: Cabeca do Polvo + Pote logo abaixo, centralizados pelo eixo da cabeca (24px)
     cab_xs = clusters[0]
-    cx0 = max(0, min(cab_xs) - 1)
-    cx1 = min(W, max(cab_xs) + 2)
+    centro_x = (min(cab_xs) + max(cab_xs) + 1) // 2
+    cx0 = max(0, centro_x - 12)
+    cx1 = min(W, cx0 + 24)
+
     ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
     cy0 = max(0, min(ys_cab) - 1)
-    cy1 = min(H, max(ys_cab) + 2)
+    cy1 = min(H, max(ys_cab) + 1)
 
-    # Pote fica imediatamente abaixo de cy1 (na mesma faixa horizontal cx0..cx1)
+    # Pote abaixo de cy1 na mesma janela de 24px (cx0..cx1), pulando qualquer linha divisoria
     ys_pote = []
-    xs_pote = []
-    for y in range(cy1, H):
-        for x in range(max(0, cx0 - 2), min(W, cx1 + 2)):
+    for y in range(cy1 + 1, H):
+        tem_pixel_valido = False
+        for x in range(cx0, cx1):
             r, g, b = px[x, y]
             if not _eh_fundo_folha(r, g, b, bg_ext):
-                ys_pote.append(y)
-                xs_pote.append(x)
+                tem_pixel_valido = True
+                break
+        if tem_pixel_valido:
+            ys_pote.append(y)
 
     if ys_pote:
-        px0 = min(cx0, min(xs_pote))
-        px1 = min(W, max(cx1, max(xs_pote) + 1))
         py0 = min(ys_pote)
         py1 = min(H, max(ys_pote) + 1)
 
-        rec_cab = enem.crop((px0, cy0, px1, cy1))
-        rec_vaso = enem.crop((px0, py0, px1, py1))
+        rec_cab = enem.crop((cx0, cy0, cx1, cy1))
+        rec_vaso = enem.crop((cx0, py0, cx1, py1))
 
-        comb = Image.new("RGB", (px1 - px0, rec_cab.height + rec_vaso.height), bg_ext)
+        comb = Image.new("RGB", (cx1 - cx0, rec_cab.height + rec_vaso.height), bg_ext)
         comb.paste(rec_cab, (0, 0))
         comb.paste(rec_vaso, (0, rec_cab.height))
-        if comb.width > 24:
-            comb = comb.crop((comb.width - 24, 0, comb.width, comb.height))
         _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0)
 
-    # Cluster 2: Bolinha vermelha do tentaculo (logo a direita da cabeca do Polvo)
+    # Cluster 2: Bolinha vermelha do tentaculo
     if len(clusters) >= 2:
         g_xs = clusters[1]
         if len(g_xs) <= 12:
@@ -145,7 +140,6 @@ def _gerar_sprites_dedicados_lake_fathom():
         bg_ext = enem.getpixel((0, 0))
         caixas = extrair_caixas_folha(enem, min_w=6, min_h=6, max_w=70)
 
-        # Cavalo-Marinho original
         seahorses = []
         for c in caixas:
             if c[0] < W * 0.45 and H * 0.35 <= c[1] <= H * 0.65:
