@@ -80,7 +80,6 @@ SPR_SCORPION = [
     ".KK..KK..KK..KK.....",
 ]
 
-# Chefe GOOSEKA (Stone-Head - 18x28 px, identico ao recorte image_uMbtBI.png)
 SPR_GOOSEKA_1 = [
     ".....KKKKKKKK.....",
     "...KKOOYOOYOOYKK..",
@@ -110,33 +109,59 @@ SPR_GOOSEKA_1 = [
     "...KKKKK..KKKKK...",
 ]
 
-SPR_GOOSEKA_2 = [
-    ".....KKKKKKKK.....",
-    "...KKOOYOOYOOYKK..",
-    "..KOOYOOYOOYOOYOK.",
-    ".KOYOOYOOYOOYOOYOK",
-    ".KOYOOYOOYOKKKKYOK",
-    "KOYOOYOOYOKWWWWKYK",
-    "KOYOOYOOYOKWKKWKYK",
-    "KOYOOYOOYOKWWWWKYK",
-    "KOYKKKKKYYOKKKKYOK",
-    "KOYKKKKKYYOOOOOOK.",
-    ".KOOOOOOYOOOOOOK..",
-    "..KKKKKKYKKKKKK...",
-    "..KBBBBKYKBBBBK...",
-    ".KYBBBBKYKBBBBYK..",
-    ".KYBBBBKYKBBBBYK..",
-    "KYYBBBBKYKBBBBYYK.",
-    "KYYBBBBYYYBBBBYYK.",
-    "KYYKKKKYYYKKKKYYK.",
-    ".KK.KWWWWWWWWK.KK.",
-    "....KWWWWWWWWK....",
-    "....KWWKKKKWWK....",
-    "....KWWK..KWWK....",
-    "....KRRK..KRRK....",
-    "...KRRRK..KRRRK...",
-    "...KKKKK..KKKKK...",
-    "..................",
+SPR_GOOSEKA_2 = SPR_GOOSEKA_1
+
+# Polvo Vermelho no pote (Lake Fathom Part 1 - anim 7, frames 0 e 1)
+SPR_OCTOPUS_1 = [
+    "......KKKKKKKK......",
+    "....KKRRRRRRRRKK....",
+    "...KRRRRRRRRRRRRK...",
+    "..KRRRRRRRRRRRRRRK..",
+    "..KRRWWKRRRRKWWKRK..",
+    "..KRRWWKRRRRKWWKRK..",
+    "..KRRRRRKKKKRRRRRK..",
+    "...KRRRRKYYKRRRRK...",
+    "..KKYYYYYYYYYYYYKK..",
+    ".KCCCCCCCCCCCCCCCCK.",
+    ".KCWWCCCCCCCCCCWWCK.",
+    ".KCCCCCCCCCCCCCCCCK.",
+    "..KCCCCCCCCCCCCCCK..",
+    "...KKKKKKKKKKKKKK...",
+]
+
+SPR_OCTOPUS_2 = [
+    "......KKKKKKKK......",
+    "....KKRRRRRRRRKK....",
+    "...KRRRRRRRRRRRRK...",
+    "..KRRRRRRRRRRRRRRK..",
+    "..KRRWWKRRRRKWWKRK..",
+    "..KRRWWKRRRRKWWKRK..",
+    "..KRRRRRKKKKRRRRRK..",
+    ".KKKRRRRKYYKRRRRKKK.",
+    "KRRKYYYYYYYYYYYYKRRK",
+    ".KKCCCCCCCCCCCCCCKK.",
+    ".KCWWCCCCCCCCCCWWCK.",
+    ".KCCCCCCCCCCCCCCCCK.",
+    "..KCCCCCCCCCCCCCCK..",
+    "...KKKKKKKKKKKKKK...",
+]
+
+# Cavalo-Marinho (Seahorse - anim 7, frame 2)
+SPR_SEAHORSE = [
+    ".....KKKK...",
+    "....KCCCCK..",
+    "...KCWCCCCK.",
+    "..KCCCCCCCCK",
+    "...KKKCCCCCK",
+    ".....KCCCCCK",
+    "....KCCCCCCK",
+    "...KCCCCCCK.",
+    "...KCCCCCK..",
+    "....KCCCCK..",
+    ".....KCCCK..",
+    "....KCCCK...",
+    "....KCCK....",
+    ".....KK.....",
 ]
 
 
@@ -170,6 +195,7 @@ def desenhar_grade_slot(spr_rgb, slot_x, slot_y, linhas, offset_y=8):
         'W': PALETA_INIMIGOS[5],
         'O': PALETA_INIMIGOS[6],
         'B': PALETA_INIMIGOS[8],
+        'C': PALETA_INIMIGOS[13],
     }
     dpx = spr_rgb.load()
     for y in range(32):
@@ -181,3 +207,4 @@ def desenhar_grade_slot(spr_rgb, slot_x, slot_y, linhas, offset_y=8):
         for x, ch in enumerate(linha[:24]):
             if ch in mapa:
                 dpx[ox + x, oy + y] = mapa[ch]
+
