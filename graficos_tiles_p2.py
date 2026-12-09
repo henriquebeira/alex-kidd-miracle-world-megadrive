@@ -40,8 +40,27 @@ TILE_QUICKSAND = [
     "GLMLGMKMKMGMOMOG",
 ]
 
-# Placa SHOP pixel-art (28x13 px) fiel ao recorte image_cBGTL2.png
-# K=preto(1), Y=amarelo(7), R=vermelho(8), W=branco(9), C=azul-claro(10)
+# Id 37: Bola Vermelha brilhante (identica a image_5b4aGa.png / image_7Fbs8J.png)
+TILE_BOLA_VERMELHA = [
+    "....KKKKKKKK....",
+    "..KKRRRRRRRRKK..",
+    ".KRRWWWWWRRRRRK.",
+    ".KRWWWRRRRRRRRK.",
+    "KRRWRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRWRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    ".KRRRRRRRRRRRRK.",
+    ".KRRRRRRRRRRRRK.",
+    "..KKRRRRRRRRKK..",
+    "....KKKKKKKK....",
+]
+
+# Placa SHOP pixel-art (28x13 px) com vermelho vivo (R=12) e brilho branco (W=9)
 PLACA_SHOP_ASCII = [
     "KKKKKKKKKKKKKKKKKKKKKKKKKKKK",
     "KYYYYYYYYYYYYYYYYYYYYYYYYYYK",
@@ -93,43 +112,46 @@ def adicionar_tiles_parte2(tiles_base):
     tiles_base.paste(morro.crop((0, 16, 16, 32)), (0, 19 * 16))
     tiles_base.paste(morro.crop((16, 16, 32, 32)), (0, 20 * 16))
 
-    # Ids 21..29: Loja SHOP amarela (3x3 blocos = 48x48 px, 3 blocos de altura como image_x9m7Oi)
-    shop = Image.new("P", (48, 48), 0)
+    # Ids 21..36: Loja SHOP amarela grande (4x4 blocos = 64x64 px, identica a image_YTQCe3.png)
+    shop = Image.new("P", (64, 64), 0)
     shop.putpalette(tiles_base.getpalette())
     ds = ImageDraw.Draw(shop)
 
-    # Cupula arredondada ocupando o terco superior (y = 1..18)
-    ds.pieslice([2, 1, 45, 34], 180, 360, fill=9, outline=1)
-    ds.arc([3, 2, 44, 32], 180, 360, fill=7)
-    ds.line([23, 2, 23, 18], fill=8)
-    ds.line([13, 4, 10, 18], fill=8)
-    ds.line([34, 4, 37, 18], fill=8)
+    # Cupula arredondada ocupando o topo (y = 2..24)
+    ds.pieslice([2, 2, 61, 44], 180, 360, fill=9, outline=1)
+    ds.arc([3, 3, 60, 42], 180, 360, fill=7)
+    ds.line([31, 3, 31, 23], fill=8)
+    ds.line([18, 5, 13, 23], fill=8)
+    ds.line([45, 5, 50, 23], fill=8)
 
-    # Corpo inferior com 2 andares de paineis amarelos (y = 18..47)
-    ds.rectangle([4, 18, 43, 47], fill=9, outline=1)
-    ds.rectangle([4, 33, 43, 47], fill=7, outline=1)
-    ds.line([4, 18, 43, 18], fill=1)
-    ds.line([4, 33, 43, 33], fill=8)
-    ds.line([10, 18, 10, 47], fill=8)
-    ds.line([37, 18, 37, 47], fill=8)
+    # Corpo da tenda (y = 23..63) com paineis amarelos e divisoes verticais
+    ds.rectangle([4, 23, 59, 63], fill=9, outline=1)
+    ds.rectangle([4, 43, 59, 63], fill=7, outline=1)
+    ds.line([4, 23, 59, 23], fill=1)
+    ds.line([4, 43, 59, 43], fill=8)
+    ds.line([13, 23, 13, 63], fill=8)
+    ds.line([50, 23, 50, 63], fill=8)
 
-    # Porta central azul/preta com moldura branca (y = 22..47)
-    ds.rectangle([16, 22, 31, 47], fill=9, outline=1)
-    ds.rectangle([18, 24, 29, 47], fill=11, outline=1)
-    ds.polygon([(18, 47), (24, 34), (29, 39), (29, 47)], fill=1)
+    # Porta central alta azul/preta com moldura branca (x = 22..41, y = 27..63)
+    ds.rectangle([22, 27, 41, 63], fill=9, outline=1)
+    ds.rectangle([24, 29, 39, 63], fill=11, outline=1)
+    ds.polygon([(24, 63), (31, 45), (39, 51), (39, 63)], fill=1)
 
-    # Placa "SHOP" nitida centralizada no topo da tenda (x = 10..37, y = 8..20)
+    # Placa "SHOP" vermelha nitida centralizada no topo da tenda
     spx = shop.load()
-    mapa_shop = {'K': 1, 'Y': 7, 'R': 8, 'W': 9, 'C': 10}
-    ox_placa = 10
-    oy_placa = 8
+    mapa_shop = {'K': 1, 'Y': 7, 'R': 12, 'W': 9}
+    ox_placa = 18
+    oy_placa = 11
     for py, linha in enumerate(PLACA_SHOP_ASCII):
         for px_i, ch in enumerate(linha):
             spx[ox_placa + px_i, oy_placa + py] = mapa_shop[ch]
 
     idx_shop = 21
-    for by in range(3):
-        for bx in range(3):
+    for by in range(4):
+        for bx in range(4):
             rec = shop.crop((bx * 16, by * 16, (bx + 1) * 16, (by + 1) * 16))
             tiles_base.paste(rec, (0, idx_shop * 16))
             idx_shop += 1
+
+    # Id 37: Bola Vermelha brilhante
+    _desenhar_ascii_bloco(tiles_base, 37, TILE_BOLA_VERMELHA)
