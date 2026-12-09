@@ -45,7 +45,7 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
     for (u8 i = 0; i < TOTAL_INIMIGOS; i++)
     {
         inimigos[i].tipo = (u8)configs[i][0];
-        inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO) ? 3 : 1;
+        inimigos[i].hp = (inimigos[i].tipo == INIMIGO_POLVO || inimigos[i].tipo == INIMIGO_OCTOPUS) ? 3 : 1;
         inimigos[i].timer_dano = 0;
         inimigos[i].timer_ataque = habilitar_ataque_merman ? 45 : 9999;
         inimigos[i].fase_onda = (i * 3) & 15;
@@ -57,8 +57,9 @@ static void carregarListaInimigos(const s16 configs[TOTAL_INIMIGOS][5], bool hab
         inimigos[i].dir = (i % 2 == 0) ? 1 : -1;
         inimigos[i].ativo = TRUE;
         inimigos[i].spr = SPR_addSprite(&spr_inimigos, -32, -32, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        SPR_setAnim(inimigos[i].spr, inimigos[i].tipo);
-        SPR_setFrame(inimigos[i].spr, 0);
+        u8 anim_ini = (inimigos[i].tipo >= INIMIGO_OCTOPUS) ? 7 : inimigos[i].tipo;
+        SPR_setAnim(inimigos[i].spr, anim_ini);
+        SPR_setFrame(inimigos[i].spr, (inimigos[i].tipo == INIMIGO_SEAHORSE) ? 2 : 0);
     }
 
     if (habilitar_ataque_merman)
@@ -88,6 +89,12 @@ void iniciarInimigos(void)
 void iniciarInimigosParte2(void)
 {
     carregarListaInimigos(CONFIGS_INIMIGOS_P2, FALSE, 2512, 160);
+}
+
+void iniciarInimigosFase2P1(void)
+{
+    // Onigiri no degrau da escadaria final (x=1536, y=120)
+    carregarListaInimigos(CONFIGS_INIMIGOS_F2_P1, FALSE, 1536, 120);
 }
 
 void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool socando, bool olhando_esq,
@@ -189,3 +196,4 @@ void atualizarInimigos(s16 camera_x, s16 camera_y, s16 alex_x, s16 alex_y, bool 
         }
     }
 }
+
