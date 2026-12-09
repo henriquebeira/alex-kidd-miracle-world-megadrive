@@ -8,6 +8,9 @@ from graficos_inimigos_arte import (
     SPR_SCORPION,
     SPR_GOOSEKA_1,
     SPR_GOOSEKA_2,
+    SPR_OCTOPUS_1,
+    SPR_OCTOPUS_2,
+    SPR_SEAHORSE,
     desenhar_bolhas_merman,
     desenhar_onigiri,
     desenhar_grade_slot,
@@ -17,10 +20,9 @@ from graficos_inimigos_folhas import extrair_de_enemies_orig, extrair_de_bosses_
 
 def preparar_sprites_inimigos():
     os.makedirs("res", exist_ok=True)
-    # 3 colunas x 7 linhas de 24x32 = 72x224 pixels
-    spr_rgb = Image.new("RGB", (72, 224), PALETA_INIMIGOS[0])
+    # 3 colunas x 8 linhas de 24x32 = 72x256 pixels
+    spr_rgb = Image.new("RGB", (72, 256), PALETA_INIMIGOS[0])
 
-    # Preenche fallbacks seguros antes de ler as folhas PNG
     for col in (0, 24, 48):
         desenhar_grade_slot(spr_rgb, col, 96, SPR_KILLER_FALLBACK, 8)
         desenhar_grade_slot(spr_rgb, col, 160, SPR_SCORPION, 14)
@@ -33,13 +35,17 @@ def preparar_sprites_inimigos():
     desenhar_grade_slot(spr_rgb, 24, 192, SPR_GOOSEKA_2, 4)
     desenhar_grade_slot(spr_rgb, 48, 192, SPR_GOOSEKA_1, 4)
 
-    # Extrai sprites originais das folhas PNG
+    # Anim 7 (y = 224): Polvo Vermelho no pote (0, 1) e Cavalo-Marinho (2)
+    desenhar_grade_slot(spr_rgb, 0, 224, SPR_OCTOPUS_1, 14)
+    desenhar_grade_slot(spr_rgb, 24, 224, SPR_OCTOPUS_2, 14)
+    desenhar_grade_slot(spr_rgb, 48, 224, SPR_SEAHORSE, 9)
+
     extrair_de_enemies_orig(spr_rgb)
     extrair_de_bosses_orig(spr_rgb)
 
-    # Itens e projeteis fixos
     desenhar_bolhas_merman(spr_rgb, 48, 64)
     desenhar_onigiri(spr_rgb, 48, 0)
 
     spr_p = mapear_para_paleta(spr_rgb, PALETA_INIMIGOS, indice_transparente=0)
     spr_p.save("res/inimigos_sprite.png")
+
