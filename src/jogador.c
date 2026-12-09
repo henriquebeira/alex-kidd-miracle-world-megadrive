@@ -30,6 +30,26 @@ void iniciarJogador(void)
     iniciarVisualJogador(&jog);
 }
 
+void reposicionarJogadorParte2(void)
+{
+    jog.x = FIX32(32);
+    jog.y = FIX32(160);
+    jog.vel_x = FIX32(0);
+    jog.vel_y = FIX32(0);
+    jog.no_chao = TRUE;
+    jog.olhando_esquerda = FALSE;
+    jog.na_agua = FALSE;
+    jog.agachado = FALSE;
+    jog.fase_concluida = FALSE;
+    jog.timer_soco = 0;
+    jog.timer_invencivel = 0;
+    jog.timer_segurando_pulo = 0;
+    jog.timer_entrada_agua = 0;
+    jog.pulo_longo_ativado = FALSE;
+    definirDirecaoSpriteJogador(FALSE);
+    atualizarHUDJogador(&jog);
+}
+
 s16 obterJogadorX(void)
 {
     return fix32ToInt(jog.x);
@@ -43,6 +63,11 @@ s16 obterJogadorY(void)
 bool obterJogadorNaAgua(void)
 {
     return jog.na_agua;
+}
+
+bool obterJogadorFaseConcluida(void)
+{
+    return jog.fase_concluida;
 }
 
 void atualizarPosicaoVisualJogador(s16 camera_x, s16 camera_y)
@@ -65,7 +90,6 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 
     bool estava_na_agua = jog.na_agua;
 
-    // Histerese: entra na agua na linha 62 (y >= 992) e so sai se subir muito acima da superficie (ay < 960)
     if (!estava_na_agua)
     {
         jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
