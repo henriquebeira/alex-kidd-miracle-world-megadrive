@@ -1,4 +1,3 @@
-
 #include "jogador_fisica.h"
 #include "jogador_visual.h"
 #include "mapa_fase1.h"
@@ -10,7 +9,8 @@ static const fix32 ATRITO = FIX32(0.18);
 
 static bool blocoEhParede(u8 id)
 {
-    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 13 || id == 15 || id == 16);
+    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 ||
+            id == 13 || id == 15 || id == 37);
 }
 
 void atualizarMovimentoHorizontalJogador(EstadoJogador* jog, u16 botoes, s16 camera_x)
