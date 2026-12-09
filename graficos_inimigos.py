@@ -17,15 +17,17 @@ from graficos_inimigos_arte import (
 from graficos_inimigos_folhas import extrair_de_enemies_orig, extrair_de_bosses_orig
 from graficos_inimigos_recorte import extrair_caixas_folha, contar_cores_caixa
 
-def _eh_fundo_folha(r, g, b, bg_ext):
+def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
     if abs(r - bg_ext[0]) <= 24 and abs(g - bg_ext[1]) <= 24 and abs(b - bg_ext[2]) <= 24:
         return True
-    # Remove qualquer cinza neutro das caixas internas (55..235), mantendo o contorno preto (r < 45)
-    if r >= 55 and g >= 55 and b >= 55 and abs(r - g) <= 18 and abs(g - b) <= 22:
+    if bg_caixa is not None and abs(r - bg_caixa[0]) <= 22 and abs(g - bg_caixa[1]) <= 22 and abs(b - bg_caixa[2]) <= 22:
+        return True
+    # Remove qualquer cinza/roxo neutro das caixas internas (55..235), mantendo o contorno preto (r < 45)
+    if r >= 55 and g >= 55 and b >= 55 and abs(r - g) <= 22 and abs(g - b) <= 30:
         return True
     return False
 
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y):
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
@@ -36,7 +38,7 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y):
     for y in range(min(32, rh)):
         for x in range(min(24, rw)):
             r, g, b = rpx[x, y]
-            if _eh_fundo_folha(r, g, b, bg_ext):
+            if _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
                 continue
             pixels.append((ox + x, oy + y, (r, g, b)))
 
@@ -80,7 +82,6 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             grupo = [x]
     clusters.append(grupo)
 
-    # Cluster 1: Cabeca do Polvo + Pote logo abaixo, centralizados pelo eixo da cabeca (24px)
     cab_xs = clusters[0]
     centro_x = (min(cab_xs) + max(cab_xs) + 1) // 2
     cx0 = max(0, centro_x - 12)
@@ -89,18 +90,15 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
     cy0 = max(0, min(ys_cab) - 1)
     cy1 = min(H, max(ys_cab) + 1)
+    bg_caixa = enem.getpixel((cx0, cy0))
 
-    # Pote abaixo de cy1 na mesma janela de 24px (cx0..cx1), pulando qualquer linha divisoria
     ys_pote = []
     for y in range(cy1 + 1, H):
-        tem_pixel_valido = False
         for x in range(cx0, cx1):
             r, g, b = px[x, y]
-            if not _eh_fundo_folha(r, g, b, bg_ext):
-                tem_pixel_valido = True
+            if not _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
+                ys_pote.append(y)
                 break
-        if tem_pixel_valido:
-            ys_pote.append(y)
 
     if ys_pote:
         py0 = min(ys_pote)
@@ -112,9 +110,8 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
         comb = Image.new("RGB", (cx1 - cx0, rec_cab.height + rec_vaso.height), bg_ext)
         comb.paste(rec_cab, (0, 0))
         comb.paste(rec_vaso, (0, rec_cab.height))
-        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0)
+        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
 
-    # Cluster 2: Bolinha vermelha do tentaculo
     if len(clusters) >= 2:
         g_xs = clusters[1]
         if len(g_xs) <= 12:
@@ -124,7 +121,7 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             gy0 = max(0, min(ys_g) - 1)
             gy1 = min(H, max(ys_g) + 2)
             rec_gomo = enem.crop((gx0, gy0, gx1, gy1))
-            _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0)
+            _colar_recorte_limpo(octo_rgb, rec_gomo, bg_ext, 24, 0, bg_caixa)
 
 def _gerar_sprites_dedicados_lake_fathom():
     octo_rgb = Image.new("RGB", (48, 32), PALETA_INIMIGOS[0])
