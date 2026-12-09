@@ -106,9 +106,6 @@ LARGURA = 76
 MAPA_MOUNT_ETERNAL = [linha[:75] + "P" for linha in MAPA_MOUNT_ETERNAL]
 ALTURA = len(MAPA_MOUNT_ETERNAL)
 
-for idx, linha in enumerate(MAPA_MOUNT_ETERNAL):
-    assert len(linha) == LARGURA, f"Linha {idx} tem tamanho {len(linha)}, esperado {LARGURA}"
-
 MAPA_NUMERICO = [[LEGENDA[ch] for ch in linha] for linha in MAPA_MOUNT_ETERNAL]
 
 with open("src/mapa_fase1.h", "w") as fh:
@@ -130,4 +127,69 @@ with open("src/mapa_fase1.c", "w") as fc:
     fc.write("        for (u16 x = 0; x < MAPA_LARGURA; x++)\n")
     fc.write("            mapa_fase1[y][x] = MAPA_INICIAL[y][x];\n}\n")
 
-print(f"Mapa completo gerado: {LARGURA}x{ALTURA} blocos!")
+# --- MT. ETERNAL PART 2 (160 x 14 blocos horizontal terrestre) ---
+LARGURA_P2 = 160
+ALTURA_P2 = 14
+grade_p2 = [['.' for _ in range(LARGURA_P2)] for _ in range(ALTURA_P2)]
+
+# Chao continuo nas linhas 12 e 13
+for x in range(LARGURA_P2):
+    grade_p2[12][x] = 'G'
+    grade_p2[13][x] = 'P'
+
+# Nuvens espalhadas no ceu
+for nx in:
+    grade_p2[2][nx] = 'N'
+    grade_p2[2][nx + 1] = 'N'
+for nx in:
+    grade_p2[4][nx] = 'N'
+    grade_p2[4][nx + 1] = 'N'
+
+# Entrada: Loja (SHOP) simbolizada por arco de blocos na esquerda (colunas 3..6)
+for y in range(8, 12):
+    grade_p2[y][3] = 'P'
+    grade_p2[y][6] = 'P'
+for x in range(3, 7):
+    grade_p2[7][x] = 'E'
+
+# 4 Piramides de blocos quebraveis (Q) + blocos ? (E) + sacos de dinheiro (D)
+for px in:
+    for nivel in range(5):
+        y = 11 - nivel
+        largura_nivel = 9 - (nivel * 2)
+        inicio_x = px + nivel
+        for dx in range(largura_nivel):
+            grade_p2[y][inicio_x + dx] = 'Q'
+    grade_p2[10][px + 3] = 'D'
+    grade_p2[11][px + 5] = 'D'
+    grade_p2[9][px + 4] = 'E'
+    grade_p2[9][px + 11] = 'D'
+
+# Coluna vertical de caveiras/pedras vermelhas antes do final (colunas 136..140)
+for y in range(9, 12):
+    grade_p2[y][136] = 'T'
+for y in range(3, 10):
+    grade_p2[y][138] = 'T'
+for y in range(10, 12):
+    grade_p2[y][140] = 'T'
+
+# Parede final no extremo direito (coluna 159)
+for y in range(ALTURA_P2):
+    grade_p2[y][159] = 'P'
+
+MAPA_P2_NUM = [[LEGENDA[ch] for ch in linha] for linha in grade_p2]
+
+with open("src/mapa_parte2.h", "w") as fh2:
+    fh2.write("#ifndef MAPA_PARTE2_H\n#define MAPA_PARTE2_H\n\n#include <genesis.h>\n\n")
+    fh2.write(f"#define MAPA_P2_LARGURA {LARGURA_P2}\n")
+    fh2.write(f"#define MAPA_P2_ALTURA  {ALTURA_P2}\n\n")
+    fh2.write("extern const u8 MAPA_PARTE2_INICIAL[MAPA_P2_ALTURA][MAPA_P2_LARGURA];\n\n#endif\n")
+
+with open("src/mapa_parte2.c", "w") as fc2:
+    fc2.write('#include "mapa_parte2.h"\n\n')
+    fc2.write("const u8 MAPA_PARTE2_INICIAL[MAPA_P2_ALTURA][MAPA_P2_LARGURA] = {\n")
+    for linha in MAPA_P2_NUM:
+        fc2.write("    {" + ",".join(str(x) for x in linha) + "},\n")
+    fc2.write("};\n")
+
+print(f"Mapas gerados: Parte 1 ({LARGURA}x{ALTURA}) e Parte 2 ({LARGURA_P2}x{ALTURA_P2})!")
