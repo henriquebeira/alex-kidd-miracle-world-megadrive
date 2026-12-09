@@ -15,8 +15,8 @@ PALETA_FASE1 = [
     (0, 80, 184),     # 11: Azul agua
     (224, 0, 0),      # 12: Vermelho vivo (SHOP / Bolas Vermelhas)
     (248, 168, 0),    # 13: Dourado brilho
-    (80, 32, 0),      # 14: Marrom profundo
-    (160, 160, 160),  # 15: Cinza pedra
+    (136, 0, 168),    # 14: Roxo detalhe
+    (255, 255, 255),  # 15: Branco texto VDP_drawText (MONEY)
 ]
 
 PALETA_ALEX = [
