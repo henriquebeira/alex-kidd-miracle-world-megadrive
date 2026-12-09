@@ -1,6 +1,7 @@
 #include "fase1.h"
 #include "mapa_fase1.h"
 #include "mapa_parte2.h"
+#include "mapa_fase2_p1.h"
 #include "jogador.h"
 #include "inimigos.h"
 #include "sfx_fm.h"
@@ -112,9 +113,7 @@ static void carregarSubfaseParte2(void)
         }
     }
 
-    VDP_clearText(11, 12, 20);
     VDP_clearPlane(BG_B, TRUE);
-
     camera_x = 0;
     camera_y = 0;
     ultima_col_esq = -1;
@@ -123,6 +122,36 @@ static void carregarSubfaseParte2(void)
     agendarTrocaMusica(musica_fase1);
     reposicionarJogadorParte2();
     iniciarInimigosParte2();
+}
+
+static void carregarSubfaseLakeFathomP1(void)
+{
+    subfase_atual = 3;
+    timer_transicao = 0;
+    musica_agua_tocando = TRUE;
+    largura_atual = MAPA_FASE2_P1_LARGURA;
+    altura_atual = MAPA_FASE2_P1_ALTURA;
+
+    for (u16 y = 0; y < MAPA_ALTURA; y++)
+    {
+        for (u16 x = 0; x < MAPA_LARGURA; x++)
+        {
+            if (y < MAPA_FASE2_P1_ALTURA && x < MAPA_FASE2_P1_LARGURA)
+                mapa_fase1[y][x] = MAPA_FASE2_P1_INICIAL[y][x];
+            else
+                mapa_fase1[y][x] = 0;
+        }
+    }
+
+    VDP_clearPlane(BG_B, TRUE);
+    camera_x = 0;
+    camera_y = 0;
+    ultima_col_esq = -1;
+    atualizarStreamMapa();
+
+    agendarTrocaMusica(bgm_water);
+    reposicionarJogadorFase2P1();
+    iniciarInimigosFase2P1();
 }
 
 void iniciarFase1(u16 tile_base)
@@ -190,13 +219,21 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarSfxFM();
     atualizarJogador(botoes, botoes_novos, camera_x, camera_y);
 
-    if (obterJogadorFaseConcluida() && subfase_atual == 1)
+    if (obterJogadorFaseConcluida())
     {
         timer_transicao++;
-        if (timer_transicao >= 120)
+        if (timer_transicao >= 90)
         {
-            carregarSubfaseParte2();
-            return;
+            if (subfase_atual == 1)
+            {
+                carregarSubfaseParte2();
+                return;
+            }
+            else if (subfase_atual == 2)
+            {
+                carregarSubfaseLakeFathomP1();
+                return;
+            }
         }
     }
 
@@ -257,3 +294,4 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     atualizarPosicaoVisualJogador(camera_x, camera_y);
     SPR_update();
 }
+
