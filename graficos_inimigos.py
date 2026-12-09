@@ -26,18 +26,7 @@ def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
         return True
     return False
 
-def _fechar_frestas_internas_slot(destino_rgb, slot_x, slot_y):
-    dpx = destino_rgb.load()
-    transp = PALETA_INIMIGOS[0]
-    for y in range(4, 28):
-        for x in range(4, 20):
-            if dpx[slot_x + x, slot_y + y] == transp:
-                acima = dpx[slot_x + x, slot_y + y - 1]
-                abaixo = dpx[slot_x + x, slot_y + y + 1]
-                if acima != transp and abaixo != transp:
-                    dpx[slot_x + x, slot_y + y] = acima
-
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, fechar_frestas=False):
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
@@ -61,8 +50,6 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
     for px_x, px_y, cor in pixels:
         dpx[px_x, px_y] = cor
-    if fechar_frestas:
-        _fechar_frestas_internas_slot(destino_rgb, slot_x, slot_y)
     dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
@@ -101,31 +88,46 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
 
     ys_cab = [y for x in cab_xs for y in colunas_vermelhas[x]]
     cy0 = max(0, min(ys_cab) - 1)
-    cy1 = min(H, max(ys_cab) + 1)
     bg_caixa = enem.getpixel((cx0, cy0))
 
-    ys_pote = []
-    for y in range(cy1 + 1, H):
+    # Encontra a unica linha horizontal bege da grade que corta o meio do polvo+pote
+    y_grade = None
+    for y in range(cy0 + 10, min(H, cy0 + 22)):
+        pixels_bege = 0
+        for x in range(cx0, cx1):
+            r, g, b = px[x, y]
+            if abs(r - bg_ext[0]) <= 20 and abs(g - bg_ext[1]) <= 20 and abs(b - bg_ext[2]) <= 20:
+                pixels_bege += 1
+        if pixels_bege >= 18:
+            y_grade = y
+            break
+
+    # Encontra a ultima linha valida da base do pote
+    y_fim = min(H, cy0 + 34)
+    for y in range(min(H - 1, cy0 + 36), cy0 + 20, -1):
+        tem_valido = False
         for x in range(cx0, cx1):
             r, g, b = px[x, y]
             if not _eh_fundo_folha(r, g, b, bg_ext, bg_caixa):
-                ys_pote.append(y)
+                tem_valido = True
                 break
+        if tem_valido:
+            y_fim = y + 1
+            break
 
-    if ys_pote:
-        py0 = min(ys_pote)
-        py1 = min(H, max(ys_pote) + 1)
+    if y_grade is not None and y_fim > y_grade + 1:
+        rec_topo = enem.crop((cx0, cy0, cx1, y_grade))
+        rec_base = enem.crop((cx0, y_grade + 1, cx1, y_fim))
 
-        rec_cab = enem.crop((cx0, cy0, cx1, cy1))
-        rec_vaso = enem.crop((cx0, py0, cx1, py1))
+        comb = Image.new("RGB", (cx1 - cx0, rec_topo.height + rec_base.height), bg_ext)
+        comb.paste(rec_topo, (0, 0))
+        comb.paste(rec_base, (0, rec_topo.height))
+        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
+    else:
+        comb = enem.crop((cx0, cy0, cx1, min(H, cy0 + 32)))
+        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
 
-        desloc_y = max(0, rec_cab.height - 3)
-        altura_comb = max(rec_cab.height, desloc_y + rec_vaso.height)
-        comb = Image.new("RGB", (cx1 - cx0, altura_comb), bg_ext)
-        comb.paste(rec_cab, (0, 0))
-        comb.paste(rec_vaso, (0, desloc_y))
-        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, fechar_frestas=True)
-
+    # Bolinha vermelha do tentaculo
     if len(clusters) >= 2:
         g_xs = clusters[1]
         if len(g_xs) <= 12:
