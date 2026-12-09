@@ -61,7 +61,4 @@ def gerar_matriz_parte2():
     for y in range(10, 12):
         grade_p2[y][140] = 'O'
 
-    for y in range(ALTURA_P2):
-        grade_p2[y][159] = 'P'
-
     return [[LEGENDA[ch] for ch in linha] for linha in grade_p2]
