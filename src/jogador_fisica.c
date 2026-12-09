@@ -1,5 +1,4 @@
 #include "jogador_fisica.h"
-#include "jogador_visual.h"
 #include "mapa_fase1.h"
 #include "sfx_fm.h"
 
@@ -9,128 +8,11 @@ static const fix32 VEL_MERGULHO = FIX32(1.45);
 static const fix32 VEL_SUBIDA_AGUA = FIX32(-1.35);
 static const fix32 FORCA_PULO_CURTO = FIX32(-3.8);
 static const fix32 FORCA_PULO_LONGO = FIX32(-5.4);
-static const fix32 VEL_MAX = FIX32(2.2);
-static const fix32 VEL_MAX_AGUA = FIX32(1.55);
-static const fix32 ACELERACAO = FIX32(0.24);
-static const fix32 ATRITO = FIX32(0.18);
-
-static bool blocoEhParede(u8 id)
-{
-    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 13);
-}
 
 static bool blocoEhChaoOuTeto(u8 id)
 {
-    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 || id == 10 || id == 11 || id == 13);
-}
-
-static void atualizarMovimentoHorizontal(EstadoJogador* jog, u16 botoes, s16 camera_x)
-{
-    fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
-
-    if (jog->agachado)
-    {
-        jog->vel_x = FIX32(0);
-        if (botoes & BUTTON_LEFT)
-        {
-            jog->olhando_esquerda = TRUE;
-            definirDirecaoSpriteJogador(TRUE);
-        }
-        else if (botoes & BUTTON_RIGHT)
-        {
-            jog->olhando_esquerda = FALSE;
-            definirDirecaoSpriteJogador(FALSE);
-        }
-    }
-    else if (jog->timer_soco > 0 && jog->no_chao && !jog->na_agua)
-    {
-        jog->vel_x = FIX32(0);
-    }
-    else
-    {
-        if (botoes & BUTTON_LEFT)
-        {
-            jog->vel_x -= ACELERACAO;
-            if (jog->vel_x < -limite_vel_x) jog->vel_x = -limite_vel_x;
-            jog->olhando_esquerda = TRUE;
-            definirDirecaoSpriteJogador(TRUE);
-        }
-        else if (botoes & BUTTON_RIGHT)
-        {
-            jog->vel_x += ACELERACAO;
-            if (jog->vel_x > limite_vel_x) jog->vel_x = limite_vel_x;
-            jog->olhando_esquerda = FALSE;
-            definirDirecaoSpriteJogador(FALSE);
-        }
-        else
-        {
-            fix32 atrito_atual = jog->na_agua ? FIX32(0.08) : ATRITO;
-            if (jog->vel_x > FIX32(0))
-            {
-                jog->vel_x -= atrito_atual;
-                if (jog->vel_x < FIX32(0)) jog->vel_x = FIX32(0);
-            }
-            else if (jog->vel_x < FIX32(0))
-            {
-                jog->vel_x += atrito_atual;
-                if (jog->vel_x > FIX32(0)) jog->vel_x = FIX32(0);
-            }
-        }
-    }
-
-    jog->x += jog->vel_x;
-
-    s16 limite_esq = camera_x + 8;
-    s16 limite_dir = (MAPA_LARGURA * 16) - 32;
-    if (jog->x < FIX32(limite_esq)) { jog->x = FIX32(limite_esq); jog->vel_x = FIX32(0); }
-    if (jog->x > FIX32(limite_dir)) { jog->x = FIX32(limite_dir); jog->vel_x = FIX32(0); }
-
-    s16 ax = fix32ToInt(jog->x);
-    s16 ay = fix32ToInt(jog->y);
-
-    s16 off_topo = (jog->na_agua || jog->agachado) ? 20 : 8;
-    s16 off_base = 29;
-    u16 by_topo = (ay + off_topo) / 16;
-    u16 by_base = (ay + off_base) / 16;
-
-    if (jog->vel_x > FIX32(0))
-    {
-        u16 bx_dir = (ax + 22) / 16;
-        if (bx_dir < MAPA_LARGURA)
-        {
-            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_dir]));
-            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_base][bx_dir]));
-
-            if (jog->na_agua && bateu_topo && !bateu_base)
-                jog->y += FIX32(1.0);
-            else if (jog->na_agua && bateu_base && !bateu_topo)
-                jog->y -= FIX32(1.0);
-            else if (bateu_topo || bateu_base)
-            {
-                jog->x = FIX32((bx_dir * 16) - 23);
-                jog->vel_x = FIX32(0);
-            }
-        }
-    }
-    else if (jog->vel_x < FIX32(0))
-    {
-        u16 bx_esq = (ax + 9) / 16;
-        if (bx_esq < MAPA_LARGURA)
-        {
-            bool bateu_topo = (by_topo < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_topo][bx_esq]));
-            bool bateu_base = (by_base < MAPA_ALTURA && blocoEhParede(mapa_fase1[by_base][bx_esq]));
-
-            if (jog->na_agua && bateu_topo && !bateu_base)
-                jog->y += FIX32(1.0);
-            else if (jog->na_agua && bateu_base && !bateu_topo)
-                jog->y -= FIX32(1.0);
-            else if (bateu_topo || bateu_base)
-            {
-                jog->x = FIX32(((bx_esq + 1) * 16) - 9);
-                jog->vel_x = FIX32(0);
-            }
-        }
-    }
+    return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 ||
+            id == 10 || id == 11 || id == 13 || id == 15 || id == 16);
 }
 
 static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_y)
@@ -261,6 +143,6 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
 
 void atualizarFisicaJogador(EstadoJogador* jog, u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 {
-    atualizarMovimentoHorizontal(jog, botoes, camera_x);
+    atualizarMovimentoHorizontalJogador(jog, botoes, camera_x);
     atualizarMovimentoVertical(jog, botoes, botoes_novos, camera_y);
 }
