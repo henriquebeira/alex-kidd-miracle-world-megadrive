@@ -188,7 +188,7 @@ void iniciarFaseNaSubfase(u16 tile_base, u8 subfase_inicial)
     PAL_setPalette(PAL0, pal_fase1.data, DMA);
     VDP_loadTileSet(&ts_fase1, ind_tiles, DMA);
 
-    SPR_initEx(320);
+    SPR_init();
     iniciarJogador();
 
     if (subfase_inicial == 2)
