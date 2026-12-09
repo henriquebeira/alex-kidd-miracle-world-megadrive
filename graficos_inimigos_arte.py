@@ -80,6 +80,65 @@ SPR_SCORPION = [
     ".KK..KK..KK..KK.....",
 ]
 
+# Chefe GOOSEKA (Stone-Head - 18x28 px, identico ao recorte image_uMbtBI.png)
+SPR_GOOSEKA_1 = [
+    ".....KKKKKKKK.....",
+    "...KKOOYOOYOOYKK..",
+    "..KOOYOOYOOYOOYOK.",
+    ".KOYOOYOOYOOYOOYOK",
+    ".KOYOOYOOYOKKKKYOK",
+    "KOYOOYOOYOKWWWWKYK",
+    "KOYOOYOOYOKWKKWKYK",
+    "KOYOOYOOYOKWWWWKYK",
+    "KOYKKKKKYYOKKKKYOK",
+    "KOYKKKKKYYOOOOOOK.",
+    ".KOOOOOOYOOOOOOK..",
+    "..KKKKKKYKKKKKK...",
+    "..KBBBBKYKBBBBK...",
+    ".KYBBBBKYKBBBBYK..",
+    ".KYBBBBKYKBBBBYK..",
+    "KYYBBBBKYKBBBBYYK.",
+    "KYYBBBBYYYBBBBYYK.",
+    "KYYKKKKYYYKKKKYYK.",
+    ".KK.KWWWWWWWWK.KK.",
+    "....KWWWWWWWWK....",
+    "....KWWKKKKWWK....",
+    "....KWWK..KWWK....",
+    "....KWWK..KWWK....",
+    "....KRRK..KRRK....",
+    "...KRRRK..KRRRK...",
+    "...KKKKK..KKKKK...",
+]
+
+SPR_GOOSEKA_2 = [
+    ".....KKKKKKKK.....",
+    "...KKOOYOOYOOYKK..",
+    "..KOOYOOYOOYOOYOK.",
+    ".KOYOOYOOYOOYOOYOK",
+    ".KOYOOYOOYOKKKKYOK",
+    "KOYOOYOOYOKWWWWKYK",
+    "KOYOOYOOYOKWKKWKYK",
+    "KOYOOYOOYOKWWWWKYK",
+    "KOYKKKKKYYOKKKKYOK",
+    "KOYKKKKKYYOOOOOOK.",
+    ".KOOOOOOYOOOOOOK..",
+    "..KKKKKKYKKKKKK...",
+    "..KBBBBKYKBBBBK...",
+    ".KYBBBBKYKBBBBYK..",
+    ".KYBBBBKYKBBBBYK..",
+    "KYYBBBBKYKBBBBYYK.",
+    "KYYBBBBYYYBBBBYYK.",
+    "KYYKKKKYYYKKKKYYK.",
+    ".KK.KWWWWWWWWK.KK.",
+    "....KWWWWWWWWK....",
+    "....KWWKKKKWWK....",
+    "....KWWK..KWWK....",
+    "....KRRK..KRRK....",
+    "...KRRRK..KRRRK...",
+    "...KKKKK..KKKKK...",
+    "..................",
+]
+
 
 def desenhar_bolhas_merman(spr_rgb, slot_x, slot_y):
     d = ImageDraw.Draw(spr_rgb)
@@ -109,6 +168,8 @@ def desenhar_grade_slot(spr_rgb, slot_x, slot_y, linhas, offset_y=8):
         'Y': PALETA_INIMIGOS[3],
         'R': PALETA_INIMIGOS[4],
         'W': PALETA_INIMIGOS[5],
+        'O': PALETA_INIMIGOS[6],
+        'B': PALETA_INIMIGOS[8],
     }
     dpx = spr_rgb.load()
     for y in range(32):
