@@ -45,7 +45,6 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
     W, H = enem.size
     bg_ext = enem.getpixel((0, 0))
 
-    # 1. SEA HORSE -> anim 1, frame 2 (slot 48, 32)
     seahorses = []
     for c in caixas:
         if c[0] < W * 0.45 and H * 0.42 <= c[1] <= H * 0.56:
@@ -60,7 +59,6 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
         sh_lista = [c for c in seahorses if abs(c[1] - topo_sh) <= 6]
         colar_quadro_slot(spr_rgb, enem, sh_lista[0], 0, 48, 32)
 
-    # 2. OCTOPUS + POTE sem linha divisoria -> anim 4, frame 2 (slot 48, 128)
     caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
     if caixas_octo:
         min_x0 = min(c[0] for c in caixas_octo)
@@ -84,7 +82,6 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
                 comb = comb.crop((w_comb - 24, 0, w_comb, h_comb))
             _colar_se_valido(spr_rgb, comb, bg_ext, 48, 128)
 
-        # 3. Bolinha vermelha do tentaculo -> anim 5, frame 2 (slot 48, 160)
         x_lim_octo = max(c[2] for c in principais)
         gomos = [c for c in caixas if c[0] > x_lim_octo and c[0] < W * 0.40 and c[1] >= H * 0.80 and (c[3] - c[1]) <= 14]
         if gomos:
@@ -166,7 +163,6 @@ def extrair_de_bosses_orig(spr_rgb):
     W, H = bosses.size
     caixas = extrair_caixas_folha(bosses, min_w=14, min_h=24, max_w=60)
 
-    # Chefe Gooseka -> anim 3, frame 2 (slot 48, 96)
     goosekas = [c for c in caixas if c[0] < W * 0.30 and H * 0.20 <= c[1] <= H * 0.42]
     if goosekas:
         goosekas.sort(key=lambda c: (c[1], c[0]))
