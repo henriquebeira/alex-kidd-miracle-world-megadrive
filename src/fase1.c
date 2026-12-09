@@ -18,11 +18,16 @@ static u8 subfase_atual = 1;
 static u16 timer_transicao = 0;
 static s16 largura_atual = MAPA_LARGURA;
 static s16 altura_atual = MAPA_ALTURA;
+static const u8* proxima_musica = NULL;
+static u8 delay_musica = 0;
 
 void atualizarBlocoNaVRAM(u16 bx, u16 by)
 {
     if (bx >= largura_atual || by >= altura_atual) return;
-    u8 bloco_id = mapa_fase1[by][bx];
+    u8 bloco_id = (subfase_atual == 1) ? mapa_fase1[by][bx] : MAPA_PARTE2_INICIAL[by][bx];
+    if (subfase_atual == 2 && bx < MAPA_LARGURA && by < MAPA_ALTURA)
+        bloco_id = mapa_fase1[by][bx];
+
     u16 t = ind_tiles + (bloco_id * 4);
     u16 tx = (bx * 2) & 63;
     u16 ty = (by * 2) & 31;
@@ -83,13 +88,12 @@ static void atualizarStreamMapa(void)
     ultima_lin_base = lin_base;
 }
 
-static void trocarMusicaFase(const u8* faixa)
+static void agendarTrocaMusica(const u8* faixa)
 {
     XGM2_stop();
     PSG_reset();
-    XGM2_play(faixa);
-    XGM2_setPSGVolume(75);
-    XGM2_setFMVolume(100);
+    proxima_musica = faixa;
+    delay_musica = 2;
 }
 
 static void carregarSubfaseParte2(void)
@@ -100,18 +104,16 @@ static void carregarSubfaseParte2(void)
     largura_atual = MAPA_P2_LARGURA;
     altura_atual = MAPA_P2_ALTURA;
 
-    // Copia o mapa da Parte 2 para o buffer ativo (MAPA_P2_LARGURA=160 cabe dentro de 76*76)
-    u8* dst = &mapa_fase1[0][0];
-    for (u16 y = 0; y < MAPA_P2_ALTURA; y++)
+    for (u16 y = 0; y < MAPA_ALTURA; y++)
     {
-        for (u16 x = 0; x < MAPA_P2_LARGURA; x++)
+        for (u16 x = 0; x < MAPA_LARGURA; x++)
         {
-            // Mantem indexacao [y][x] com largura MAPA_LARGURA para colisao compativel
-            if (x < MAPA_LARGURA && y < MAPA_ALTURA)
+            if (y < MAPA_P2_ALTURA && x < MAPA_P2_LARGURA)
                 mapa_fase1[y][x] = MAPA_PARTE2_INICIAL[y][x];
+            else
+                mapa_fase1[y][x] = 0;
         }
     }
-    (void)dst;
 
     VDP_clearText(11, 12, 20);
     VDP_clearPlane(BG_B, TRUE);
@@ -121,7 +123,7 @@ static void carregarSubfaseParte2(void)
     ultima_col_esq = -1;
     atualizarStreamMapa();
 
-    trocarMusicaFase(musica_fase1);
+    agendarTrocaMusica(musica_fase1);
     reposicionarJogadorParte2();
     iniciarInimigosParte2();
     VDP_drawText("MT. ETERNAL PART 2", 11, 2);
@@ -133,6 +135,8 @@ void iniciarFase1(u16 tile_base)
     subfase_atual = 1;
     timer_transicao = 0;
     musica_agua_tocando = FALSE;
+    proxima_musica = NULL;
+    delay_musica = 0;
     largura_atual = MAPA_LARGURA;
     altura_atual = MAPA_ALTURA;
 
@@ -175,6 +179,18 @@ void iniciarFase1(u16 tile_base)
 
 void atualizarFase1(u16 botoes, u16 botoes_novos)
 {
+    if (delay_musica > 0)
+    {
+        delay_musica--;
+        if (delay_musica == 0 && proxima_musica != NULL)
+        {
+            XGM2_play(proxima_musica);
+            XGM2_setPSGVolume(75);
+            XGM2_setFMVolume(100);
+            proxima_musica = NULL;
+        }
+    }
+
     atualizarSfxFM();
     atualizarJogador(botoes, botoes_novos, camera_x, camera_y);
 
@@ -194,12 +210,12 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
         if (na_agua_agora && !musica_agua_tocando)
         {
             musica_agua_tocando = TRUE;
-            trocarMusicaFase(bgm_water);
+            agendarTrocaMusica(bgm_water);
         }
         else if (!na_agua_agora && musica_agua_tocando)
         {
             musica_agua_tocando = FALSE;
-            trocarMusicaFase(musica_fase1);
+            agendarTrocaMusica(musica_fase1);
         }
     }
 
@@ -227,7 +243,6 @@ void atualizarFase1(u16 botoes, u16 botoes_novos)
     }
     else
     {
-        // Parte 2: rolagem puramente horizontal
         camera_y = 0;
         s16 alvo_cam_x = jog_x - 120;
         if (alvo_cam_x > camera_x) camera_x = alvo_cam_x;
