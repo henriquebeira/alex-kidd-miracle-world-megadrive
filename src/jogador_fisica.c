@@ -115,13 +115,13 @@ static void atualizarMovimentoVertical(EstadoJogador* jog, u16 botoes, u16 botoe
             }
             else if (b_esq == 16 || b_dir == 16)
             {
-                // Areia Movedica (QUICKSAND): puxa para baixo e causa dano se afundar
+                // Areia Movedica (QUICKSAND): puxa para baixo e repele com dano
                 jog->no_chao = TRUE;
-                jog->vel_y = FIX32(0.35);
-                if (by_pes >= 13 && jog->timer_invencivel == 0)
+                jog->vel_y = FIX32(0.45);
+                if (ay >= 164 && jog->timer_invencivel == 0)
                 {
                     jog->timer_invencivel = 60;
-                    jog->vel_y = FIX32(-4.2);
+                    jog->vel_y = FIX32(-4.0);
                     jog->no_chao = FALSE;
                     tocarSfxPuloCurto();
                 }
