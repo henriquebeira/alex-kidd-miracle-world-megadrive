@@ -26,7 +26,18 @@ def _eh_fundo_folha(r, g, b, bg_ext, bg_caixa=None):
         return True
     return False
 
-def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None):
+def _fechar_emenda_horizontal(destino_rgb, slot_x, slot_y):
+    dpx = destino_rgb.load()
+    transp = PALETA_INIMIGOS[0]
+    for y in range(10, 22):
+        for x in range(2, 22):
+            if dpx[slot_x + x, slot_y + y] == transp:
+                acima = dpx[slot_x + x, slot_y + y - 1]
+                abaixo = dpx[slot_x + x, slot_y + y + 1]
+                if acima != transp and abaixo != transp:
+                    dpx[slot_x + x, slot_y + y] = acima
+
+def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=None, unir_emenda=False):
     rw, rh = recorte.size
     rpx = recorte.load()
     pixels = []
@@ -50,6 +61,8 @@ def _colar_recorte_limpo(destino_rgb, recorte, bg_ext, slot_x, slot_y, bg_caixa=
             dpx[slot_x + x, slot_y + y] = PALETA_INIMIGOS[0]
     for px_x, px_y, cor in pixels:
         dpx[px_x, px_y] = cor
+    if unir_emenda:
+        _fechar_emenda_horizontal(destino_rgb, slot_x, slot_y)
     dpx[slot_x, slot_y] = PALETA_INIMIGOS[0]
     return True
 
@@ -90,19 +103,8 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
     cy0 = max(0, min(ys_cab) - 1)
     bg_caixa = enem.getpixel((cx0, cy0))
 
-    # Encontra a unica linha horizontal bege da grade que corta o meio do polvo+pote
-    y_grade = None
-    for y in range(cy0 + 10, min(H, cy0 + 22)):
-        pixels_bege = 0
-        for x in range(cx0, cx1):
-            r, g, b = px[x, y]
-            if abs(r - bg_ext[0]) <= 20 and abs(g - bg_ext[1]) <= 20 and abs(b - bg_ext[2]) <= 20:
-                pixels_bege += 1
-        if pixels_bege >= 18:
-            y_grade = y
-            break
-
-    # Encontra a ultima linha valida da base do pote
+    # Na folha original, a linha divisoria entre a caixa superior (16px) e inferior (16px) fica em cy0 + 16
+    y_div = min(H - 2, cy0 + 16)
     y_fim = min(H, cy0 + 34)
     for y in range(min(H - 1, cy0 + 36), cy0 + 20, -1):
         tem_valido = False
@@ -115,17 +117,14 @@ def _extrair_polvo_e_gomo_originais(enem, bg_ext, octo_rgb):
             y_fim = y + 1
             break
 
-    if y_grade is not None and y_fim > y_grade + 1:
-        rec_topo = enem.crop((cx0, cy0, cx1, y_grade))
-        rec_base = enem.crop((cx0, y_grade + 1, cx1, y_fim))
+    # Remove as 2 linhas de grade (y_div e y_div + 1) e une o pote diretamente a base da cabeca
+    rec_topo = enem.crop((cx0, cy0, cx1, y_div))
+    rec_base = enem.crop((cx0, y_div + 2, cx1, y_fim))
 
-        comb = Image.new("RGB", (cx1 - cx0, rec_topo.height + rec_base.height), bg_ext)
-        comb.paste(rec_topo, (0, 0))
-        comb.paste(rec_base, (0, rec_topo.height))
-        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
-    else:
-        comb = enem.crop((cx0, cy0, cx1, min(H, cy0 + 32)))
-        _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa)
+    comb = Image.new("RGB", (cx1 - cx0, rec_topo.height + rec_base.height), bg_ext)
+    comb.paste(rec_topo, (0, 0))
+    comb.paste(rec_base, (0, rec_topo.height))
+    _colar_recorte_limpo(octo_rgb, comb, bg_ext, 0, 0, bg_caixa, unir_emenda=True)
 
     # Bolinha vermelha do tentaculo
     if len(clusters) >= 2:
