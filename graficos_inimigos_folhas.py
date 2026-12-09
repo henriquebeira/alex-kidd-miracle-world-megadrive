@@ -17,8 +17,24 @@ def _preencher_animacao(spr_rgb, img_src, lista, linha_y, repetir_terceiro=True)
         colar_quadro_slot(spr_rgb, img_src, filtrados[0], 0, 48, linha_y)
 
 
-def _colar_recorte_direto(spr_rgb, recorte, bg_ref, slot_x, slot_y):
+def _eh_fundo_folha(r, g, b, bg_ext):
+    # Remove tanto o bege externo quanto o cinza/bege das caixas internas da folha
+    if abs(r - bg_ext[0]) < 22 and abs(g - bg_ext[1]) < 22 and abs(b - bg_ext[2]) < 22:
+        return True
+    if 155 <= r <= 235 and 155 <= g <= 235 and 145 <= b <= 225 and abs(r - g) < 18 and abs(g - b) < 25:
+        return True
+    return False
+
+
+def _colar_recorte_limpo(spr_rgb, recorte, bg_ext, slot_x, slot_y):
     rw, rh = recorte.size
+    if rw > 24:
+        recorte = recorte.resize((24, rh), Image.NEAREST)
+        rw = 24
+    if rh > 32:
+        recorte = recorte.resize((rw, 32), Image.NEAREST)
+        rh = 32
+
     rpx = recorte.load()
     dpx = spr_rgb.load()
     for y in range(32):
@@ -27,16 +43,17 @@ def _colar_recorte_direto(spr_rgb, recorte, bg_ref, slot_x, slot_y):
 
     ox = slot_x + max(0, (24 - rw) // 2)
     oy = slot_y + max(0, (32 - rh) // 2)
-    for y in range(min(32, rh)):
-        for x in range(min(24, rw)):
+    for y in range(rh):
+        for x in range(rw):
             r, g, b = rpx[x, y]
-            if abs(r - bg_ref[0]) < 18 and abs(g - bg_ref[1]) < 18 and abs(b - bg_ref[2]) < 18:
+            if _eh_fundo_folha(r, g, b, bg_ext):
                 continue
             dpx[ox + x, oy + y] = (r, g, b)
 
 
 def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
     W, H = enem.size
+    bg_ext = enem.getpixel((0, 0))
 
     # 1. SEA HORSE (roxo/azul na faixa y = 42%..56%, x < 45%)
     seahorses = []
@@ -56,30 +73,22 @@ def _extrair_octopus_e_seahorse(spr_rgb, enem, caixas):
     # 2. OCTOPUS real no pote (canto inferior esquerdo: y > 80% de H, x < 35% de W)
     caixas_octo = [c for c in caixas if c[0] < W * 0.35 and c[1] >= H * 0.80]
     if caixas_octo:
-        # Pega a coluna mais a esquerda (cabeca do polvo + pote logo abaixo, ignorando o gomo solto a direita)
         min_x0 = min(c[0] for c in caixas_octo)
-        principais = [c for c in caixas_octo if c[0] <= min_x0 + 8]
+        principais = [c for c in caixas_octo if c[0] <= min_x0 + 10]
         x0 = min(c[0] for c in principais)
         x1 = max(c[2] for c in principais)
         y0 = min(c[1] for c in principais)
         y1 = max(c[3] for c in principais)
 
-        centro_x = (x0 + x1 + 1) // 2
-        cx0 = max(0, centro_x - 12)
-        cx1 = min(W, cx0 + 24)
-        cy0 = max(0, y0)
-        cy1 = min(H, max(y1 + 1, cy0 + 32))
-
-        rec_octo = enem.crop((cx0, cy0, cx1, cy1))
-        bg_caixa = enem.getpixel((max(0, cx0 - 1), cy0))
-        _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 0, 224)
-        _colar_recorte_direto(spr_rgb, rec_octo, bg_caixa, 24, 224)
+        rec_octo = enem.crop((x0, y0, min(W, x1 + 1), min(H, y1 + 1)))
+        _colar_recorte_limpo(spr_rgb, rec_octo, bg_ext, 0, 224)
+        _colar_recorte_limpo(spr_rgb, rec_octo, bg_ext, 24, 224)
 
         # Gomo vermelho do tentaculo (8x8 logo a direita do polvo)
-        gx0 = min(W - 8, cx1 + 1)
-        gy0 = min(H - 8, cy0 + 6)
+        gx0 = min(W - 8, x1 + 2)
+        gy0 = min(H - 8, y0 + 6)
         rec_gomo = enem.crop((gx0, gy0, min(W, gx0 + 10), min(H, gy0 + 10)))
-        _colar_recorte_direto(spr_rgb, rec_gomo, bg_caixa, 48, 192)
+        _colar_recorte_limpo(spr_rgb, rec_gomo, bg_ext, 48, 192)
 
 
 def extrair_de_enemies_orig(spr_rgb):
