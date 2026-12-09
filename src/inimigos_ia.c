@@ -74,9 +74,10 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
     }
     else if (ini->tipo == INIMIGO_OCTOPUS)
     {
+        // Polvo no pote fica no frame 0 (frame 1 guarda o gomo vermelho do tentaculo)
         SPR_setHFlip(ini->spr, FALSE);
         SPR_setAnim(ini->spr, 7);
-        SPR_setFrame(ini->spr, anim_frame);
+        SPR_setFrame(ini->spr, 0);
     }
     else if (ini->tipo == INIMIGO_SEAHORSE)
     {
@@ -85,7 +86,6 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
         else if (ini->x >= ini->lim_max) { ini->x = ini->lim_max; ini->dir = -1; }
         if ((anim_timer & 3) == 0) ini->fase_onda = (ini->fase_onda + 1) & 15;
         ini->y = ini->y_base + ONDA_SENO[ini->fase_onda];
-        // Na folha original, o Sea Horse olha para a esquerda -> inverte quando dir > 0
         SPR_setHFlip(ini->spr, (ini->dir > 0));
         SPR_setAnim(ini->spr, 7);
         SPR_setFrame(ini->spr, 2);
