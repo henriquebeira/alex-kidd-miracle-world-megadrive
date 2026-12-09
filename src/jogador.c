@@ -50,6 +50,27 @@ void reposicionarJogadorParte2(void)
     atualizarHUDJogador(&jog);
 }
 
+void reposicionarJogadorFase2P1(void)
+{
+    // Entra nadando na esquerda do Lake Fathom Part 1 (x=120, y=144)
+    jog.x = FIX32(120);
+    jog.y = FIX32(144);
+    jog.vel_x = FIX32(0);
+    jog.vel_y = FIX32(0);
+    jog.no_chao = FALSE;
+    jog.olhando_esquerda = FALSE;
+    jog.na_agua = TRUE;
+    jog.agachado = FALSE;
+    jog.fase_concluida = FALSE;
+    jog.timer_soco = 0;
+    jog.timer_invencivel = 0;
+    jog.timer_segurando_pulo = 0;
+    jog.timer_entrada_agua = 0;
+    jog.pulo_longo_ativado = FALSE;
+    definirDirecaoSpriteJogador(FALSE);
+    atualizarHUDJogador(&jog);
+}
+
 s16 obterJogadorX(void)
 {
     return fix32ToInt(jog.x);
@@ -86,18 +107,23 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     s16 ax = fix32ToInt(jog.x);
     s16 ay = fix32ToInt(jog.y);
     u16 bx_atual = (ax + 15) / 16;
-    u16 by_atual = (ay + 22) / 16;
+    u16 by_atual = (ay + 24) / 16;
 
     bool estava_na_agua = jog.na_agua;
+    u8 tile_corpo = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA) ? mapa_fase1[by_atual][bx_atual] : 0;
 
-    if (!estava_na_agua)
+    if (by_atual >= 60)
     {
-        jog.na_agua = (bx_atual < MAPA_LARGURA && by_atual < MAPA_ALTURA &&
-                       (mapa_fase1[by_atual][bx_atual] == 7 || by_atual >= 62));
+        jog.na_agua = estava_na_agua ? (ay >= 960) : (tile_corpo == 7 || by_atual >= 62);
+    }
+    else if (mapa_fase1[0][2] == 12)
+    {
+        // Lake Fathom Part 1: linha 0 tem superficie (~ = 12), toda a fase e submersa
+        jog.na_agua = TRUE;
     }
     else
     {
-        jog.na_agua = (ay >= 960);
+        jog.na_agua = FALSE;
     }
 
     if (jog.na_agua && !estava_na_agua)
@@ -148,3 +174,4 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 
     atualizarAnimacaoJogador(&jog);
 }
+
