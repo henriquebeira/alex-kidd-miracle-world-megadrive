@@ -74,20 +74,19 @@ void atualizarComportamentoInimigo(Inimigo* ini, s16 alex_x, u8 anim_frame, u16 
     }
     else if (ini->tipo == INIMIGO_OCTOPUS)
     {
-        // Polvo Vermelho no pote (anim 7, frames 0..1)
         SPR_setHFlip(ini->spr, FALSE);
         SPR_setAnim(ini->spr, 7);
         SPR_setFrame(ini->spr, anim_frame);
     }
     else if (ini->tipo == INIMIGO_SEAHORSE)
     {
-        // Cavalo-Marinho (anim 7, frame 2)
         ini->x += ini->dir;
         if (ini->x <= ini->lim_min) { ini->x = ini->lim_min; ini->dir = 1; }
         else if (ini->x >= ini->lim_max) { ini->x = ini->lim_max; ini->dir = -1; }
         if ((anim_timer & 3) == 0) ini->fase_onda = (ini->fase_onda + 1) & 15;
         ini->y = ini->y_base + ONDA_SENO[ini->fase_onda];
-        SPR_setHFlip(ini->spr, (ini->dir < 0));
+        // Na folha original, o Sea Horse olha para a esquerda -> inverte quando dir > 0
+        SPR_setHFlip(ini->spr, (ini->dir > 0));
         SPR_setAnim(ini->spr, 7);
         SPR_setFrame(ini->spr, 2);
     }
@@ -143,4 +142,3 @@ void atualizarBolhasMerman(BolhaMerman bolhas[MAX_BOLHAS], s16 camera_x, s16 cam
         }
     }
 }
-
