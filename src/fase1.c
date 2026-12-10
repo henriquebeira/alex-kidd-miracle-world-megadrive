@@ -97,6 +97,7 @@ static void agendarTrocaMusica(const u8* faixa)
 static void carregarSubfaseParte2(void)
 {
     subfase_atual = 2;
+    definirSubfaseJogador(2);
     timer_transicao = 0;
     musica_agua_tocando = FALSE;
     largura_atual = MAPA_PARTE2_LARGURA;
@@ -127,6 +128,7 @@ static void carregarSubfaseParte2(void)
 static void carregarSubfaseLakeFathomP1(void)
 {
     subfase_atual = 3;
+    definirSubfaseJogador(3);
     timer_transicao = 0;
     musica_agua_tocando = TRUE;
     largura_atual = MAPA_FASE2_P1_LARGURA;
@@ -158,6 +160,7 @@ void iniciarFaseNaSubfase(u16 tile_base, u8 subfase_inicial)
 {
     ind_tiles = tile_base;
     subfase_atual = 1;
+    definirSubfaseJogador(1);
     timer_transicao = 0;
     musica_agua_tocando = FALSE;
     proxima_musica = NULL;

@@ -2,12 +2,19 @@
 #include "jogador_fisica.h"
 #include "jogador_acoes.h"
 #include "jogador_visual.h"
+#include "shop.h"
 #include "mapa_fase1.h"
 #include "inimigos.h"
 #include "sfx_fm.h"
 #include "resources.h"
 
 static EstadoJogador jog;
+static u8 subfase_jogador = 1;
+
+void definirSubfaseJogador(u8 subfase)
+{
+    subfase_jogador = subfase;
+}
 
 void iniciarJogador(void)
 {
@@ -26,6 +33,7 @@ void iniciarJogador(void)
     jog.timer_entrada_agua = 0;
     jog.pulo_longo_ativado = FALSE;
     jog.dinheiro = 0;
+    jog.tem_moto = FALSE;
 
     iniciarVisualJogador(&jog);
 }
@@ -46,6 +54,7 @@ void reposicionarJogadorParte2(void)
     jog.timer_segurando_pulo = 0;
     jog.timer_entrada_agua = 0;
     jog.pulo_longo_ativado = FALSE;
+    jog.tem_moto = FALSE;
     definirDirecaoSpriteJogador(FALSE);
     atualizarHUDJogador(&jog);
 }
@@ -67,6 +76,8 @@ void reposicionarJogadorFase2P1(void)
     jog.timer_segurando_pulo = 0;
     jog.timer_entrada_agua = 0;
     jog.pulo_longo_ativado = FALSE;
+    /* A moto nao entra na agua: perde a moto ao entrar no lago */
+    jog.tem_moto = FALSE;
     definirDirecaoSpriteJogador(FALSE);
     atualizarHUDJogador(&jog);
 }
@@ -99,6 +110,14 @@ void atualizarPosicaoVisualJogador(s16 camera_x, s16 camera_y)
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
 {
     if (jog.fase_concluida)
+    {
+        atualizarAnimacaoJogador(&jog);
+        return;
+    }
+
+    /* Loja: UP na frente da porta do SHOP abre o menu e pausa o jogo */
+    processarShopJogador(&jog, botoes_novos, subfase_jogador);
+    if (shopAberto())
     {
         atualizarAnimacaoJogador(&jog);
         return;

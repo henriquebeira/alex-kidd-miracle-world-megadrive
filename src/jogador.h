@@ -19,9 +19,11 @@ typedef struct {
     u8 timer_entrada_agua;
     bool pulo_longo_ativado;
     u16 dinheiro;
+    bool tem_moto;
 } EstadoJogador;
 
 void iniciarJogador(void);
+void definirSubfaseJogador(u8 subfase);
 void reposicionarJogadorParte2(void);
 void reposicionarJogadorFase2P1(void);
 void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y);
