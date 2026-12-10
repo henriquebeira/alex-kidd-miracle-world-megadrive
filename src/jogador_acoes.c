@@ -108,6 +108,32 @@ void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos)
     }
 }
 
+/* Na moto, os blocos quebraveis a frente sao destruidos ao encostar.
+   Chamado antes da fisica horizontal, para o bloco ja estar vazio
+   quando a colisao com a parede for calculada. */
+bool quebrarBlocoComMoto(EstadoJogador* jog)
+{
+    s16 ax;
+    s16 ay;
+    s16 x_frente;
+    s16 y_centro;
+    s16 y_alto;
+    s16 y_baixo;
+
+    if (!jog->tem_moto || jog->vel_x <= FIX32(1.0)) return FALSE;
+
+    ax = fix32ToInt(jog->x);
+    ay = fix32ToInt(jog->y);
+    x_frente = ax + 30;
+    y_centro = ay + 19;
+    y_alto = ay + 15;
+    y_baixo = ay + 24;
+
+    return tentarQuebrarBlocoNaPosicao(jog, x_frente, y_centro) ||
+           tentarQuebrarBlocoNaPosicao(jog, x_frente, y_alto) ||
+           tentarQuebrarBlocoNaPosicao(jog, x_frente, y_baixo);
+}
+
 void verificarColetaItensJogador(EstadoJogador* jog)
 {
     s16 ax = fix32ToInt(jog->x);

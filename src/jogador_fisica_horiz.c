@@ -8,6 +8,12 @@ static const fix32 VEL_MAX_AGUA = FIX32(1.55);
 static const fix32 ACELERACAO = FIX32(0.24);
 static const fix32 ATRITO = FIX32(0.18);
 
+/* Sukopako: rapida, sem re. Direita acelera, esquerda freia. */
+static const fix32 VEL_MAX_MOTO = FIX32(4.5);
+static const fix32 ACEL_MOTO = FIX32(0.18);
+static const fix32 FREIO_MOTO = FIX32(0.30);
+static const fix32 ATRITO_MOTO = FIX32(0.05);
+
 static bool blocoEhParede(u8 id)
 {
     return (id == 1 || id == 2 || id == 3 || id == 6 || id == 8 || id == 9 ||
@@ -17,7 +23,8 @@ static bool blocoEhParede(u8 id)
 void atualizarMovimentoHorizontalJogador(EstadoJogador* jog, u16 botoes, s16 camera_x)
 {
     fix32 x_anterior = jog->x;
-    fix32 limite_vel_x = jog->na_agua ? VEL_MAX_AGUA : VEL_MAX;
+    fix32 limite_vel_x = jog->tem_moto ? VEL_MAX_MOTO :
+                         (jog->na_agua ? VEL_MAX_AGUA : VEL_MAX);
 
     if (jog->agachado)
     {
@@ -36,6 +43,27 @@ void atualizarMovimentoHorizontalJogador(EstadoJogador* jog, u16 botoes, s16 cam
     else if (jog->timer_soco > 0 && jog->no_chao && !jog->na_agua)
     {
         jog->vel_x = FIX32(0);
+    }
+    else if (jog->tem_moto)
+    {
+        /* Na moto nao ha re: esquerda so freia ate parar */
+        jog->olhando_esquerda = FALSE;
+        definirDirecaoSpriteJogador(FALSE);
+        if (botoes & BUTTON_RIGHT)
+        {
+            jog->vel_x += ACEL_MOTO;
+            if (jog->vel_x > VEL_MAX_MOTO) jog->vel_x = VEL_MAX_MOTO;
+        }
+        else if (botoes & BUTTON_LEFT)
+        {
+            jog->vel_x -= FREIO_MOTO;
+            if (jog->vel_x < FIX32(0)) jog->vel_x = FIX32(0);
+        }
+        else if (jog->vel_x > FIX32(0))
+        {
+            jog->vel_x -= ATRITO_MOTO;
+            if (jog->vel_x < FIX32(0)) jog->vel_x = FIX32(0);
+        }
     }
     else
     {

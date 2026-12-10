@@ -124,6 +124,8 @@ void processarShopJogador(EstadoJogador* jog, u16 botoes_novos, u8 subfase)
             {
                 jog->dinheiro -= PRECO_MOTO;
                 jog->tem_moto = TRUE;
+                jog->olhando_esquerda = FALSE;
+                definirDirecaoSpriteJogador(FALSE);
                 atualizarHUDJogador(jog);
                 tocarSfxDinheiro();
                 mostrarMensagemShop("MOTO COMPRADA!");

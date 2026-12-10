@@ -2,6 +2,7 @@
 #include "resources.h"
 
 static Sprite* alex = NULL;
+static Sprite* moto = NULL;
 static u16 anim_timer = 0;
 static u16 anim_passo = 0;
 static u8 anim_atual = 255;
@@ -32,22 +33,32 @@ void iniciarVisualJogador(const EstadoJogador* jog)
     alex = SPR_addSprite(&spr_alex, fix32ToInt(jog->x), fix32ToInt(jog->y), TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
     SPR_setAnim(alex, 0);
     SPR_setFrame(alex, 0);
+
+    /* Sprite do Alex pilotando a moto (48x32, centralizado em x-8) */
+    PAL_setPalette(PAL2, spr_moto.palette->data, DMA);
+    moto = SPR_addSprite(&spr_moto, fix32ToInt(jog->x) - 8, fix32ToInt(jog->y), TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+    SPR_setAnim(moto, 0);
+    SPR_setFrame(moto, 0);
+    SPR_setVisibility(moto, HIDDEN);
 }
 
 void atualizarPosicaoSpriteJogador(const EstadoJogador* jog, s16 camera_x, s16 camera_y)
 {
     SPR_setPosition(alex, fix32ToInt(jog->x) - camera_x, fix32ToInt(jog->y) - camera_y);
+    SPR_setPosition(moto, fix32ToInt(jog->x) - 8 - camera_x, fix32ToInt(jog->y) - camera_y);
 }
 
 void definirDirecaoSpriteJogador(bool olhando_esquerda)
 {
     SPR_setHFlip(alex, olhando_esquerda);
+    SPR_setHFlip(moto, olhando_esquerda);
 }
 
 void atualizarAnimacaoJogador(EstadoJogador* jog)
 {
     if (jog->fase_concluida)
     {
+        SPR_setVisibility(moto, HIDDEN);
         if (anim_atual != 0)
         {
             anim_atual = 0;
@@ -56,6 +67,26 @@ void atualizarAnimacaoJogador(EstadoJogador* jog)
         SPR_setFrame(alex, 0);
         return;
     }
+
+    /* Pilotando: esconde o Alex a pe e mostra o sprite da moto */
+    if (jog->tem_moto)
+    {
+        SPR_setVisibility(alex, HIDDEN);
+        if (jog->timer_invencivel > 0)
+        {
+            jog->timer_invencivel--;
+            SPR_setVisibility(moto, (jog->timer_invencivel & 2) ? HIDDEN : VISIBLE);
+        }
+        else
+        {
+            SPR_setVisibility(moto, VISIBLE);
+        }
+        SPR_setHFlip(moto, FALSE);
+        SPR_setAnim(moto, 0);
+        SPR_setFrame(moto, 0);
+        return;
+    }
+    SPR_setVisibility(moto, HIDDEN);
 
     if (jog->timer_invencivel > 0)
     {

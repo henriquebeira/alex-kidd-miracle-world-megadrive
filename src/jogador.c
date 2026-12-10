@@ -155,9 +155,21 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
         jog.timer_entrada_agua--;
     }
 
-    jog.agachado = (!jog.na_agua && jog.no_chao && (botoes & BUTTON_DOWN));
+    jog.agachado = (!jog.tem_moto && !jog.na_agua && jog.no_chao && (botoes & BUTTON_DOWN));
 
-    processarSocoJogador(&jog, botoes_novos);
+    /* A moto nao entra na agua: ao tocar na agua, perde a moto */
+    if (jog.na_agua && jog.tem_moto)
+    {
+        jog.tem_moto = FALSE;
+        jog.vel_x = FIX32(0);
+    }
+
+    /* Na moto nao ha soco: as rochas quebram ao encostar */
+    if (!jog.tem_moto)
+        processarSocoJogador(&jog, botoes_novos);
+    else
+        quebrarBlocoComMoto(&jog);
+
     atualizarFisicaJogador(&jog, botoes, botoes_novos, camera_x, camera_y);
     verificarColetaItensJogador(&jog);
 
@@ -178,10 +190,20 @@ void atualizarJogador(u16 botoes, u16 botoes_novos, s16 camera_x, s16 camera_y)
     }
     else if (levou_dano && jog.timer_invencivel == 0)
     {
-        jog.timer_invencivel = 60;
-        jog.vel_y = FIX32(-3.2);
-        jog.no_chao = FALSE;
-        tocarSfxPuloCurto();
+        if (jog.tem_moto)
+        {
+            /* Dano na moto: perde a moto, sem o empurrao do soco */
+            jog.tem_moto = FALSE;
+            jog.timer_invencivel = 60;
+            jog.vel_x = FIX32(0);
+        }
+        else
+        {
+            jog.timer_invencivel = 60;
+            jog.vel_y = FIX32(-3.2);
+            jog.no_chao = FALSE;
+            tocarSfxPuloCurto();
+        }
     }
 
     if (pegou_bolinho)

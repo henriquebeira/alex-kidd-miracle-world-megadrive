@@ -5,5 +5,6 @@
 
 void processarSocoJogador(EstadoJogador* jog, u16 botoes_novos);
 void verificarColetaItensJogador(EstadoJogador* jog);
+bool quebrarBlocoComMoto(EstadoJogador* jog);
 
 #endif
